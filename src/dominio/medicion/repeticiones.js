@@ -106,7 +106,7 @@ export function erroresDeRepeticion(e, dentro) {
     if (!limpio(r.uno) || !limpio(r.varios)) er("Falta decir qué se repite, en singular y en plural", r.veces);
     for (const q of van) {
       const n = `"${nombreVariable(q)}"`;
-      if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
+      if (!limpio(q.pregunta)) p(limpio(q.nombre) ? `Falta la pregunta de ${n}` : `Falta escribir la pregunta ${van.indexOf(q) + 1}`);
       if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
       const hasta = q.nace && variableDe(e, q.nace.hasta);
       if (q.nace && !hasta?.fecha) p(`Falta la fecha hasta la que se cuenta ${n}`);

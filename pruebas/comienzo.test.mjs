@@ -15,7 +15,7 @@ const anadir = async (a, tipo, texto) => { [...a.d.querySelectorAll(".tipos .pie
 const marcar = async (a, ...textos) => { const l = [...a.d.querySelectorAll(".telefono .casilla")]; for (const t of textos) l.find((x) => x.textContent === t).querySelector("input").click(); await a.espera(); };
 const registrar = async (a, uno) => { await a.escribir("Fecha", "2026-12-01", a.d.querySelector(".telefono")); await a.pulsar(`Registrar ${uno}`); };
 test("comienzo: el estudio nuevo abre Preguntas con su fecha puesta, y la prueba reparte las respuestas", async () => {
-  const a = await guia(); await a.escribir("Se llena una vez por cada", "persona"); assert.equal(a.campo("En plural").value, "personas"); await crear(a); assert.equal(a.texto("h1"), "Preguntas"); assert.equal(a.w.location.hash, "#estandar-formulario"); assert.match(a.texto(".planilla"), /Fecha.*Sin preguntas todavía/);
+  const a = await guia(); await a.escribir("Se llena una vez por cada", "persona"); assert.equal(a.campo("En plural").value, "personas"); await crear(a); assert.equal(a.texto("h1"), "Preguntas"); assert.equal(a.w.location.hash, "#estandar-formulario"); assert.match(a.texto(".planilla"), /Fecha.*Escribe la primera pregunta/);
   await anadir(a, "Sí o no", "¿Volvería a participar?"); await a.pulsar("Probar"); for (const t of ["Sí", "No", "Sí"]) { await marcar(a, t); await registrar(a, "persona"); }
   assert.match(a.texto(".probados"), /3 personas de prueba.*Volvería a participar\? ?Sí ?2 ?No ?1/); assert.equal(a.trabajo().estudio.fuentes.length, 0);
   await marcar(a, "Sí"); await a.pulsar("Registrar persona"); assert.match(a.texto(".llenado__fin"), /falta una respuesta obligatoria/); assert.match(a.texto(".probados"), /3 personas/); // sin la fecha no se registra

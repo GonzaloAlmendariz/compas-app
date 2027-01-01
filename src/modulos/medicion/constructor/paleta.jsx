@@ -3,7 +3,7 @@ import { AlignLeft, Asterisk, Calculator, CalendarClock, CalendarDays, Camera, C
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CALCULOS, FRECUENTES, TIPOS_DE_PREGUNTA, faltaParaCalculo, tipoDePregunta } from "../../../dominio/medicion/armar.js";
 import { CONTROLES, consentimientoDe } from "../../../dominio/medicion/control.js";
-import { esTiempo, esTotal, esConteo } from "../../../dominio/medicion/estandar.js";
+import { esTiempo, esTotal, esConteo, reglaDe } from "../../../dominio/medicion/estandar.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { cx } from "../../../ui/piezas.jsx";
 import { Segmentado } from "../../../ui/segmentado.jsx";
@@ -38,6 +38,8 @@ export function Piezas({ e, elegir, iniciar }) {
   return gruposDe(e).map((g) => { const si = !g.plegado || abiertos.includes(g.nombre), lista = <div className="piezas">{g.piezas.map((p) => <Pieza key={p.id} p={p} elegir={elegir} iniciar={iniciar} />)}</div>;
     return <section key={g.nombre} className="tipos__grupo" aria-label={g.nombre}>{g.plegado ? <button type="button" className="tipos__plegar" aria-expanded={si} onClick={() => abrir(si ? abiertos.filter((x) => x !== g.nombre) : [...abiertos, g.nombre])}><ChevronRight size={14} aria-hidden />{g.nombre}</button> : <h3>{g.nombre}</h3>}{si && lista}</section>; });
 }
+/** "Escala de 5", "Una opción de 3" */
+export const comoSeResponde = (v) => (tipoDePregunta(v) === "escala" ? `Escala de ${v.opciones.filter((o) => !o.sinDato).length}` : reglaDe(v));
 /** Botón que abre los mismos tipos en un globo. */
 export function Anadir({ e, elegir, rotulo = "Añadir al formulario", texto = "Añadir pregunta", clase = "boton boton--borde" }) {
   return <Ranura rotulo={rotulo} vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <div className="tipos tipos--globo"><Piezas e={e} elegir={(id) => { cerrar(); elegir(id); }} /></div>}</Ranura>;

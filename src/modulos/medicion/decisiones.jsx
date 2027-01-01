@@ -8,6 +8,7 @@ import { alcance } from "../../dominio/medicion/indicador.js";
 import { preguntasYAdentro } from "../../dominio/medicion/repeticiones.js";
 import { respuestaNueva, textoNuevo } from "../../dominio/medicion/editar.js";
 import { comoTexto, incluyeOtro, juntarIguales, mostrar, porResolver, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { useRevisor } from "../../estado/persona.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
@@ -21,13 +22,13 @@ import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
 
 const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar", fueraDeRango: "Fuera de rango" }, TANDA = 60;
-const NUEVA = "+nueva", ES_NUEVA = "Respuesta que faltaba en la lista", SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
+const NUEVA = "+nueva", ES_NUEVA = "Respuesta que faltaba en la lista", SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Pregunta" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
 const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo !== "razon" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
 
 /** externo: la usa el responsable de una fuente en su página de entrega. No ve cuánto mueve cada dato el resultado. */
 export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
-  const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
+  const [revisor, nombrar] = useRevisor(e, cambiarEstudio), persona = revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
   const [abiertas, abrir] = useSesion("decisiones.abiertas", false), parecidos = useMemo(() => (externo ? [] : codigosParecidos(e, orden)), [orden, e.distintos]), total = porResolver(rev) + parecidos.length, hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length + rev.revisados.length;
   // Sin nombre no hay constancia: el botón lleva al campo que falta
   const nombre = useRef(null), [falta, marcar] = useState(false);
@@ -57,8 +58,8 @@ export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
   return (
     <div className="vista" ref={lista}>
       <Encabezado titulo="Revisión" recorrido={total ? "decisiones" : undefined} detalle={total ? `${contar(total, "dato por revisar", "datos por revisar")}, ${contar(hechas, "resuelto", "resueltos")}` : ""} />
-      {total > 0 && <section className="bloque barra-revision" data-ayuda="persona">
-        <Campo rotulo="Persona que revisa" error={falta && !persona ? FALTA_PERSONA : ""} nota={persona ? "" : "Queda en cada decisión"}>{(a) => <input type="text" {...a} ref={nombre} value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value })} />}</Campo>
+      {total > 0 && <section className="barra-revision" data-ayuda="persona">
+        <Campo rotulo="Persona que revisa" error={falta && !persona ? FALTA_PERSONA : ""}>{(a) => <input type="text" {...a} ref={nombre} value={revisor} onChange={(x) => nombrar(x.target.value)} />}</Campo>
         <div className="botones">{blancos.length > 1 && <Boton onClick={conPersona(sinResponder)}>Marcar {blancos.length} en blanco como sin dato</Boton>}
           {conPropuesta.length > 0 && !abiertas && <Boton tipo="principal" onClick={() => abrir(true)}>Revisar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>
       </section>}

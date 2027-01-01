@@ -27,7 +27,7 @@ import { Reporte } from "./modulos/reporte/reporte.jsx";
 import { Resguardo } from "./modulos/resguardo.jsx";
 import { Resultados } from "./modulos/resultados.jsx";
 import { Revision } from "./modulos/revision.jsx";
-import { ListaDeAtajos, MAC, TECLA_IR, useTeclado } from "./ui/atajos.jsx";
+import { ListaDeAtajos, MAC, TECLA_ATAJOS, TECLA_IR, useTeclado } from "./ui/atajos.jsx";
 import { Contextual } from "./ui/contextual.jsx";
 import { Soltados } from "./ui/soltados.jsx";
 import { Inferior, Lateral, useAngosto } from "./ui/menu.jsx";
@@ -83,6 +83,9 @@ export function App() {
 
   const [atajos, verAtajos] = useState(false), destinos = menu.grupos.flatMap((g) => g.destinos);
   useTeclado({ destinos, ir, verAtajos: () => verAtajos(true) });
+  useEffect(() => { const f = (x) => (x.detail === "atajos" ? verAtajos : abrirBuscador)(true); addEventListener("compas:abrir", f); return () => removeEventListener("compas:abrir", f); }, []); // lo pide el menú del programa, también donde no hay un botón
+  const ventanas = <>{atajos && <ListaDeAtajos destinos={destinos} conPreguntas={medicion} cerrar={() => verAtajos(false)} />}{buscando && <Buscador entradas={entradas} alElegir={hallado} alCerrar={() => abrirBuscador(false)} />}</>;
+  const suman = orden?.registros.filter((r) => !r.apartado).length ?? 0; // los repetidos que no suman no se cuentan, igual que en Inicio
   const estado = <p className="guardado" role="status">{guardado === "si" ? <><Check size={16} aria-hidden /><span>Guardado</span></> : <span className="guardado--no"><CircleAlert size={14} aria-hidden />Sin guardar: descarga una copia</span>}</p>;
 
   if (portada) return (
@@ -92,6 +95,7 @@ export function App() {
       <main><Resguardo clave={`estudios-${lugar.elemento}`} datos={trabajo}><Estudios estudio={trabajo.estudio} elemento={lugar.elemento} primera={primera} ir={ir} /></Resguardo></main>
       <Soltados texto="Suelta el archivo para abrirlo o crear un estudio" ir={() => {}} />
       {aviso && <Aviso key={aviso.id} aviso={aviso} />}
+      {ventanas}
     </div>
   );
   return (
@@ -110,15 +114,14 @@ export function App() {
           : conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Completar el estándar" : "Corregir la ficha"}</Boton></Vacio></div>
           : medicion ? <Vista key={vez} estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}</Resguardo>
       </main>
-      {!angosto && <footer className="pie">{estado}{orden?.registros.length > 0 && <span>{contar(orden.registros.length, "registro", "registros")}</span>}{medicion && trabajo.estudio.fuentes.length > 0 && <span>Última actualización: {fecha(trabajo.estudio.fuentes.map((f) => f.cargada).sort().at(-1))}</span>}
-        {aviso?.deshacer && pasado === aviso.id && <span className="pie__cambio">{aviso.texto}<button type="button" onClick={deshacer}><Undo2 size={14} aria-hidden />Deshacer</button></span>}
-        <button type="button" className="pie__atajos" onClick={() => verAtajos(true)}><Keyboard size={14} aria-hidden />Atajos<kbd>F1</kbd></button></footer>}
-      {atajos && <ListaDeAtajos destinos={destinos} conPreguntas={medicion} cerrar={() => verAtajos(false)} />}
+      {!angosto && <footer className="pie">{estado}{suman > 0 && <span>{contar(suman, "registro", "registros")}</span>}{medicion && trabajo.estudio.fuentes.length > 0 && <span>Última actualización: {fecha(trabajo.estudio.fuentes.map((f) => f.cargada).sort().at(-1))}</span>}
+        {aviso?.deshacer && (aviso.alPie || pasado === aviso.id) && <span className="pie__cambio" role="status">{aviso.texto}<button type="button" onClick={deshacer}><Undo2 size={14} aria-hidden />Deshacer</button></span>}
+        <button type="button" className="pie__atajos" onClick={() => verAtajos(true)}><Keyboard size={14} aria-hidden />Atajos<kbd>{TECLA_ATAJOS}</kbd></button></footer>}
       <Contextual />
       <Soltados enFicha={!medicion} texto={medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos"} ir={(que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo")} />
       {angosto && <Inferior {...menu} />}
-      {buscando && <Buscador entradas={entradas} alElegir={hallado} alCerrar={() => abrirBuscador(false)} />}
-      {aviso && (angosto || pasado !== aviso.id) && <Aviso key={aviso.id} aviso={aviso} />}
+      {ventanas}
+      {aviso && (angosto || !(aviso.alPie || pasado === aviso.id)) && <Aviso key={aviso.id} aviso={aviso} />}
     </div>
   );
 }

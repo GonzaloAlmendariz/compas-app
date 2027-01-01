@@ -7,7 +7,7 @@ import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { NOTA_RANGOS, TITULO_CAMBIO, cuantasPreguntas, TITULO_RANGOS, cambioPorGrupo, rangosPorCompletar, barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
-import { baseDePregunta, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
+import { TITULO_ABIERTAS, baseDePregunta, conCitas, entreComillas, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
 import { notaDeRedondeo } from "../dominio/medicion/notas-de-informe.js";
 import { fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
 import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
@@ -126,6 +126,7 @@ export function laminasDe(M, hoy) {
   for (const m of L) if (L.length <= MUCHOS || m.comentario) delIndicador(M, m, { nueva, pie, titulo, inventados }); else if (sinTabla && m.periodos) delIndicador(M, m, { nueva, pie, titulo, inventados }, true);
 
   dePreguntas(M, { nueva, pie, titulo, inventados });
+  deAbiertas(M, { nueva, pie, inventados });
 
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
   const [cabRef, ...refs] = filasDeReferencias(M.referencias ?? []);
@@ -181,6 +182,20 @@ function dePreguntas(M, { nueva, pie, titulo, inventados }) {
       if (g.dist) { const x = graficoSeparado(g, 13); lamina(tituloSeparado(g), notaSeparada(g)).grafico(436, 96, 792, Math.min(504, 110 + g.dist.length * 90), x.g, x.texto); continue; }
       const T = tablasSeparadas(g, COLUMNAS), por = RENGLONES; T.forEach((f, i) => { const [h, ...r] = f, ult = r.pop(); for (let j = 0; j < r.length; j += por) { const k = Math.min(140, Math.floor(520 / (h.length - 1))); lamina(`${tituloSeparado(g)}${T.length > 1 || r.length > por ? `, ${i * Math.ceil(r.length / por) + j / por + 1} de ${T.length * Math.ceil(r.length / por)}` : ""}`, [q.clase !== "numero" && `Porcentaje de ${M.varios} con dato.`, g.nota].filter(Boolean).join(" ")).tabla(440, 96, [784 - k * (h.length - 1), ...Array(h.length - 1).fill(k)], [h, ...r.slice(j, j + por), ult], 46, { altoCabeza: 48, hasta: 600, fuerte: (_, c) => !c || c === 1 }); } });
     }
+  }
+}
+
+/** Respuestas abiertas elegidas: la pregunta y cuántas personas respondieron en el panel, y las respuestas a la derecha. Si no caben, siguen en otra lámina. */
+function deAbiertas(M, { nueva, pie, inventados }) {
+  for (const q of conCitas(M)) {
+    const grupos = [[]]; let alto = 0;
+    for (const c of q.citas) { const s = c.texto.length > 420 ? 18 : 22, h = Math.ceil((c.texto.length + 2) / (s === 18 ? 88 : 72)) * s * 1.25 + (c.medicion ? 22 : 0) + 24; if (alto + h > 492 && grupos.at(-1).length) { grupos.push([]); alto = 0; } grupos.at(-1).push([c, s]); alto += h; }
+    grupos.forEach((g, i) => {
+      const l = nueva(), largo = q.pregunta.length; l.caja(0, 0, 384, AL, C.marca); if (esColor(M.aspecto.color3)) l.caja(0, AL - 16, 384, 16, C.acento); l.notas(...q.respondieron, q.nota);
+      l.texto(48, 48, 292, 280, [[[q.pregunta, largo > 130 ? 20 : largo > 80 ? 24 : largo > 45 ? 28 : 34, "FFFFFF", 1]]], { titulo: 1 }); l.texto(48, 360, 292, 280, q.respondieron.map((x) => [[x, 20, C.sobreMarca]]), { tras: 8 });
+      l.texto(440, 46, 784, 28, [[[`${TITULO_ABIERTAS}${grupos.length > 1 ? `, ${i + 1} de ${grupos.length}` : ""}`, 23, C.tinta, 1]]], { ancla: "ctr" });
+      l.texto(440, 104, 784, 492, g.flatMap(([c, s]) => [[[entreComillas(c.texto), s, C.tinta]], ...(c.medicion ? [[[c.medicion, 16, C.tinta2]]] : [])]), { tras: 18 }); l.texto(440, 612, 784, 56, [[[q.nota, 14, C.tinta2]]]); pie(l, 440, M.estudio + inventados);
+    });
   }
 }
 

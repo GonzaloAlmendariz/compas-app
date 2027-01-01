@@ -7,7 +7,9 @@ import { limpio } from "../util.js";
 import { MEDICIONES, enRegistro, nombreVariable } from "./estandar.js";
 import { gruposDe } from "./indicador.js";
 import { textosDe as textosDelFormulario, traducir, traduccion } from "./idiomas.js";
-import { CON_CITAS, TEXTOS, USA, cambiosDesdeInforme as cambiosEnEspanol, comentarioDe, incluidos, registrarInforme as registrarEnEspanol, textosDe } from "./informe.js";
+import { CON_CITAS, TEXTOS, USA, cambiosDesdeInforme as cambiosEnEspanol, comentarioDe, incluidos, partesFuera, registrarInforme as registrarEnEspanol, textosDe } from "./informe.js";
+import { abiertasUsadas, respuestasPosibles } from "./informe-abiertas.js";
+import { ordenar } from "./ordenar.js";
 import { claveDePregunta, comentarioDePregunta, preguntasEnInforme } from "./informe-preguntas.js";
 import { imagenesDelEquipo } from "./imagenes.js";
 import { portadaDe } from "./portada.js";
@@ -19,6 +21,13 @@ export const IDIOMAS_INFORME = [{ codigo: "", nombre: "Español" }, { codigo: "e
 export const idiomaDelInforme = (e) => (e.informe?.idioma === "en" ? "en" : "");
 const conLetras = (t) => /\p{L}/u.test(t ?? "");
 
+/** Las respuestas abiertas elegidas, con el texto que sale en el informe. Leer los registros cuesta, y escribir una traducción no los cambia: se guarda la última lectura. */
+let leidas = { de: [], l: [] };
+function elegidasDe(e) {
+  if (!abiertasUsadas(e, true)) return [];
+  const de = [e.fuentes, e.variables, e.control, e.valores, e.repetidos, e.mantenidos, e.padron, e.bases, e.sueltos, e.retirados, e.conservados, e.indicadores, e.informe.abiertas]; if (leidas.de.length && de.every((x, i) => x === leidas.de[i])) return leidas.l;
+  leidas = { de, l: respuestasPosibles(e, ordenar(e), MEDICIONES).filter((q) => q.citas.length || q.todas) }; return leidas.l;
+}
 /**
  * Textos que usa un informe y no están en el formulario: [{ id, lugar, texto, largo, citas, x, campo, poner(estudio, codigo, traducción, de) → estudio }].
  * Tienen la misma forma que los del formulario. @param archivo limita los textos del equipo a los que lleva ese archivo
@@ -44,11 +53,12 @@ export function textosDeInforme(e, archivo = "word") {
   if (["word", "presentacion", "lectura"].includes(archivo)) for (const q of preguntasDeEvaluacion(e)) { suelto(`evaluacion:${q.id}:texto`, "Pregunta de evaluación", q.texto); suelto(`evaluacion:${q.id}:respuesta`, "Respuesta", q.respuesta, { largo: true, citas: true }); }
   for (const r of referenciasDe(e)) suelto(`referencia:${r.id}`, "Fuente de una referencia", r.fuente);
   if (["word", "lectura"].includes(archivo)) for (const n of e.notas ?? []) { suelto(`nota:${n.id}:texto`, "Nota cualitativa", n.texto, { largo: true }); suelto(`nota:${n.id}:fuente`, "Fuente de una nota", n.fuente); }
+  if (["word", "presentacion", "lectura"].includes(archivo) && !partesFuera(e, archivo).includes("abiertas")) for (const q of elegidasDe(e)) for (const k of q.citas) suelto(`abierta:${q.id}:${k}`, `Respuesta a "${q.pregunta}"`, q.textos.find((t) => t.k === k).texto, { largo: true });
   if (["word", "presentacion"].includes(archivo)) for (const x of imagenesDelEquipo(e)) { suelto(`imagen:${x.id}:titulo`, "Título de una imagen", x.titulo); suelto(`imagen:${x.id}:fuente`, "Fuente de una imagen", x.fuente); }
   return out;
 }
 /** Textos del formulario que se ven en un informe. Las ayudas y los avisos no salen. */
-export const delFormulario = (e) => textosDelFormulario(e).filter((t) => ["pregunta", "rotulo", "nombre"].includes(t.campo) && !/consentimiento|control/i.test(t.lugar));
+export const delFormulario = (e) => textosDelFormulario(e).filter((t) => ["pregunta", "rotulo", "nombre"].includes(t.campo) && (t.lugar === "Dato de control" ? Boolean(e.informe?.abiertas?.[t.id.split("/")[0]]) : !/consentimiento|control/i.test(t.lugar)));
 const vigente = (t, l) => { const x = traduccion(t, l); return x.texto || fijoEnIngles(t.texto) || ""; };
 /** Lo que falta traducir para un informe: { formulario, informe, revisar }, en cantidad de textos. Una palabra corriente, como "hogares", ya viene traducida. */
 export function faltaTraducir(e, l, archivo) {
@@ -83,6 +93,7 @@ export function paraInforme(e, l = "en") {
   const largo = (id, t) => { const r = porId.get(id), x = r && traduccion(r, l).texto; return x ? texto(x, LISTO) : texto(t ?? "", ABRE); };
   const pregunta = (v) => ({ ...con(v, "nombre", "pregunta", "unidad"), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
   const definicion = (d) => ({ ...d, ...(d.variables && { variables: d.variables.map(pregunta) }), ...(d.indicadores && { indicadores: d.indicadores.map((i) => con(i, "nombre", "origen")) }), ...(d.secciones && { secciones: d.secciones.map((s) => con(s, "nombre")) }), ...(d.bases && { bases: d.bases.map((b) => con(b, "nombre", "uno", "varios")) }), ...(d.repeticiones && { repeticiones: d.repeticiones.map((r) => ({ ...con(r, "uno", "varios"), preguntas: r.preguntas.map(pregunta) })) }) });
+  const marcadas = Object.fromEntries(rows.filter((t) => t.id.startsWith("abierta:")).map((t) => { const x = traduccion(t, l).texto; return [t.id.split(":").at(-1), x ? marcar(x, LISTO) : marcar(t.texto)]; }));
   const inf = e.informe ?? {}, lista = (k, f) => (Array.isArray(inf[k]) ? { [k]: inf[k].map(f) } : {}), x = definicion(con(e, "nombre", "uno", "varios", "revisor"));
   const estudio = { ...x, ...(e.indicador && { indicador: x.indicadores.find((i) => i.id === e.indicador.id) }),
     padron: e.padron.map((p) => con(p, "grupo")), fuentes: e.fuentes.map((f) => con(f, "nombre")), ...(e.pedidos && { pedidos: e.pedidos.map((p) => con(p, "nombre", "responsable")) }),
@@ -90,7 +101,8 @@ export function paraInforme(e, l = "en") {
     ...(e.notas && { notas: e.notas.map((n) => ({ ...n, texto: largo(`nota:${n.id}:texto`, n.texto), fuente: m(n.fuente) })) }),
     ...(e.informadas && { informadas: e.informadas.map((y) => ({ ...con(y, "documento"), ...(y.estado && { estado: { ...y.estado, definicion: definicion(y.estado.definicion) } }) })) }),
     ...(e.fijados && { fijados: Object.fromEntries(Object.entries(e.fijados).map(([k, h]) => [k, Array.isArray(h) ? h.map((y) => con(y, "motivo", "autor")) : h])) }),
-    informe: { ...inf, textos: Object.fromEntries(Object.entries(inf.textos ?? {}).map(([k, t]) => [k, k === "comentario" ? largo(`comentario:${e.indicadores[0]?.id}`, t) : largo(`texto:${k}`, t)])),
+    ...(e.control && { control: e.control.map((c) => con(c, "pregunta")) }),
+    informe: { ...inf, ...(inf.abiertas && { marcadas }), textos: Object.fromEntries(Object.entries(inf.textos ?? {}).map(([k, t]) => [k, k === "comentario" ? largo(`comentario:${e.indicadores[0]?.id}`, t) : largo(`texto:${k}`, t)])),
       ...(inf.comentarios && { comentarios: Object.fromEntries(Object.entries(inf.comentarios).map(([k, t]) => [k, largo(`comentario:${k}`, t)])) }),
       ...(inf.portada && { portada: con(inf.portada, "entregable", "elaborado", "encargo") }),
       ...(inf.aspecto?.nombre && { aspecto: { ...inf.aspecto, nombre: marcar(inf.aspecto.nombre, LISTO) } }), // el nombre de una institución no se traduce

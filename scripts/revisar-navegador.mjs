@@ -69,6 +69,7 @@ const TODAS = [
   "?ejemplo=satisfaccion#entregas",
   "?ejemplo=satisfaccion#entregas-informes",
   "?ejemplo=satisfaccion#entregas-informes >> .plegable summary:has-text('Preguntas incluidas') >> .matriz summary:has-text('Comentarios por pregunta')",
+  "?ejemplo=satisfaccion#entregas-informes >> summary:has-text('Respuestas abiertas') >> text=Ver las 16 respuestas >> .casillas--textos label:has-text('Todo bien') >> text=Anexo con todas",
   "?ejemplo=satisfaccion#entregas-informes >> text=Resumen",
   "?ejemplo=satisfaccion#entregas-informes >> text=Presentación",
   "?ejemplo=satisfaccion#entregas-informes >> .segmentado >> text=Página",
@@ -83,6 +84,9 @@ const TODAS = [
   "?ejemplo=asistencias#estandar >> .mapa__indicadores .nodo__titulo",
   "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal",
   "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Satisfacción\") >> .crear label:has-text(\"Muy satisfecho\")",
+  "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Satisfacción\") >> .crear label:has-text(\"Promedio de puntos\") >> .crear .boton--principal",
+  "?largo#estandar >> .mapa__nuevo .boton--principal",
+  "#estandar-formulario >> text=XLSForm >> text=choices",
   "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Minutos\") >> .crear label:has-text(\"Porcentaje según\")",
   "#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Tamaño del\") >> .crear label:has-text(\"Total por cada\")",
   "#estandar >> .mas-ajustes summary",
@@ -214,7 +218,7 @@ const TODAS = [
   "#entregas >> text=Descargar expediente",
   "#base",
   "#base-kobo:0",
-  "#base-kobo:0 >> text=Corregir",
+  "#base-kobo:0 >> [aria-label^=Corregir]",
   "#entregas",
   "#entregas-informes",
   "#entregas-informes >> text=Resumen",
@@ -338,6 +342,7 @@ function medir() {
     const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));
     if (r.height && fuera > 1) falla("Sale de la ventana", e, `${fuera} px`);
   }
+  for (const e of document.querySelectorAll(".lamina p")) if (e.textContent.trim() && e.getBoundingClientRect().width < 1) { falla("Texto de una lámina sin ancho", e); break; }
   for (const e of todos) {
     const s = getComputedStyle(e), r = e.getBoundingClientRect();
     const oculto = r.width < 2 || r.height < 2 || /inset\((50|100)%/.test(s.clipPath); // solo para lectores de pantalla
@@ -443,6 +448,8 @@ async function revisarBarra() {
     await pagina.goto("about:blank"); await pagina.goto(base + desde(ruta)); await pagina.waitForSelector("h1");
     for (let width = 330; width <= 1500; width += 10) {
       await pagina.setViewportSize({ width, height: 700 });
+      // La app cambia de composición cuando recibe el aviso del nuevo ancho: medir antes mezcla las dos
+      await pagina.waitForFunction((q) => Boolean(document.querySelector(".lateral")) !== matchMedia(q).matches, "(max-width: 760px)", { timeout: 3000 });
       const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera :is(b, span), .lateral a > span, .inferior span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
       if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
     }

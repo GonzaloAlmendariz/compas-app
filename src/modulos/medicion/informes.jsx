@@ -41,6 +41,7 @@ import { Recomendaciones } from "./recomendaciones.jsx";
 import { Referencias } from "./referencias.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { preguntasDeEvaluacion } from "../../dominio/medicion/evaluacion.js";
+import { AbiertasDelInforme } from "./abiertas-informe.jsx";
 import { PreguntasDelInforme } from "./preguntas-informe.jsx";
 import { Muestra } from "./muestra.jsx";
 import { pasoElegido, pasosPosibles } from "../../dominio/medicion/informe-periodos.js";
@@ -120,7 +121,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
       </section>
       <div className="columna">
         <section className="bloque" data-ayuda="descarga">
-          <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{archivo === "lectura" && sinIndicadores ? a.detalle.replace("elige el indicador", "elige la pregunta") : a.detalle}</p></div>
+          <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{archivo !== "lectura" ? a.detalle : a.detalle.replace("elige el indicador", sinIndicadores ? "elige la pregunta" : "elige el indicador").replace("Lleva cifras de conjunto", m.abiertas.some((q) => q.citas.length) ? "Lleva cifras de conjunto y las respuestas abiertas elegidas" : "Lleva cifras de conjunto")}</p></div>
           <Segmentado rotulo="Idioma del informe" opciones={IDIOMAS_INFORME.map((l) => ({ id: l.codigo, nombre: l.nombre }))} valor={en ? "en" : ""} alElegir={(l) => cambiarEstudio((x) => { const { idioma: _, ...resto } = x.informe ?? {}; return { informe: { ...resto, ...(l && { idioma: l }) } }; })} />
           {en && <FaltaIngles estudio={e} archivo={archivo} ir={ir} />}
           {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. {sinIndicadores ? "El archivo dice cuántos faltan en cada pregunta." : "El archivo muestra el rango de la cifra."}</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
@@ -137,6 +138,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
         <Agrupados ayuda="contenido" titulo="Contenido" clase="informes__textos">
           {archivo !== "seguimiento" && <Recomendaciones estudio={e} personales={personales} />}
           {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}
+          {["word", "presentacion", "lectura"].includes(archivo) && <AbiertasDelInforme estudio={e} orden={orden} archivo={archivo} />}
           {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
           {["word", "presentacion"].includes(archivo) && <Imagenes estudio={e} personales={personales} />}
           {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
