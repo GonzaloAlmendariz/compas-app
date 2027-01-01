@@ -37,7 +37,7 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
     </>);
   }
   if (g.clase === "respuestas") {
-    const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x0;
+    const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.62 + 12, ancho = w - x0;
     let lx = x0, renglon = 0; // la leyenda pasa a otro renglón si no cabe
     const claves = nombres.map((n) => { const a = n.length * t * 0.56 + t; if (lx > x0 && lx + a > w) { lx = x0; renglon++; } const c = { n, x: lx, renglon }; lx += a + t; return c; }), alto = (h - t * (2.4 + renglon * 1.5)) / filas.length;
     return lienzo(<>{filas.map(([n, ...v], i) => { let x = x0; const y = i * alto + alto * 0.13; return <g key={n}><Rotulo x={x0 - 8} y={y + alto * 0.37 + t * 0.35} textAnchor="end">{n}</Rotulo>{v.map((p, j) => { const a = (p / 100) * ancho, xi = x; x += a; return <g key={j}><rect x={xi} y={y} width={Math.max(0, a - 2)} height={alto * 0.74} fill={tinte(g.tonos[j])} />{p >= 6 && <Rotulo x={xi + a / 2} y={y + alto * 0.37 + t * 0.35} c={claro(g.tonos[j]) ? C.tinta : "FFFFFF"}>{uno(p)}</Rotulo>}</g>; })}</g>; })}
