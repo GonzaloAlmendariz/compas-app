@@ -72,7 +72,7 @@
 .menu--larga { height: min(380px, 45dvh); grid-auto-rows: max-content; align-content: start; overflow: auto; overscroll-behavior: contain; } .globo:has(.menu--larga) { width: 340px; } .menu__buscar { width: 100%; margin-bottom: var(--e-2); } .menu > .menu__seccion { min-height: auto; margin: 0; padding: var(--e-3) var(--e-2) var(--e-1); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); cursor: default; background: none; }
 .globo__grupo { margin: var(--e-2) 0 0; padding: var(--e-2) var(--e-2) 0; border-top: 1px solid var(--linea); font-size: var(--t-apoyo); font-weight: 600; } .editor .opciones-editor__fila { flex-wrap: wrap; } .opciones-editor__fila > input { flex: 1; min-width: 0; } .opciones-editor__sola { flex: 1 0 100%; font-size: var(--t-apoyo); color: var(--tinta-2); }
 .varias { border: 0; min-width: 0; } .telefono .varias { display: grid; }
-.hoja-xls { max-height: 480px; } .hoja-xls h3 { position: sticky; left: 0; }
+.hoja-xls { max-height: calc(100dvh - var(--alto-cabecera) - var(--alto-barra) - var(--alto-pie) - 96px); border-bottom: 1px solid var(--linea); border-radius: var(--r-3); } .hoja-xls thead th { position: sticky; top: 0; z-index: 1; background: var(--superficie); } .hoja-xls tr > th:first-child { position: sticky; left: 0; width: 44px; background: var(--superficie-2); color: var(--tinta-2); font-weight: 400; text-align: right; } .hoja-xls thead tr > th:first-child { z-index: 2; }
 .papeles--registro { position: static; } .papeles--registro li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 
 /* Fuentes y resultados con varios indicadores */

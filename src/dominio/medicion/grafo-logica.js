@@ -70,10 +70,12 @@ export function motivoDeUnion(e, origen, destino) {
 export function vecinos(aristas, id) {
   const l = aristas.filter((a) => a.de === id || a.a === id); return { nodos: new Set([id, ...l.flatMap((a) => [a.de, a.a])]), aristas: new Set(l.map((a) => a.id)) };
 }
+/** Las preguntas que no están en una sección se nombran por su número. @param l sus números */
+export const enTramo = (l) => (l.length > 1 ? `Preguntas ${l[0]} a ${l.at(-1)}` : l.length ? `Pregunta ${l[0]}` : "Sin sección");
 /** La lógica como lista: cada pregunta, sección o dato con condición, y lo que abre cada una. */
 export function listaDeLogica(e, g = grafoDeLogica(e)) {
   const dice = (a) => ({ de: a.de, a: a.a, nombre: nombreDe(e, a.de), destino: nombreDe(e, a.a), texto: a.texto, clase: a.clase });
-  return g.grupos.map((x) => ({ id: x.id, nombre: x.nombre || "Sin sección", propias: g.aristas.filter((a) => a.a === x.id).map(dice), filas: x.nodos.map((n) => ({ id: n, nombre: g.nodos.get(n).nombre, n: g.nodos.get(n).n, entran: g.aristas.filter((a) => a.a === n).map(dice), salen: g.aristas.filter((a) => a.de === n).map(dice) })).filter((f) => f.entran.length || f.salen.length) }));
+  return g.grupos.map((x) => ({ id: x.id, nombre: x.nombre || enTramo(x.nodos.map((n) => g.nodos.get(n).n).filter(Boolean)), propias: g.aristas.filter((a) => a.a === x.id).map(dice), filas: x.nodos.map((n) => ({ id: n, nombre: g.nodos.get(n).nombre, n: g.nodos.get(n).n, entran: g.aristas.filter((a) => a.a === n).map(dice), salen: g.aristas.filter((a) => a.de === n).map(dice) })).filter((f) => f.entran.length || f.salen.length) }));
 }
 /** "Edad es 18 o más" */
 export const enFrase = (e, x) => { const l = saltosDe(x).map((c) => `${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "?"}`); return enLista(l, bastaUna(x) ? "o" : "y"); };

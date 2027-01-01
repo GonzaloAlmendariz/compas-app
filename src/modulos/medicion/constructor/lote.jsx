@@ -3,12 +3,12 @@ import { Pin, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { comoCruce, conRespuesta, conservar, elegibles, llevarVarias, retirarVarias } from "../../../dominio/medicion/en-lote.js";
 import { comoCuenta } from "../../../dominio/medicion/no-sabe.js";
-import { enLista, nombreSeccion, nombreVariable, reglaDe, usos } from "../../../dominio/medicion/estandar.js";
+import { enLista, nombreSeccion, nombreVariable, usos } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 import { contar } from "../../../textos/formatos.js";
 import { Boton, Campo } from "../../../ui/piezas.jsx";
-import { iconoDe } from "./mapa.jsx";
+import { comoSeResponde, iconoDePregunta } from "./paleta.jsx";
 import { Menu, Ranura } from "./ranura.jsx";
 
 const preguntas = (n) => contar(n, "pregunta", "preguntas");
@@ -20,7 +20,7 @@ export function EnLote({ e, cerrar, soloSueltas }) {
   const llevar = (s) => { const r = llevarVarias(e, ids, s || null); if (!r.n && r.motivos.length) return avisar(`${r.motivos[0]}.`); guardar(r, `${preguntas(r.n)} ${r.n === 1 ? "cambió" : "cambiaron"} de sección${r.motivos.length ? `. Las demás no: ${r.motivos[0]}` : ""}`); };
   const retirar = () => { const r = retirarVarias(e, ids); guardar(r, `${preguntas(r.n)} ${r.n === 1 ? "retirada" : "retiradas"}${r.ademas.length ? `, con ${enLista(r.ademas.map((x) => `"${x}"`))}` : ""}`); marcar([]); };
   const casilla = (l, texto, clase) => <label className={clase}><input type="checkbox" checked={l.length > 0 && l.every((id) => ids.includes(id))} ref={(x) => { if (x) x.indeterminate = l.some((id) => ids.includes(id)) && !l.every((id) => ids.includes(id)); }} onChange={() => alternar(l)} />{texto}</label>;
-  const fila = (v) => { const I = iconoDe(v); return <li key={v.id}>{casilla([v.id], <><I size={16} aria-hidden /><span>{v.pregunta || nombreVariable(v)}<small>{[reglaDe(v), v.cruce && "Cruce", !u.get(v.id).length && (v.conserva ? "Sin indicador" : "Fuera del formulario")].filter(Boolean).join(". ")}</small></span></>, "casilla lote__fila")}</li>; };
+  const fila = (v) => { const I = iconoDePregunta(v); return <li key={v.id}>{casilla([v.id], <><I size={16} aria-hidden /><span>{v.pregunta || nombreVariable(v)}<small>{[comoSeResponde(v), v.cruce && "Cruce", !u.get(v.id).length && (v.conserva ? "Sin indicador" : "Fuera del formulario")].filter(Boolean).join(". ")}</small></span></>, "casilla lote__fila")}</li>; };
   return <div className="lote" role="group" aria-label="Elección de preguntas">
     <div className="lote__barra"><div><b role="status">{ids.length ? `${preguntas(ids.length)} ${ids.length === 1 ? "elegida" : "elegidas"}` : "Ninguna elegida"}</b><Boton tipo="enlace" onClick={cerrar}>Terminar</Boton></div>
       <div className="botones">

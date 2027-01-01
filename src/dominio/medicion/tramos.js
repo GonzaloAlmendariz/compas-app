@@ -3,7 +3,8 @@ import { admite, condicionesDe, esAuto, enLista, nombreSeccion } from "./estanda
 import { sinContestar } from "./armar.js";
 import { consentimientoDe, enSuLugar } from "./control.js";
 import { corresponde } from "./evaluar.js";
-import { enFrase } from "./grafo-logica.js";
+import { enFrase, enTramo } from "./grafo-logica.js";
+import { enOrden } from "./en-orden.js";
 import { coherente, enRegla, vigentes } from "./reglas.js";
 import { registroSimulado } from "./simulacro.js";
 import { bloques } from "./xlsform.js";
@@ -15,8 +16,8 @@ export const reglasRotas = (e, registro, v, orden) => vigentes(e).filter((x) => 
 
 /** Partes del formulario en su orden: { id, nombre, preguntas, todo }. En "todo" van también los datos de control, cada uno en su sitio: los del inicio y del final, con la primera y la última parte. */
 export function tramosDe(e, dentro) {
-  const lugar = enSuLugar(e), junto = (al, v) => lugar(al, v?.id).map((c) => ({ ...c, seccion: v?.seccion }));
-  const l = bloques(e, dentro.filter(sePide)).map((b) => ({ id: b.seccion?.id ?? `suelta:${b.variables[0].id}`, nombre: b.seccion ? nombreSeccion(b.seccion) : "Sin sección", preguntas: b.variables, todo: b.variables.flatMap((v) => [...junto("antes", v), v, ...junto("tras", v)]) }));
+  const { n } = enOrden(e, dentro), lugar = enSuLugar(e), junto = (al, v) => lugar(al, v?.id).map((c) => ({ ...c, seccion: v?.seccion }));
+  const l = bloques(e, dentro.filter(sePide)).map((b) => ({ id: b.seccion?.id ?? `suelta:${b.variables[0].id}`, nombre: b.seccion ? nombreSeccion(b.seccion) : enTramo(b.variables.map((v) => n.get(v.id)).filter(Boolean)), preguntas: b.variables, todo: b.variables.flatMap((v) => [...junto("antes", v), v, ...junto("tras", v)]) }));
   if (l.length) { l[0].todo.unshift(...junto("inicio")); l.at(-1).todo.push(...junto("final")); }
   return l;
 }
