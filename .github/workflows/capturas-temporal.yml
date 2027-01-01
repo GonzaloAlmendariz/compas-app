@@ -1,0 +1,27 @@
+name: Capturas temporales
+# Captura la ventana del programa en un Mac, con los ejemplos inventados. No sube los instaladores.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-4bwxgt"]
+    paths: ["escritorio/capturas-temporal.mjs"]
+permissions:
+  contents: read
+jobs:
+  capturas:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run: { shell: bash, working-directory: escritorio }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --prefix .. && npm ci && npx install-electron
+      - run: npm i -g playwright
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: npm run mac
+      - run: swift pantalla-temporal.swift && sleep 3
+      - run: node capturas-temporal.mjs "$PWD/salida/mac-arm64/Compas.app" "$PWD/capturas"
+      - name: Imágenes en el registro
+        run: cd capturas && rm -f *-pantalla-*.png && tar cf - 1-inicio.png 2-tablero.png 3-buscador.png 4-registros.png 5-revision.png 6-atajos.png 1-inicio-pantalla.png | base64 -b 4000 | sed 's/^/IMG /'
