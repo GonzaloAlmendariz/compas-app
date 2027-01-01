@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/project-thread-x784qr"]
-    paths: ["escritorio/capturar.mjs", ".github/workflows/capturas-mac.yml"]
+    paths: ["escritorio/capturar.mjs", "escritorio/pantalla.swift", ".github/workflows/capturas-mac.yml"]
 permissions:
   contents: read
 jobs:
