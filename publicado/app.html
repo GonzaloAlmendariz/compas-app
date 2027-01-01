@@ -943,6 +943,7 @@ p > .boton--enlace { min-height: 24px; }
 .planilla__barra .buscar { flex: 1 1 150px; min-width: 120px; max-width: 280px; } .planilla__barra .buscar input { min-width: 0; width: 100%; }
 .preg__segun { margin-top: var(--e-2); }
 .segun { display: grid; gap: var(--e-2); min-width: 260px; } .segun__si { font-size: var(--t-apoyo); color: var(--tinta-2); }
+.hojas__cara .segmentado { flex: none; flex-wrap: nowrap; }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -46854,7 +46855,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           a.elegir(null);
           leer6(x2);
         } }),
-        /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Boton, { icono: FileText, disabled: Boolean(falta3), title: falta3 || void 0, onClick: bajarW, children: /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("span", { children: [
+        modo !== "archivo" && /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Boton, { icono: FileText, disabled: Boolean(falta3), title: falta3 || void 0, onClick: bajarW, children: /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("span", { children: [
           "Cuestionario",
           /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "sobra sobra--antes", children: " en Word" })
         ] }) }),

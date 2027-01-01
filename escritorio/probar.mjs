@@ -12,6 +12,7 @@ import { CLAVE, koboFalso } from "../pruebas/kobo-falso.mjs";
 const requerir = createRequire(import.meta.url);
 let pw; try { pw = requerir("playwright"); } catch { pw = requerir(join(execSync("npm root -g").toString().trim(), "playwright")); }
 const aqui = fileURLToPath(new URL(".", import.meta.url)).replace(/[\\/]$/, ""), casa = mkdtempSync(join(tmpdir(), "compas-")), datos = join(casa, "datos"), trabajo = join(datos, "trabajo", "compas.trabajo.json");
+const hasta = async (f) => { const va = () => { try { return f(); } catch { return false; } }; for (let i = 0; i < 50 && !va(); i++) await new Promise((si) => setTimeout(si, 100)); }; // el programa escribe el archivo después de responder al menú
 const leer = (r) => JSON.parse(readFileSync(r, "utf8")), CAPTURAS = process.env.COMPAS_CAPTURAS;
 const fallas = [], pedidos = [], kobo = await koboFalso();
 
@@ -42,7 +43,7 @@ try {
   });
   await paso("un cambio se marca, y guardar no vuelve a preguntar dónde", async () => {
     await nombrar(c.p, "Huertos del sur"); assert.match(await c.titulo(), /^\*Huertos del sur/); assert.equal(leer(uno).estudio.nombre, "Huertos");
-    await c.responder([]); await c.menu("Archivo", "Guardar"); assert.equal(leer(uno).estudio.nombre, "Huertos del sur"); assert.match(await c.titulo(), /^Huertos del sur/);
+    await c.responder([]); await c.menu("Archivo", "Guardar"); await hasta(() => leer(uno).estudio.nombre === "Huertos del sur"); assert.equal(leer(uno).estudio.nombre, "Huertos del sur"); assert.match(await c.titulo(), /^Huertos del sur/);
   });
   await paso("cancelar el cierre deja la ventana abierta", async () => {
     await nombrar(c.p, "Huertos del norte"); await c.responder([boton(2)]); await c.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()); await c.p.waitForTimeout(400); assert.equal((await c.vistos()).length, 1); assert.ok(await c.p.title());
