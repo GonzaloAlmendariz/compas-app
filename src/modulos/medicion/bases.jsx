@@ -1,3 +1,4 @@
+import { FORMATOS } from "./tablas.js";
 import { FileUp, Link2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { armarFuente, nombreDeArchivo } from "../../datos/fuentes.js";
@@ -15,7 +16,7 @@ import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 import { useSoltados } from "../../ui/soltados.jsx";
 import { TablaColumnas, conHoja, leerPrevia } from "./desde-archivo.jsx";
 
-const ARCHIVOS = ".xlsx,.csv,.ods,.sav,.zsav,.dta", NUEVA = "+codigo", mayuscula = (t) => t.replace(/^./, (x) => x.toUpperCase());
+const ARCHIVOS = FORMATOS, NUEVA = "+codigo", mayuscula = (t) => t.replace(/^./, (x) => x.toUpperCase());
 const sinNada = { variables: [] };
 
 /** Los registros y las otras bases que dicen algo de ellos, unidas por la columna que comparten. */

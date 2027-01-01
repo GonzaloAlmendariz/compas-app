@@ -143,8 +143,9 @@ test("medición: errores del estándar", () => {
   assert.equal(enLista(['"Sí"', '"Otro"'], "o"), '"Sí" u "Otro"'); assert.match(cuenta(nuevo()), /"Hierve", "Clora" o "Filtra"/);
 });
 test("medición: emparejar columnas por nombre y por contenido", () => {
-  const e = nuevo(), hoja = { nombre: "x", filas: [["ID", "Nombre", "REG", "Agua", "P03", "P14"], ["012", "Rosa", "CUMBRE", "hervida", "4", "1"], ["013", "Luis", "LADERA", "cloro", "5", "4"], ["014", "Eva", "QUEBRADA", "hierve", "3", "2"]] };
+  const e = nuevo(), hoja = { nombre: "x", filas: [["ID", "Nombre", "REG", "Agua", "N1", "N2"], ["012", "Rosa", "CUMBRE", "hervida", "4", "1"], ["013", "Luis", "LADERA", "cloro", "5", "4"], ["014", "Eva", "QUEBRADA", "hierve", "3", "2"]] };
   const m = emparejar(e, hoja); assert.deepEqual([m.h_codigo.columna, m.h_region.columna, m.h_tratamiento.columna, m.h_integrantes], [0, 2, 3, undefined]); // dos columnas de números: no se elige
+  const s = emparejar(e, { nombre: "s", filas: [["ID", "P14", "P03"], ["012", "1", "4"]] }); assert.deepEqual([s.h_integrantes, s.h_tratamiento], [{ columna: 2, por: "fuente", de: "Encuesta de otra oficina" }, { columna: 1, por: "fuente", de: "Encuesta de otra oficina" }]); // otra fuente ya trajo esas columnas
   const k = emparejar(e, { nombre: "k", filas: [["_id", "datos/h_codigo", "h_tratamiento", "h_region", "h_integrantes"], [1, "H-001", "hierve", "ribera", 3]] }); assert.equal(k.h_codigo.columna, 1); assert.equal(k.h_codigo.por, "nombre");
   const columnas = { h_codigo: 0, h_tratamiento: 3, h_region: 2 }; assert.equal(faltaParaCargar(e, columnas, "Nueva"), ""); assert.match(faltaParaCargar(e, { h_codigo: 0 }, "Nueva"), /Ningún indicador tiene todas sus columnas/);
   const x = armarFuente(e, { hoja, columnas, nombre: "Nueva", archivo: "a.xlsx", medicion: "base", pregunta: "igual", cargada: "2026-12-30" }); assert.ok(!JSON.stringify(x).includes("Rosa")); assert.equal(x.filas.length, 3);

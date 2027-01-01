@@ -21,6 +21,7 @@ import { useSoltados } from "../../ui/soltados.jsx";
 import { bajar } from "../descargas.jsx";
 import { unirCopia } from "../../dominio/medicion/unir.js";
 import { leerPrevia } from "./desde-archivo.jsx";
+import { FORMATOS, alIntegrar, leerTablas } from "./tablas.js";
 import { EstudioNuevo } from "./guia.jsx";
 import { Union } from "./union.jsx";
 
@@ -77,9 +78,9 @@ function useEstudios({ e: vista, ir }) {
 }
 
 /** Un botón que elige un archivo del equipo. */
-function ElegirArchivo({ rotulo, acepta = ".json,.compas", alElegir, ...p }) {
+function ElegirArchivo({ rotulo, acepta = ".json,.compas", varios, alElegir, ...p }) {
   const entrada = useRef(null);
-  return <><input ref={entrada} type="file" accept={acepta} hidden aria-label={rotulo} onChange={(x) => { if (x.target.files[0]) alElegir(x.target.files[0]); x.target.value = ""; }} /><Boton {...p} onClick={() => entrada.current.click()} /></>;
+  return <><input ref={entrada} type="file" accept={acepta} multiple={varios} hidden aria-label={rotulo} onChange={(x) => { if (x.target.files[0]) alElegir(varios ? [...x.target.files] : x.target.files[0]); x.target.value = ""; }} /><Boton {...p} onClick={() => entrada.current.click()} /></>;
 }
 
 /** En Inicio: la copia del estudio abierto en un archivo. */
@@ -99,7 +100,7 @@ export function CopiaDelEstudio({ e: vista, ir }) {
   );
 }
 
-const TRAMOS = { preguntas: ["Preguntas", "Formulario", "Respuestas", "Resultados"], archivo: ["Archivo", "Variables", "Indicadores", "Resultados"] };
+const TRAMOS = { preguntas: ["Preguntas", "Formulario", "Respuestas", "Resultados"], archivo: ["Archivos", "Variables", "Indicadores", "Resultados"] };
 const Tramos = ({ de }) => <ol className="tramos">{TRAMOS[de].map((t) => <li key={t}>{t}</li>)}</ol>;
 
 /** La portada: comenzar un estudio, seguir con otro o ver un ejemplo. primera: todavía no hay nada guardado en este navegador. */
@@ -107,13 +108,13 @@ export function Estudios({ estudio, ir, elemento, primera }) {
   const x = useEstudios({ e: estudio, ir }), { e, visibles, abrir, traer, pasarA, pedir, ponerError } = x, [encima, ponerEncima] = useState(false), [leyendo, leer] = useState(false);
   const crear = (estudioNuevo, destino) => pasarA({ estudio: estudioNuevo, texto: "Estudio creado", ir: destino });
   useEffect(() => { document.title = "Estudios | Compás"; }, [elemento]);
-  const desdeArchivo = async (f) => {
-    if (!f) return; ponerError(""); if (/\.(json|compas)$/i.test(f.name)) return abrir(f, "abrir");
+  const desdeArchivo = async (l) => {
+    const [f] = l; if (!f) return; ponerError(""); if (/\.(json|compas)$/i.test(f.name)) return abrir(f, "abrir");
     leer(true);
-    try { const base = nuevo(estudioVacio(semilla())), previa = await leerPrevia(base, f); pasarA({ estudio: base, texto: "Estudio creado", ir: "fuentes", sesion: { "desde.previa": previa } }); }
+    try { const base = nuevo(estudioVacio(semilla())), varias = l.length > 1 ? await leerTablas(base, l) : null, previa = !varias ? await leerPrevia(base, f) : varias.tablas.length ? alIntegrar(base, varias.tablas) : null; if (varias?.fallas.length) avisar(varias.fallas.join(" ")); if (!previa) return ponerError(varias.fallas.join(" ")); pasarA({ estudio: base, texto: "Estudio creado", ir: "fuentes", sesion: { "desde.previa": previa } }); }
     catch (y) { ponerError(`${f.name}: ${y.message}.`); } finally { leer(false); }
   };
-  useSoltados(([f]) => { desdeArchivo(f); });
+  useSoltados((l) => { desdeArchivo(l); });
   return (
     <div className="portada">
       <header className="portada__titulo"><h1>{primera ? "Comenzar un estudio" : "Estudios"}</h1>{primera && <p>Escribe tus preguntas y Compás prepara el formulario. Cuando lleguen las respuestas, calcula los resultados y muestra de dónde sale cada cifra.</p>}</header>
@@ -123,8 +124,8 @@ export function Estudios({ estudio, ir, elemento, primera }) {
       <div className="entradas">
         <section className="entrada entrada--primera" aria-labelledby="entrada-preguntas"><ListChecks size={24} aria-hidden /><h2 id="entrada-preguntas">Desde preguntas</h2><p>Para una encuesta o un registro nuevo. Todas las personas llenan el mismo formulario, desde un celular o una computadora.</p><Tramos de="preguntas" />
           <Boton tipo="principal" onClick={() => ir("estudios", "nuevo")}>Crear estudio</Boton></section>
-        <section className={cx("entrada", encima && "es-encima")} aria-labelledby="entrada-archivo" aria-busy={leyendo} onDragOver={(y) => { y.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(y) => { y.preventDefault(); ponerEncima(false); desdeArchivo(y.dataTransfer.files[0]); }}><FileUp size={24} aria-hidden /><h2 id="entrada-archivo">Desde un archivo</h2><p>Compás lee las columnas de un Excel, CSV, SPSS o Stata que ya tienes y propone las variables.</p><Tramos de="archivo" />
-          <ElegirArchivo rotulo="Hoja para el estándar" acepta=".xlsx,.csv,.ods,.sav,.zsav,.dta" alElegir={desdeArchivo} disabled={leyendo}>{leyendo ? "Leyendo el archivo" : "Elegir archivo"}</ElegirArchivo></section>
+        <section className={cx("entrada", encima && "es-encima")} aria-labelledby="entrada-archivo" aria-busy={leyendo} onDragOver={(y) => { y.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(y) => { y.preventDefault(); ponerEncima(false); desdeArchivo([...y.dataTransfer.files]); }}><FileUp size={24} aria-hidden /><h2 id="entrada-archivo">Desde tus archivos</h2><p>Para Excel, CSV, SPSS o Stata que ya tienes. Si son de varias fuentes y con columnas distintas, elígelos juntos y Compás los integra.</p><Tramos de="archivo" />
+          <ElegirArchivo rotulo="Hoja para el estándar" acepta={FORMATOS} varios alElegir={desdeArchivo} disabled={leyendo}>{leyendo ? "Leyendo los archivos" : "Elegir archivos"}</ElegirArchivo></section>
       </div>
       {x.avisos}
       <section aria-labelledby="portada-ejemplos"><h2 id="portada-ejemplos">Ejemplos con datos inventados</h2><ul className="ejemplos">

@@ -1,3 +1,4 @@
+import { FORMATOS } from "./tablas.js";
 import { Check, CircleAlert, Download, FileCheck2, FileUp, TriangleAlert, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cifrarPara, sePuedeCifrar } from "../../datos/cifrado.js";
@@ -68,7 +69,7 @@ function Entrega({ e, orden, n, encargo, revisar }) {
         {f && !previa && <p><b>{f.archivo}</b>, {contar(f.filas.length, "registro", "registros")}</p>}
         {!previa && fuera.length > 0 && <div className="aviso aviso--medio"><div><p>{contar(fuera.length, "registro no es", "registros no son")} de {parteEnTexto(e, p)}, que es lo que se te pide.</p>{fuera.length < f.filas.length && <Boton tipo="enlace" onClick={quitarFuera}>Retirar {fuera.length === 1 ? "ese registro" : `esos ${fuera.length} registros`} de la entrega</Boton>}</div></div>}
         {!previa && <div className="soltar" onDragOver={(x) => x.preventDefault()} onDrop={(x) => { x.preventDefault(); if (x.dataTransfer.files[0]) abrir(x.dataTransfer.files[0]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Archivo con los datos" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept={FORMATOS} hidden aria-label="Archivo con los datos" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
           <Boton tipo={f ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>{f ? "Cargar otra versión" : "Elegir archivo"}</Boton>
           <p>Tu hoja de Excel, LibreOffice, CSV, SPSS o Stata, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor.</p></div>}
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}

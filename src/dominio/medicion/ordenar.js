@@ -4,7 +4,7 @@
 // 1. Se resuelve solo lo que coincide con una opción salvo mayúsculas, tildes y espacios, y el código que solo difiere en su escritura.
 // 2. Lo demás espera la decisión de una persona. La app propone y dice por qué.
 // 3. Una decisión vale para el mismo valor en la misma fuente. En otra fuente se propone, no se aplica sola.
-// 4. El valor que llegó no se modifica. La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
+// 4. El valor que llegó no se modifica. Si la fuente lo trae en otra unidad o en varias columnas, se lee con su ajuste (ajustes.js). La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
@@ -12,6 +12,7 @@
 // 10. Si dos fuentes se complementan, un caso que solo está en una tiene un dato que falta, no un dato que no se preguntó (evaluar.js, sinPareja).
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { PESO } from "./pesos.js";
+import { ajustado } from "./ajustes.js";
 import { proponerCantidad } from "./cantidades.js";
 import { esOtraCorta, nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, enIdiomas, limpio } from "../util.js";
@@ -216,9 +217,9 @@ export function ordenar(e) {
       }
       const fijo = f.fijos?.[v.id];
       if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? aDato(v, fijo) : null; continue; } // lo indicó quien cargó la fuente
-      const c = r.crudo[v.id], escrita = v.fecha ? ordenEn(f, v) : "", m = `${v.id}|${escrita}|${typeof c}|${c}`;
+      const c = r.crudo[v.id], a = f.ajustes?.[v.id], x0 = a ? ajustado(a, v, c) : c, escrita = v.fecha ? ordenEn(f, v) : "", m = `${v.id}|${escrita}|${typeof x0}|${x0}`;
       let l = memoria.get(m);
-      if (!l) memoria.set(m, (l = leer(v, c, escrita)));
+      if (!l) memoria.set(m, (l = x0 === undefined ? { falta: "noReconocido" } : leer(v, x0, escrita)));
       if (!l.falta) { r.valores[v.id] = l.valor; continue; }
       if (!f.columnas[v.id] && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae esa pregunta: no hay nada que decidir fila por fila
       const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
@@ -323,7 +324,7 @@ function proponerDesdeOtras(lecturas, deOtro = []) {
     if (l.decision || !conOpciones(l.variable)) continue;
     const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
     if (a) { l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` }; continue; }
-    const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: `Resuelto antes en el estudio "${t.de}"` };
+    const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: t.motivo ?? `Resuelto antes en el estudio "${t.de}"` };
   }
 }
 

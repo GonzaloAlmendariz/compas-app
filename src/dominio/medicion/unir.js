@@ -12,7 +12,7 @@ import { unirInformadas } from "./informadas.js";
 import { unirNotas } from "./notas.js";
 import { clave, idDesde, limpio } from "../util.js";
 
-const huellaFuente = (f) => JSON.stringify([f.medicion, f.fijos ?? {}, Object.keys(f.columnas).sort(), f.filas]);
+const huellaFuente = (f) => JSON.stringify([f.medicion, f.fijos ?? {}, Object.keys(f.columnas).sort(), f.filas, ...(f.ajustes ? [f.ajustes] : [])]);
 const misma = (a, b) => limpio(a.valor) === limpio(b.valor) && (a.valor === null) === (b.valor === null);
 const deFuente = (k) => k.split("|")[1];
 

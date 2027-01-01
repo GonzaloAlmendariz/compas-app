@@ -5,6 +5,8 @@ import { enRegistro, esFecha, esNumero, condicionesDe, faltaEn, nombreIndicador,
 import { aportaRegistro, origenDe, papelEnTexto, valorDe, traeRegistro } from "../../dominio/medicion/evaluar.js";
 import { mensajeDe } from "../../dominio/medicion/reglas.js";
 import { nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
+import { ajusteEnTexto } from "../../dominio/medicion/ajustes.js";
+import { lugarEnArchivo } from "../../datos/origen.js";
 import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, ordenarRegistros, valorDecidido, respuestasDeAdentro } from "../../dominio/medicion/ordenar.js";
 import { variablesDeBase, basesDe } from "../../dominio/medicion/bases.js";
 import { documentoDe } from "../../dominio/medicion/transcripcion.js";
@@ -80,12 +82,16 @@ function Valor({ v, r, decision, noVa }) {
   return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{!sinCambio(v, crudo, final, r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
 }
 
+/** Dónde está un registro en el archivo que llegó. */
+const enArchivo = (r) => { const l = lugarEnArchivo(r.fuente, r.fila); return l ? `Hoja "${l.hoja}", fila ${l.fila}` : `Registro ${r.fila + 1}`; };
+
 /** Un registro completo: lo que llegó, lo que quedó en el estándar, quién lo decidió y el mismo caso en otras fuentes. */
 function Registro({ r, e, orden, ir }) {
   const otros = r.codigo ? orden.registros.filter((x) => x !== r && x.codigo === r.codigo) : [], preguntas = preguntasDe(e), p = preguntas.filter((v) => v.clase !== "codigo"), indicadores = r.apartado ? [] : e.indicadores.filter((i) => !faltaEn(e, i) && aportaRegistro(e, r, i));
   return (
-    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[medicionAparte(r.medicion), r.grupo, fuentesDe(r).join(" y "), `registro ${r.fila + 1}`, documentoDe(r)].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
+    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[medicionAparte(r.medicion), r.grupo, fuentesDe(r).join(" y "), documentoDe(r)].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
       <Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} />
+      <dl className="pares">{[r, ...new Set(Object.values(r.aportes ?? {}))].filter((x) => x.fuente.archivo).map((x) => <div key={x.id}><dt>{x.fuente.archivo}</dt><dd>{enArchivo(x)}</dd></div>)}</dl>
       {r.contradice?.map((x) => <p key={x.clave} className={x.decision ? "apagado" : "falta"}>{mensajeDe(e, x.regla)}{x.decision && ` ${x.decision.autor} mantuvo las dos respuestas: ${x.decision.motivo}`}</p>)}
       <ul className="lista registro">{preguntas.map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
       {[r, ...new Set(Object.values(r.aportes ?? {}))].flatMap((x) => respuestasDeAdentro(e, x)).map((t, k) => <DeCadaUno key={k} t={t} />)}
@@ -117,7 +123,7 @@ function Celda({ v, r, e }) {
   return (
     <li className="registro__celda">
       <div className="registro__dato"><div><small>{nombreVariable(v)}</small><b>{noVa ? <span className="apagado">No corresponde</span> : final ? (d ? <DePersona>{final}</DePersona> : final) : <span className="apagado">{d ? "Sin dato" : traeRegistro(r, v.id) ? "Por revisar" : "No lo trae la fuente"}</span>}</b>
-        <small>{o.calculadas?.has(v.id) ? `${resumenEnTexto(e, v)}${o !== r ? "," : ""}` : crudo ? (final && !d && sinCambio(v, crudo, final, r.valores[v.id]) ? "" : `Llegó como "${crudo}"`) : o.fuente.columnas[v.id] ? "Llegó en blanco" : trae(o.fuente, v.id) ? "Igual en toda la fuente" : ""}{o !== r && <> en "{o.fuente.nombre}", registro {o.fila + 1}</>}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
+        <small>{o.calculadas?.has(v.id) ? `${resumenEnTexto(e, v)}${o !== r ? "," : ""}` : crudo ? (final && !d && sinCambio(v, crudo, final, r.valores[v.id]) ? "" : `Llegó como "${crudo}"`) : o.fuente.columnas[v.id] ? "Llegó en blanco" : trae(o.fuente, v.id) ? "Igual en toda la fuente" : ""}{o !== r && <> en "{o.fuente.nombre}", {enArchivo(o).toLowerCase().replace(/^hoja "[^"]*", /, "")}</>}</small>{crudo && o.fuente.ajustes?.[v.id] && <small>Columna "{o.fuente.columnas[v.id]}", {ajusteEnTexto(o.fuente.ajustes[v.id], o.fuente.columnas[v.id])}</small>}{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
         {!abierta && <div className="botones">{corregida && <Boton tipo="enlace" onClick={retirar} aria-label={`Retirar la corrección de ${nombreVariable(v)}`}>Retirar</Boton>}<button type="button" ref={boton} className="boton boton--icono" title="Corregir" aria-label={`Corregir ${nombreVariable(v)}`} onClick={() => { poner(""); escribir(""); abrir(true); }}><PencilLine size={16} aria-hidden /></button></div>}</div>
       {abierta && <form className="registro__correccion" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
         {v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato="sin-dato" error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type={esFecha(v) ? "date" : "text"} {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}

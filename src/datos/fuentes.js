@@ -7,6 +7,8 @@ import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/contro
 import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { dentro, palabras } from "./hojas.js";
+import { tramosDeLugar } from "./origen.js";
+import { factorEntre, reunirPartes, unidadEn } from "../dominio/medicion/ajustes.js";
 import { clave, enIdiomas, idDesde, limpio } from "../dominio/util.js";
 import { columnasDeTablas, deTablas } from "./integrantes.js";
 
@@ -31,7 +33,7 @@ export function columnasSinUso(e, hoja, columnas) {
   return cab.filter((t, j) => t && !usadas.has(j) && !t.startsWith("_") && !NUMERO_DE_FILA.test(clave(t)) && !/^(start|end|today|username|deviceid|phonenumber|audit)$|^meta\/|\//.test(clave(t)) && hoja.filas.slice(1, 201).some((f) => limpio(f[j])));
 }
 
-/** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
+/** @returns { [variable]: { columna: índice, por: "nombre" | "fuente" | "parecido" | "contenido" } } */
 export function emparejar(e, hoja) {
   const cab = hoja.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
@@ -40,6 +42,8 @@ export function emparejar(e, hoja) {
     const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.some((n) => x.endsWith(`/${n}`)))));
     if (i >= 0) tomar(v, i, "nombre");
   }
+  const sabidos = encabezadosConocidos(e), dichos = new Map(), encaja = (v, j, f) => { const suyos = dichos.get(v.id) ?? new Set(f.filas.map((x) => clave(x[v.id]))); dichos.set(v.id, suyos); return v.clase === "codigo" || filas.every((x) => !limpio(x[j])) || filas.some((x) => limpio(x[j]) && !diceSinDato(x[j]) && (!leer(v, limpio(x[j])).falta || suyos.has(clave(x[j])))); };
+  for (const v of preguntas) { if (out[v.id]) continue; const l = k.flatMap((x, j) => (!usadas.has(j) && x && sabidos.get(x)?.v === v.id && encaja(v, j, sabidos.get(x).fuente) ? [j] : [])); if (l.length === 1) { tomar(v, l[0], "fuente"); out[v.id].de = sabidos.get(k[l[0]]).fuente.nombre; } } // ya se eligió así en otra fuente
   usadas.add(cab.indexOf(columnaDePesos(hoja) || null)); // los pesos son números, pero no responden ninguna pregunta
   const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta || l.conFecha; }).length / d.length : 0; };
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
@@ -113,19 +117,41 @@ export function columnaDePesos(hoja) {
 export const pesosElegidos = (hoja, elegida) => (elegida === "" || (elegida && hoja.filas[0]?.some((h) => limpio(h) === elegida)) ? elegida : columnaDePesos(hoja));
 
 /** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas y las respuestas abiertas que el estudio pide guardar. El resto del archivo, con otros datos personales, no entra al estudio. */
-export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [], pesos: elegida }) {
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [], ajustes = {}, pesos: elegida }) {
   const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
   const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), pesos = pesosElegidos(hoja, elegida), extra = columnasDeTablas(e, tablas, columnas), otras = columnasQueEspecifican(e, hoja.filas[0], columnas), de = new Map(e.variables.map((v) => [v.id, v]));
   const jp = pesos ? hoja.filas[0].findIndex((h) => limpio(h) === pesos) : -1, pesar = jp < 0 ? null : lectorDePesos(hoja.filas.slice(1).map((f) => f[jp])), peso = (k) => (pesar ? { [PESO]: pesar(hoja.filas[k + 1][jp]) ?? limpio(hoja.filas[k + 1][jp]) } : {});
   const escritas = [...columnasEscritas(e, hoja.filas[0], new Set(pares.map(([, c]) => Number(c))))], escrito = (k) => Object.fromEntries(escritas.map(([c, j]) => [celdaEscrita(c), limpio(hoja.filas[k + 1][j])]).filter(([, t]) => t));
+  const suyos = Object.fromEntries(pares.filter(([v]) => ajustes[v]).map(([v]) => { const { propuesto: _, ...a } = ajustes[v]; return [v, a]; })), lugares = Object.fromEntries(Object.entries(suyos).map(([v, a]) => [v, (a.con ?? []).map((t) => hoja.filas[0].findIndex((h) => limpio(h) === t))]));
   // Lo que especifica "Otro" va junto a su respuesta
-  const celda = (v, c, f) => { const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
+  const celda = (v, c, f) => { if (suyos[v]?.con) return reunirPartes(suyos[v].op, [f[c], ...lugares[v].map((j) => f[j])]); const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
+  const quedan = hoja.filas.slice(1).map((f, k) => [{ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) }, k]).filter(([f, k]) => !sin.has(k) && (Object.values(f).some((x) => x !== "") || Object.keys(escrito(k)).length)), lugar = tramosDeLugar(quedan.map(([, k]) => hoja.filas[k + 1]));
   const suyo = idDesde(nombre, e.fuentes.map((f) => f.id)), id = identificacion(e), numera = esAuto(id) && !pares.some(([v]) => v === id.id);
   return {
-    id: suyo, nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), ...(escritas.length && { escritas: Object.fromEntries(escritas.map(([c, j]) => [c, limpio(hoja.filas[0][j])])) }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
+    id: suyo, nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), ...(escritas.length && { escritas: Object.fromEntries(escritas.map(([c, j]) => [c, limpio(hoja.filas[0][j])])) }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones, ...(Object.keys(suyos).length && { ajustes: suyos }),
     columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
-    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).map((f, k) => [f, k]).filter(([f, k]) => !sin.has(k) && (Object.values(f).some((x) => x !== "") || Object.keys(escrito(k)).length)).map(([f, k], n) => ({ ...(numera && { [id.id]: codigoAuto(suyo, n + 1) }), ...f, ...escrito(k), ...peso(k) })),
+    ...(lugar && { lugar }),
+    filas: quedan.map(([f, k], n) => ({ ...(numera && { [id.id]: codigoAuto(suyo, n + 1) }), ...f, ...escrito(k), ...peso(k) })),
   };
+}
+
+/** Cada columna de una fuente ya cargada con la pregunta a la que corresponde. Un encabezado que dos fuentes usan para preguntas distintas no enseña nada. Map(encabezado → { v, fuente }) */
+export function encabezadosConocidos(e) {
+  const m = new Map(); for (const f of e.fuentes) if (!f.transcripcion) for (const [v, t] of Object.entries(f.columnas)) { const k = clave(t); if (k) m.set(k, m.has(k) && m.get(k)?.v !== v ? null : { v, fuente: f }); }
+  return m;
+}
+/** Los ajustes que pide una hoja: los de la fuente que ya trajo esa columna, o la unidad que dice su encabezado si no es la de la pregunta. */
+export function proponerAjustes(e, hoja, columnas, de = {}) {
+  const cab = hoja.filas[0].map(limpio), out = {};
+  for (const v of paraCargar(e)) {
+    const j = columnas[v.id], t = cab[j]; if (!t) continue;
+    const antes = [de[v.id], ...e.fuentes.filter((f) => clave(f.columnas[v.id]) === clave(t)).map((f) => f.ajustes?.[v.id])].find((a) => a && (a.con ?? []).every((x) => cab.includes(x))); if (antes) { out[v.id] = { ...antes, propuesto: true }; continue; }
+    if (e.fuentes.some((f) => clave(f.columnas[v.id]) === clave(t))) continue; // alguien ya la cargó como está
+    if (v.clase === "entero" && !v.fecha) { const u = unidadEn(t)?.unidad, suya = (limpio(v.unidad) && unidadEn(`x (${v.unidad})`) || unidadEn(v.nombre) || unidadEn(v.pregunta))?.unidad; if (u && suya && u !== suya) out[v.id] = { op: "factor", por: factorEntre(u, suya), de: u, a: suya, propuesto: true }; }
+    // Con una fila por mes, el mismo código se repite cada mes: el registro es el código en ese mes
+    if (v.clase === "codigo" && hoja.porMes && !v.cifras && !limpio(v.prefijo)) { const l = hoja.filas.slice(1).map((f) => clave(f[j])).filter(Boolean); if (new Set(l).size < l.length) out[v.id] = { op: "junta", con: [cab.at(-1)], propuesto: true }; }
+  }
+  return out;
 }
 
 /** Un código propio por registro, que no se confunde con el de otra fuente. */

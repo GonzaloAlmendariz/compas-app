@@ -5,18 +5,23 @@ import { leerCsv } from "./csv.js";
 import { esSpss, esStata, leerDta, leerSav } from "./estadisticos.js";
 import { conHojasUnidas, dentro, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, palabras, tablaDesde } from "./hojas.js";
 import { leerOds } from "./ods.js";
+import { anotar } from "./origen.js";
+import { esCompuesto, leerDisfrazado, leerXls } from "./xls.js";
 import { leerXlsx } from "./xlsx.js";
 
-export const leerArchivo = (nombre, bytes) => {
-  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error(/\.xls$/i.test(nombre) ? "El formato .xls antiguo no se puede leer. Ábrelo en Excel y guárdalo como .xlsx" : "El archivo tiene contraseña o es un Excel antiguo. Ábrelo en Excel y guárdalo como .xlsx, sin contraseña");
+/** Las hojas de un archivo, con cada fila anotada con su lugar. */
+export const leerArchivo = (nombre, bytes) => anotar(segunSuForma(nombre, bytes));
+const segunSuForma = (nombre, bytes) => {
+  if (esCompuesto(bytes)) { if (/\.xls[xm]$/i.test(nombre)) { try { return leerXls(bytes); } catch { throw new Error("El archivo tiene contraseña. Ábrelo en Excel y guárdalo sin ella"); } } return leerXls(bytes); }
   if (esSpss(bytes)) return leerSav(bytes);
   if (esStata(bytes)) return leerDta(bytes);
   if (/\.(z?sav|dta)$/i.test(nombre)) throw new Error(`El archivo no tiene el formato de ${/dta$/i.test(nombre) ? "Stata" : "SPSS"} o es de una versión muy antigua. Expórtalo como .csv`);
-  if (/\.xls$/i.test(nombre)) throw new Error("El formato .xls antiguo no se puede leer. Descárgalo de Kobo como XLS (.xlsx) o CSV");
+  if (/\.xlsb$/i.test(nombre)) throw new Error("El formato .xlsb no se puede leer. Ábrelo en Excel y guárdalo como .xlsx");
   if (/\.ods$/i.test(nombre)) return leerOds(bytes);
-  if (/\.xlsx$/i.test(nombre) || (bytes[0] === 0x50 && bytes[1] === 0x4b)) return leerXlsx(bytes);
+  if (/\.xls[xm]$/i.test(nombre) || (bytes[0] === 0x50 && bytes[1] === 0x4b)) return leerXlsx(bytes);
+  if (/\.xls$/i.test(nombre)) { const l = leerDisfrazado(bytes); if (l?.length) return l; if (!l && /[\t;,].*[\r\n]/.test(new TextDecoder().decode(bytes.subarray(0, 5000)))) return leerCsv(bytes); throw new Error("El archivo no es un Excel .xls válido"); } // varios sistemas descargan una página web o un texto con ese nombre
   if (/\.(csv|txt|tsv)$/i.test(nombre)) return leerCsv(bytes);
-  throw new Error("Solo se pueden abrir archivos .xlsx, .ods, .csv, .sav o .dta");
+  throw new Error("Solo se pueden abrir archivos .xlsx, .xls, .ods, .csv, .sav o .dta");
 };
 
 /** Kobo puede escribir el nombre de la pregunta, "grupo/pregunta" o el rótulo. Se buscan en ese orden. */

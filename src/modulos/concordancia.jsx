@@ -1,4 +1,5 @@
 // Prueba de la ficha: un archivo con los mismos casos evaluados por varias personas. No entra en los resultados de la evaluación.
+import { FORMATOS } from "./medicion/tablas.js";
 import { Download, FileUp, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { escribirXlsx } from "../datos/xlsx.js";
@@ -22,7 +23,7 @@ export function Concordancia({ ficha, prueba, columnas, elegir }) {
   return (
     <section className="grupo">
       <div className="grupo__cabeza"><h2>Concordancia entre personas</h2>
-        <div className="botones"><input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Archivo de la prueba" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
+        <div className="botones"><input ref={entrada} type="file" accept={FORMATOS} hidden aria-label="Archivo de la prueba" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FileUp} onClick={() => entrada.current.click()}>{prueba ? "Cambiar archivo" : "Cargar prueba"}</Boton>
           {c?.casos > 0 && <Boton icono={Download} onClick={() => bajar(`concordancia-${hoyIso()}.xlsx`, escribirXlsx(hojasDeConcordancia(c)))}>Descargar Excel</Boton>}
           {prueba && <button type="button" className="boton boton--icono" aria-label="Retirar la prueba" title="Retirar la prueba" onClick={() => cambiar({ prueba: null }, "Prueba retirada")}><Trash2 size={16} aria-hidden /></button>}</div></div>
