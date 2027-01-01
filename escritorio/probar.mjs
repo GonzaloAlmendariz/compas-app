@@ -102,7 +102,8 @@ try {
   await paso("caben estudios más grandes que en un navegador", async () => { const n = await c.p.evaluate(() => { localStorage.setItem("compas.prueba", "x".repeat(3e7)); const l = localStorage.getItem("compas.prueba").length; localStorage.removeItem("compas.prueba"); return l; }); assert.equal(n, 3e7); });
   await paso("la encuesta se publica en Kobo desde Compás y sus respuestas llegan al tablero", async () => {
     const { p } = c, b = (n) => p.getByRole("button", { name: n, exact: true }); await c.menu("Archivo", "Nuevo estudio"); await p.locator("dialog[open]").getByRole("button", { name: "Crear estudio" }).click();
-    await p.locator(".tipos .pieza", { hasText: /^Sí o no/ }).click(); await p.keyboard.type("¿Volvería?"); await b("Publicar").click();
+    // En una ventana angosta los tipos se abren desde "Añadir pregunta"
+    const tipo = p.locator(".tipos .pieza:visible", { hasText: /^Sí o no/ }); const abre = p.locator("main button:visible", { hasText: /^Añadir pregunta$/ }); await tipo.or(abre).first().waitFor(); if (!(await tipo.count())) await abre.first().click(); await tipo.click(); await p.keyboard.type("¿Volvería?"); await b("Publicar").click();
     await p.getByLabel("Clave de la cuenta").fill(CLAVE); await b("Conectar cuenta").click(); await b("Publicar encuesta").click(); await p.locator("dialog[open]").getByRole("button", { name: "Publicar encuesta" }).click();
     await p.waitForFunction(() => document.querySelector("input[type=url]")?.value === "https://ee.kobotoolbox.org/single/AbCd"); await c.foto("publicada");
     kobo.respuestas = ["si", "si", "no"].map((volveria, k) => ({ _id: k + 1, _uuid: `u${k}`, fecha: "2026-12-04", volveria })); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "3 respuestas traídas" }).waitFor();
