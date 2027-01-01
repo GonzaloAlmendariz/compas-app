@@ -42,3 +42,12 @@ test("armar: la prueba cuenta los datos de control obligatorios, y aparte los qu
   await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 3 respuestas obligatorias.*¿Qué cambiaría\?/s); assert.equal(a.d.querySelectorAll(".telefono__falta").length, 3);
   await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /Las obligatorias están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("armar: un control propuesto se añade desde la pregunta o se omite, y la prueba muestra su mensaje", async () => {
+  const { a, e } = await abrir(), propone = () => [...a.d.querySelectorAll(".propone li")].map((l) => l.querySelector("b").textContent); await pieza(a, "Número"); await a.escribir(a.d.activeElement, "¿Cuántos días a la semana cocina?");
+  assert.deepEqual(propone(), ["Admitir de 0 a 7"]); assert.equal(e().variables.at(-1).maximo, 100); // nada se aplica solo
+  await a.pulsar("Añadir: Admitir de 0 a 7"); assert.deepEqual([e().variables.at(-1).minimo, e().variables.at(-1).maximo, propone()], [0, 7, []]);
+  await pieza(a, "Número"); await a.escribir(a.d.activeElement, "¿Cuántas horas al día cocina?"); await a.pulsar("Omitir: Admitir de 0 a 24"); assert.deepEqual([e().variables.at(-1).maximo, propone()], [100, []]);
+  await a.pulsar("Cerrar los ajustes"); await a.pulsar(/^Mostrar 1 omitido/); assert.deepEqual(propone(), ["Admitir de 0 a 24"]);
+  await a.pulsar("Probar"); const campo = a.d.querySelector('.telefono input[aria-label="¿Cuántos días a la semana cocina?"]'); await a.escribir(campo, "9"); assert.match(a.texto(".telefono"), /Escribe un número entero de 0 a 7\./);
+  await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".telefono"), /Responde esta pregunta para seguir\./); assert.deepEqual(a.errores, []); a.w.close();
+});

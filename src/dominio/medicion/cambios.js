@@ -193,7 +193,7 @@ export function pasarASolicitud(e, id, firma) {
 export const porDecidir = (e) => solicitudesDe(e).filter((s) => ["pendiente", "desacuerdo"].includes(estadoDe(s).estado) || porReflejar(e, s));
 
 // ---------- Efecto ----------
-const pregunta = (v) => texto([v.pregunta, v.ayuda, v.clase, v.opciones, v.minimo, v.maximo, v.decimales, v.si, v.ademas, v.abren, v.seccion, v.segun, v.cifras, v.prefijo, v.auto, v.idiomas]);
+const pregunta = (v) => texto([v.pregunta, v.ayuda, v.clase, v.opciones, v.minimo, v.maximo, v.decimales, v.hastaHoy, v.tope, v.mensaje, v.si, v.ademas, v.abren, v.seccion, v.segun, v.cifras, v.prefijo, v.auto, v.idiomas]);
 /**
  * Qué pasaría en el formulario, las cifras y la definición, antes de aceptar.
  * @returns { choques, errores: [texto], cifras: [{ indicador, nombre, medicion, antes, despues, unidad, deja?, alcanza? }], formulario: { nuevas, quitadas, cambian: [variable], otros }, definicion: [indicador] }

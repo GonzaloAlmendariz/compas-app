@@ -16,7 +16,7 @@ import { proponerCantidad } from "./cantidades.js";
 import { esOtraCorta, nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, enIdiomas, limpio } from "../util.js";
 import { codigosSinDato, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
+import { deSerie, fechaEnTexto, fechaSinAnio, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
@@ -88,7 +88,7 @@ function leerTal(v, crudo, orden) {
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
   if (v.clase === "entero") {
     if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
-    if (v.fecha) { const f = leerFecha(crudo, orden), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
+    if (v.fecha) { const f = leerFecha(crudo, orden) ?? fechaSinAnio(crudo, v.minimo, v.maximo), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
     if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return dudosa(v, t);
@@ -117,7 +117,7 @@ function deEspecifica(v, texto) {
 
 /** Junta los nombres elegidos en el orden de la lista. */
 export const juntarVarias = (v, elegidas) => v.opciones.map((o) => o.valor).filter((x) => elegidas.includes(x)).join(" ");
-const sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 || !v.opciones.some((o) => o.sola && elegidas.includes(o.valor)));
+const sePuede = (v, elegidas) => elegidas.length > 0 && !(v.tope && new Set(elegidas).size > v.tope) && (elegidas.length === 1 || !v.opciones.some((o) => o.sola && elegidas.includes(o.valor)));
 /** Varias respuestas en una celda: nombres separados por espacio, como las guarda Kobo, o textos separados por coma, punto y coma, barra o "y". */
 export function leerVarias(v, t) {
   const listo = (a) => (sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" });
@@ -339,14 +339,20 @@ export function revision(e, orden) {
   return { contradicciones: contra.filter((x) => !x.decision), mantenidas: contra.filter((x) => x.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision), sueltos: unidas.flatMap((u) => u.sueltos.filter((x) => !x.decision)), revisados: unidas.flatMap((u) => u.sueltos.filter((x) => x.decision)) };
 }
 
-/** Junta las filas con el mismo valor en la misma fuente, para decidirlas de una vez: un 99 que se repite o los espacios en blanco. Los códigos no: cada uno es otro caso. */
+/**
+ * Junta las filas con el mismo valor, para decidirlas de una vez. Los códigos no: cada uno es otro caso.
+ * Un texto o un espacio en blanco se junta también entre fuentes de una misma medición, como una plantilla que muchas personas llenan igual de mal. Una cifra como 99 no, porque cada cuestionario usa las suyas, ni lo que respondió a una pregunta distinta.
+ * separadas: los grupos que alguien prefiere decidir aparte. Uno de varias fuentes se separa primero por fuente y después por registro.
+ */
 export function juntarIguales(lecturas, separadas = new Set()) {
   const out = new Map();
   for (const l of lecturas) {
-    const g = `${l.variable.id}|${l.fuente.id}|${clave(l.crudo)}`, sola = l.variable.clase === "codigo" || separadas.has(g), k = sola ? l.clave : g, x = out.get(k);
+    const v = l.variable, c = clave(l.crudo), suyo = `${v.id}|${l.fuente.id}|${c}`, entre = `${v.id}|*${l.fuente.medicion}|${c}`;
+    const g = (c && !/[a-zñ]/.test(c) && !diceSinDato(c)) || l.fuente.preguntas?.[v.id] === "distinta" || separadas.has(entre) ? suyo : entre, k = v.clase === "codigo" || separadas.has(g) ? l.clave : g, x = out.get(k);
     if (x) { x.claves.push(l.clave); x.registros.push(...l.registros); }
     else out.set(k, { ...l, grupo: g, claves: [l.clave], registros: [...l.registros] });
   }
+  for (const x of out.values()) { const n = new Map(); for (const r of x.registros) n.set(r.fuente, (n.get(r.fuente) ?? 0) + 1); x.fuentes = [...n].map(([fuente, registros]) => ({ fuente, registros })).sort((a, b) => b.registros - a.registros); }
   return [...out.values()];
 }
 

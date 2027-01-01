@@ -31,3 +31,8 @@ test("comienzo: sin indicadores se cargan respuestas y se ve cómo se reparten. 
   for (const h of ["#tablero", "#indicador"]) { a.w.location.hash = h; await a.espera(60); assert.match(a.texto(".lista-respuestas"), /¿Volvería\? ?3 registros con dato ?Sí ?66\.7.% \(2\) ?No ?33\.3.% \(1\)/); }
   a.w.location.hash = "#inicio"; await a.espera(60); assert.match(a.texto("main"), /Ninguno todavía\. Con las respuestas cargadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("comienzo: un registro de prueba que Kobo no admitiría no se registra, y se dice cuál respuesta falla", async () => {
+  const a = await guia(); await crear(a); await anadir(a, "Número", "¿Cuántos kilos cosechó?"); await anadir(a, "Número", "¿Cuántos kilos vendió?");
+  await a.pulsar("Probar"); await a.escribir("¿Cuántos kilos cosechó?", "430", a.d.querySelector(".telefono")); await a.escribir("¿Cuántos kilos vendió?", "20", a.d.querySelector(".telefono")); await registrar(a, "registro");
+  assert.match(a.texto(".llenado__fin"), /una respuesta no se admite.*kilos cosechó/); assert.doesNotMatch(a.texto(".llenado__fin"), /están contestadas/); assert.equal(a.d.querySelector(".probados") === null, true); assert.deepEqual(a.errores, []); a.w.close();
+});

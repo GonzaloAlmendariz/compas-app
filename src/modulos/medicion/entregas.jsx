@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { escribirSav } from "../../datos/sav.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirR, escribirSps, NOMBRE_BASE } from "../../datos/sintaxis.js";
+import { escribirExpediente } from "../../datos/expediente-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { cuantasPreguntas } from "../../dominio/medicion/control.js";
 import { enLista, identificacion, validarEstandar } from "../../dominio/medicion/estandar.js";
@@ -51,7 +52,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         <p className="apagado">{conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte."}</p>
         {!vacio && <Personales estudio={e} datos={datos} />}
         <ul className="lista archivos">
-          <li className="lista__fila"><b>Expediente en Excel</b><span>{completos(e).length ? 'Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra.' : 'Ficha, resultados de cada pregunta con fórmulas, base, libro de códigos y decisiones. Si se cambia un valor en la hoja "base", Excel vuelve a calcular los resultados.'}</span><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirXlsx(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }))); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton></li>
+          <li className="lista__fila"><b>Expediente en Excel</b><span>{completos(e).length ? 'Tablero con gráficos y metas, cálculo con fórmulas, ficha, base, libro de códigos, decisiones y efecto de cada una, con la identidad de los informes. Si se cambia un valor en la hoja "base", Excel vuelve a calcular el tablero.' : 'Ficha, resultados de cada pregunta con fórmulas, base, libro de códigos y decisiones. Si se cambia un valor en la hoja "base", Excel vuelve a calcular los resultados.'}</span><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirExpediente(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }), e.informe?.aspecto)); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton></li>
           {!vacio && <>
             <li className="lista__fila"><b>Base para SPSS</b><span>También se abre en Stata y R. {completos(e).length ? `Números con sus etiquetas y el resultado de cada ${e.uno} en los indicadores, sin los repetidos apartados.` : "Números con sus etiquetas, sin los repetidos apartados."}</span><Boton icono={Download} onClick={() => bajar(`base-${nombre}-${hoyIso()}.sav`, escribirSav(baseEstadistica(e, orden, { sinCodigos: !conCodigos }), { titulo: e.nombre }), "application/x-spss-sav")}>Descargar base para SPSS</Boton></li>
             <li className="lista__fila"><b>Sintaxis para SPSS y R</b><span>La base y dos archivos que calculan cada indicador desde las respuestas y lo comparan con la cifra de Compás.</span><Boton icono={Download} motivo={sinIndicador} onClick={sintaxis}>Descargar sintaxis</Boton></li>

@@ -169,3 +169,7 @@ p > .boton--enlace { min-height: 24px; }
 
 /* Pesos de muestreo en Resultados */
 .pesos { display: grid; gap: var(--e-2); } .pesos .linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); }
+/* Archivos con la misma plantilla: una duda que se responde una vez */
+.misma-plantilla { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) var(--e-4); background: var(--marca-fondo); border-radius: var(--r-2); } .misma-plantilla .boton { flex: none; }
+.misma-plantilla h4 { margin: 0 0 var(--e-1); font-size: var(--t-cuerpo); } .misma-plantilla ul { margin: 0; padding: 0; list-style: none; } .misma-plantilla li { font-size: var(--t-apoyo); } .misma-plantilla small { display: block; font-size: var(--t-nota); color: var(--tinta-2); }
+.consultas .tabla td small, .tabla--lote td small, .propuestas td small { display: block; color: var(--tinta-3); } .consultas .tabla tr.es-actual td { background: var(--marca-fondo); }

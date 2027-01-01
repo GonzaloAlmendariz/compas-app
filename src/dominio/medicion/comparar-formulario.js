@@ -20,7 +20,7 @@ export function enPalabras(x, forma) {
 function filasDe(hojas, nombre) {
   const h = hojas.find((x) => clave(x.nombre) === nombre); if (!h?.filas?.length) return [];
   const cabeza = h.filas[0].map((x) => limpio(x)), de = (k) => { const i = cabeza.findIndex((c) => clave(c) === k); return i >= 0 ? i : cabeza.findIndex((c) => clave(c.split(/::?/)[0]) === k); };
-  const lugar = Object.fromEntries(["type", "name", "label", "hint", "required", "relevant", "constraint", "calculation", "choice_filter", "list_name", "form_title", "version"].map((k) => [k, de(k)]));
+  const lugar = Object.fromEntries(["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation", "choice_filter", "list_name", "form_title", "version"].map((k) => [k, de(k)]));
   return h.filas.slice(1).map((f) => ({ ...Object.fromEntries(Object.entries(lugar).map(([k, i]) => [k, i < 0 ? "" : limpio(f[i] ?? "")])), columnas: Object.fromEntries(cabeza.map((c, i) => [c, limpio(f[i] ?? "")])) }));
 }
 /** Un XLSForm como lista de preguntas y secciones, en su orden. Lanza un error si no lo es. */
@@ -34,7 +34,7 @@ export function formaDeHojas(hojas) {
     if (!t || DEL_EQUIPO.has(t.split(" ")[0])) continue;
     const [tipo] = t.split(" "), lista = limpio(f.type).split(/\s+/).at(-1), comun = { id: f.name, texto: f.label, seccion: dentro.at(-1)?.id ?? "", condicion: formula(f.relevant) };
     if (grupo) { const g = { ...comun, clase: grupo[1] === "repeat" ? "repeticion" : "seccion" }; out.push(g); dentro.push(g); continue; }
-    if (f.name) out.push({ ...comun, clase: "pregunta", tipo, ayuda: f.hint, obligatoria: pide(f.required), restriccion: formula(f.constraint), calculo: formula(f.calculation), filtro: formula(f.choice_filter), opciones: /^(select|rank)/.test(tipo) ? listas.get(lista) ?? [] : [] });
+    if (f.name) out.push({ ...comun, clase: "pregunta", tipo, ayuda: f.hint, obligatoria: pide(f.required), restriccion: formula(f.constraint), mensaje: f.constraint_message, calculo: formula(f.calculation), filtro: formula(f.choice_filter), opciones: /^(select|rank)/.test(tipo) ? listas.get(lista) ?? [] : [] });
   }
   return out;
 }
@@ -59,6 +59,7 @@ function cambiosDe(a, b, nombreSeccion, frase, respuestaDe) {
       if (a.filtro && b.filtro) for (const o of b.opciones) { const antes = a.opciones.find((y) => y.valor === o.valor), con = (k, p, y) => ligas(p).map((l) => respuestaDe(k, l.de, y.columnas[l.columna] ?? "")).filter(Boolean).join(", ") || "cualquier respuesta"; if (antes) si(`"${o.rotulo || o.valor}" aparece con`, con(0, a, antes), con(1, b, o)); }
     }
     if (a.restriccion !== b.restriccion) out.push({ que: "Validación", codigo: true, antes: a.restriccion, ahora: b.restriccion });
+    else si("Mensaje de error", a.mensaje, b.mensaje); // si cambió lo que se admite, su mensaje cambia con ello
     if (a.calculo !== b.calculo) out.push({ que: "Cálculo", codigo: true, antes: a.calculo, ahora: b.calculo });
     if (a.filtro !== b.filtro) out.push({ que: "Lista según otra respuesta", codigo: true, antes: a.filtro, ahora: b.filtro });
   }

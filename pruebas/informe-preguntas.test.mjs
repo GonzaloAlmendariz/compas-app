@@ -36,7 +36,7 @@ test("informe sin indicadores: cada pregunta con su cifra, su oración y su base
   assert.equal(nb(q(M, "sede").oraciones[0]), 'La respuesta más frecuente es "Sur", con 60.0 %: 3 de 5 visitantes con dato.');
   assert.deepEqual(q(M, "trato").oraciones.map(nb), ["El promedio es 2.3 de 3 puntos.", 'La respuesta más frecuente es "Bien", con 50.0 %: 2 de 4 visitantes con dato.']); // (3 + 2 + 3 + 1) ÷ 4 = 2.25
   assert.deepEqual(q(M, "trato").notas, ["1 visitante sin dato o por revisar."]); assert.match(q(M, "usos").notas[0], /varias respuestas/);
-  assert.deepEqual(q(M, "espera").oraciones, ["El promedio es 15.0 minutos y la mediana, 15.0, entre 4 visitantes con dato.", "Los valores van de 0 a 30."]); // 90 no cabe en 0 a 60
+  assert.deepEqual(q(M, "espera").oraciones, ["El promedio es 15.0 minutos y la mediana, 15, entre 4 visitantes con dato.", "Los valores van de 0 a 30."]); // 90 no cabe en 0 a 60
   assert.deepEqual(q(M, "barrio").respuestas.map((f) => [f.rotulo, f.valores[0].n]), [["Barrio 2", 3], ["Barrio 9", 2]]); assert.match(q(M, "barrio").notas[0], /No aparecen 12 opciones sin respuestas/); // 14 opciones
   assert.equal(q(de(dos), "alta").oraciones.at(-1), "En el cierre, las fechas van del 10 ene 2026 al 20 abr 2026.");
 });

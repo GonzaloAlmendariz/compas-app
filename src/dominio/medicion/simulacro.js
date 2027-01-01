@@ -40,20 +40,21 @@ function numerosDe(e) {
 
 /** Prepara un estudio para simular muchos registros. */
 export function simulador(e, semilla = 1) {
-  const azar = azarDe(semilla * 7919), de = (l) => l[Math.floor(azar() * l.length)], preguntas = preguntasDe(e).filter((v) => !v.resume), grupos = enUso(e), reglas = vigentes(e), notables = new Map(), numeros = numerosDe(e);
+  const azar = azarDe(semilla * 7919), de = (l) => l[Math.floor(azar() * l.length)], preguntas = preguntasDe(e).filter((v) => !v.resume), grupos = enUso(e), reglas = vigentes(e), notables = new Map(), numeros = numerosDe(e), hoy = Math.floor(Date.now() / 86400000) + 25568;
   const cerca = (v) => {
     if (!notables.has(v.id)) { const paso = v.decimales ? 0.1 : 1, l = [v.minimo, v.maximo, ...(numeros.get(v.id) ?? []).flatMap((n) => [n - paso, n, n + paso])].map((x) => Math.round(x * 10) / 10); notables.set(v.id, [...new Set(l)].filter((x) => x >= v.minimo && x <= v.maximo)); }
     return notables.get(v.id);
   };
-  const numero = (v, modo) => {
+  const numero = (w, modo) => {
+    const v = w.hastaHoy && w.maximo > hoy && w.minimo <= hoy ? { ...w, maximo: hoy } : w;
     if (modo === "minimo" || modo === "maximo") return v[modo];
     const ancho = v.maximo - v.minimo, u = azar(), x = u < 0.5 ? de(cerca(v)) : v.minimo + ancho * (modo === "alto" ? 1 - azar() ** 3 : modo === "bajo" ? azar() ** 3 : azar() ** (u < 0.75 ? 3 : 1));
     return v.decimales ? Math.min(v.maximo, Math.round(x * 10) / 10) : Math.min(v.maximo, Math.max(Math.ceil(v.minimo), Math.round(x)));
   };
-  const varias = (ops) => { const solas = ops.filter((o) => o.sola), otras = ops.filter((o) => !o.sola); if (solas.length && (!otras.length || azar() < 0.15)) return de(solas).valor; const p = de([0.25, 0.5, 0.9]), l = otras.filter(() => azar() < p); return (l.length ? l : [de(otras)]).map((o) => o.valor).join(" "); };
+  const varias = (ops, v) => { const solas = ops.filter((o) => o.sola), otras = ops.filter((o) => !o.sola); if (solas.length && (!otras.length || azar() < 0.15)) return de(solas).valor; const p = de([0.25, 0.5, 0.9]), l = otras.filter(() => azar() < p); const van = l.length ? l : [de(otras)]; while (v.tope && van.length > v.tope) van.splice(Math.floor(azar() * van.length), 1); return van.map((o) => o.valor).join(" "); };
   /** Una respuesta posible. Si hay condiciones por cumplir, casi siempre la que más cumple de unas cuantas. */
   const responder = (d, v, ops, buscan, modo) => {
-    const conds = buscan?.get(v.id) ?? [], una = () => (v.clase === "entero" ? numero(v, modo) : v.clase === "multiple" ? varias(ops) : de(ops).valor);
+    const conds = buscan?.get(v.id) ?? [], una = () => (v.clase === "entero" ? numero(v, modo) : v.clase === "multiple" ? varias(ops, v) : de(ops).valor);
     if (!conds.length || azar() < 0.2) return una();
     const l = Array.from({ length: 12 }, una), bien = l.map((x) => conds.filter((c) => cumple({ ...d, variables: [{ ...v, si: null, ademas: undefined, seccion: undefined }] }, dato({ [v.id]: x }), c)).length); return l[bien.indexOf(Math.max(...bien))];
   };
