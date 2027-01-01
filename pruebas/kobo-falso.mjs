@@ -2,10 +2,11 @@
 import { createServer } from "node:http";
 export const CLAVE = "a".repeat(40);
 export async function koboFalso({ tarda = 1, rechaza = "" } = {}) {
-  const k = { pedidos: [], proyectos: new Map(), importaciones: new Map(), respuestas: [], falla: "" };
+  const k = { pedidos: [], proyectos: new Map(), importaciones: new Map(), respuestas: [], falla: "", espera: 0 };
   const s = createServer(async (q, r) => {
     const l = []; for await (const x of q) l.push(x); const cuerpo = Buffer.concat(l), u = new URL(q.url, "http://k"), dar = (c, x) => { r.writeHead(c, { "content-type": "application/json" }); r.end(JSON.stringify(x)); };
     k.pedidos.push(`${q.method} ${u.pathname}`); if (q.headers.authorization !== `Token ${CLAVE}`) return dar(u.pathname === "/me/" ? 401 : 403, { detail: "Invalid token." });
+    if (k.espera && u.pathname.endsWith("/deployment/")) await new Promise((si) => setTimeout(si, k.espera));
     if (k.falla && u.pathname.includes(k.falla)) return dar(500, {});
     if (u.pathname === "/me/") return dar(200, { username: "teatro_inventado" });
     if (q.method === "POST" && u.pathname === "/api/v2/imports/") { const t = cuerpo.toString("latin1"), id = `i${String(k.importaciones.size).padStart(6, "0")}`, destino = /name="destination"\r\n\r\n\S*assets\/(\w+)\//.exec(t)?.[1]; k.importaciones.set(id, { faltan: tarda, destino, archivo: cuerpo.includes("PK") }); return dar(201, { uid: id, status: "processing" }); }

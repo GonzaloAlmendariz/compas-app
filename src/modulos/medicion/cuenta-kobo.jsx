@@ -4,6 +4,8 @@ import { CloudDownload, KeyRound, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hojasDeRespuestas, huellaDe } from "../../datos/kobo-en-linea.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
+import { conservarEstudio, traerEstudio } from "../../datos/estudios.js";
+import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { conDescarga } from "../../dominio/medicion/comparar-formulario.js";
 import { CONTINUO, primeraMedicion } from "../../dominio/medicion/estandar.js";
 import { repeticionesDe } from "../../dominio/medicion/repeticiones.js";
@@ -21,6 +23,13 @@ const SERVIDORES = [["global", "Global (kf.kobotoolbox.org)"], ["europa", "Unió
 const Fuera = ({ a, children }) => <a href={a} target="_blank" rel="noreferrer">{children}</a>;
 const ahora = () => { const d = new Date(); return `${hoyIso()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }, cuando = (t) => `${fecha(t.slice(0, 10))}, ${t.slice(11)}`;
 
+const abierto = () => leerEstado().trabajo.estudio;
+function enSuEstudio(e, cambio, texto) {
+  if (abierto().semilla === e.semilla) return cambiarEstudio(cambio, texto);
+  const y = traerEstudio(e.semilla); if (!conservarEstudio({ ...y, ...cambio(y) }, e.semilla, new Date().toISOString())) throw new Error(`No hay espacio para guardar el enlace de "${e.nombre}"`);
+  if (texto) avisar(`${texto}: "${e.nombre}"`);
+}
+
 /** Conectar la cuenta y publicar la encuesta. falta: motivo por el que el formulario todavía no se puede publicar. */
 export function ConCuenta({ e, falta }) {
   const [cuenta, poner] = useState(undefined), [servidor, elegir] = useState("global"), [clave, escribir] = useState(""), [haciendo, hacer] = useState(""), [error, ponerError] = useState(""), [confirma, confirmar] = useState(false);
@@ -29,7 +38,8 @@ export function ConCuenta({ e, falta }) {
   const intentar = async (que, f) => { ponerError(""); hacer(que); try { await f(); } catch (x) { ponerError(`${x.message}.`.replace(/\.\.$/, ".")); } finally { hacer(""); } };
   const conectar = () => intentar("conectar", async () => { poner(await pedir("conectar", { servidor, clave })); escribir(""); });
   const publicar = () => { confirmar(false); return intentar("publicar", async () => {
-    const anotar = (x, texto) => cambiarEstudio((y) => ({ ...(x.enlace && conDescarga(y, hojas, new Date().toISOString())), publicacion: { ...y.publicacion, ...(x.enlace && { enlace: x.enlace }), kobo: { ...y.publicacion?.kobo, servidor: cuenta.servidor, usuario: cuenta.usuario, ...x } } }), texto);
+    // Si mientras Kobo respondía se abrió otro estudio, el resultado va al que se publicó, que quedó conservado
+    const anotar = (x, texto) => enSuEstudio(e, (y) => ({ ...(x.enlace && conDescarga(y, hojas, new Date().toISOString())), publicacion: { ...y.publicacion, ...(x.enlace && { enlace: x.enlace }), kobo: { ...y.publicacion?.kobo, servidor: cuenta.servidor, usuario: cuenta.usuario, ...x } } }), texto);
     try { const r = await pedir("publicar", { nombre: e.nombre, datos: escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))), uid: k?.uid ?? "" }); anotar({ ...r, fecha: hoyIso(), huella: huellaDe(hojas) }, k?.enlace ? "Encuesta actualizada en Kobo" : "Encuesta publicada en Kobo"); }
     catch (x) { if (x.uid && x.uid !== k?.uid) anotar({ uid: x.uid }); throw x; }
   }); };
@@ -59,8 +69,11 @@ export function TraerRespuestas({ e: visto }) {
       const c = await pedir("cuenta"); if (!c) throw new Error("Falta conectar la cuenta de Kobo en Publicación"); if (c.usuario !== k.usuario || c.servidor !== k.servidor) throw new Error(`La encuesta está en la cuenta "${k.usuario}"`);
       const l = await pedir("respuestas", k.uid), { estudio: e } = leerEstado().trabajo; if (e.semilla !== visto.semilla) return; // se abrió otro estudio mientras llegaban
       const anterior = e.fuentes.find((f) => f.id === k.fuente), anota = (x) => ({ publicacion: { ...e.publicacion, kobo: { ...k, ...x, traida: ahora() } } });
+      if (!l.length && anterior?.filas.length) { // se borraron todas en Kobo: aquí también se retiran, y se puede deshacer
+        const { resumen: r, ...cambio } = actualizarFuente(e, anterior, { ...anterior, filas: [], cargada: hoyIso() }); return cambiarEstudio({ ...cambio, ...anota({}) }, contar(r.retiradas, "respuesta retirada en Kobo", "respuestas retiradas en Kobo"));
+      }
       if (!l.length) { cambiarEstudio(anota({})); avisar("Todavía no hay respuestas en Kobo"); return; }
-      const datos = escribirXlsx(hojasDeRespuestas(l)), previa = await leerPrevia(e, { name: "Respuestas de Kobo.xlsx", arrayBuffer: async () => datos }, anterior?.id);
+      const datos = escribirXlsx(hojasDeRespuestas(l)), previa = await leerPrevia(e, { name: "Respuestas de Kobo.xlsx", arrayBuffer: async () => datos }, anterior?.id); if (abierto().semilla !== e.semilla) return;
       const { f, cambio, resumen: r } = alCargar(e, { ...previa, pregunta: "igual", medicion: anterior?.medicion ?? (e.continuo ? CONTINUO : previa.medicion || primeraMedicion(e)) }, hoyIso());
       const texto = !r ? `${contar(f.filas.length, "respuesta traída", "respuestas traídas")} de Kobo` : r.nuevas || r.cambiadas || r.retiradas ? [r.nuevas && contar(r.nuevas, "respuesta nueva", "respuestas nuevas"), r.cambiadas && `${r.cambiadas} con cambios`, r.retiradas && contar(r.retiradas, "retirada en Kobo", "retiradas en Kobo")].filter(Boolean).join(", ") : "No hay respuestas nuevas";
       cambiarEstudio({ ...cambio, ...anota({ fuente: f.id }) }, texto);

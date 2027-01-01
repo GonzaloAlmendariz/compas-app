@@ -104,10 +104,15 @@ try {
     const { p } = c, b = (n) => p.getByRole("button", { name: n, exact: true }); await c.menu("Archivo", "Nuevo estudio"); await p.locator("dialog[open]").getByRole("button", { name: "Crear estudio" }).click();
     // En una ventana angosta los tipos se abren desde "Añadir pregunta"
     const tipo = p.locator(".tipos .pieza:visible", { hasText: /^Sí o no/ }); const abre = p.locator("main button:visible", { hasText: /^Añadir pregunta$/ }); await tipo.or(abre).first().waitFor(); if (!(await tipo.count())) await abre.first().click(); await tipo.click(); await p.keyboard.type("¿Volvería?"); await b("Publicar").click();
-    await p.getByLabel("Clave de la cuenta").fill(CLAVE); await b("Conectar cuenta").click(); await b("Publicar encuesta").click(); await p.locator("dialog[open]").getByRole("button", { name: "Publicar encuesta" }).click();
+    await p.getByLabel("Clave de la cuenta").fill(CLAVE); await b("Conectar cuenta").click(); await b("Publicar encuesta").click(); kobo.espera = 2500; await p.locator("dialog[open]").getByRole("button", { name: "Publicar encuesta" }).click();
+    // Se abre otro estudio antes de que Kobo responda: el enlace queda en el que se publicó
+    await p.evaluate(() => { location.hash = "#estudios"; }); await p.getByRole("button", { name: /^Abrir el ejemplo Encuesta al público/ }).click(); await p.locator(".emergente", { hasText: "Encuesta publicada en Kobo" }).waitFor(); kobo.espera = 0;
+    await p.evaluate(() => { location.hash = "#publicacion"; }); assert.equal(await p.locator("input[type=url]").inputValue(), "https://example.com/encuesta-obra");
+    await p.evaluate(() => { location.hash = "#estudios"; }); await p.getByRole("button", { name: /^Abrir (?!el ejemplo).*Estudio nuevo/ }).first().click(); await p.evaluate(() => { location.hash = "#publicacion"; });
     await p.waitForFunction(() => document.querySelector("input[type=url]")?.value === "https://ee.kobotoolbox.org/single/AbCd"); await c.foto("publicada");
     kobo.respuestas = ["si", "si", "no"].map((volveria, k) => ({ _id: k + 1, _uuid: `u${k}`, fecha: "2026-12-04", volveria })); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "3 respuestas traídas" }).waitFor();
     kobo.respuestas.push({ _id: 9, _uuid: "u9", fecha: "2026-12-11", volveria: "si" }); await c.menu("Ir", "Tablero"); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "1 respuesta nueva" }).waitFor(); assert.match(await p.locator("main").innerText(), /75\.0 % \(3\)/);
+    kobo.respuestas = []; await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "4 respuestas retiradas en Kobo" }).waitFor(); assert.doesNotMatch(await p.locator("main").innerText(), /75\.0 %/);
   });
   await paso("la app no sale a internet", async () => { assert.equal(await c.p.evaluate(() => fetch("https://example.com").then(() => "sí", () => "no")), "no"); assert.deepEqual(pedidos.filter((u) => u !== "https://example.com/"), []); });
   await kobo.cerrar(); await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(trabajo).formato, 1); assert.deepEqual(fallas, []);
