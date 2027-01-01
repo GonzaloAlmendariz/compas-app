@@ -9,7 +9,7 @@ import { categoriasDe, contar, crucesDe } from "./indicador.js";
 import { categoria } from "./ordenar.js";
 import { aSerie, deSerie } from "./fechas.js";
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
+export const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 export const PASOS = [{ id: "semana", nombre: "Semana" }, { id: "mes", nombre: "Mes" }, { id: "trimestre", nombre: "Trimestre" }, { id: "anio", nombre: "Año" }];
 const partes = (n) => deSerie(n).split("-").map(Number), serie = (a, m) => aSerie(`${a + Math.floor(m / 12)}-${String((((m % 12) + 12) % 12) + 1).padStart(2, "0")}-01`);
 /** El primer día del periodo en que cae una fecha. La semana empieza el lunes. */
@@ -17,7 +17,8 @@ export function inicioDe(paso, n) {
   if (paso === "semana") return n - ((n + 5) % 7); // el día 2 de la cuenta de Excel fue lunes
   const [a, m] = partes(n); return serie(a, paso === "anio" ? 0 : paso === "trimestre" ? Math.floor((m - 1) / 3) * 3 : m - 1);
 }
-const siguiente = (paso, n) => { if (paso === "semana") return n + 7; const [a, m] = partes(n); return serie(a, m - 1 + { mes: 1, trimestre: 3, anio: 12 }[paso]); };
+/** El primer día del periodo que sigue. */
+export const siguiente = (paso, n) => { if (paso === "semana") return n + 7; const [a, m] = partes(n); return serie(a, m - 1 + { mes: 1, trimestre: 3, anio: 12 }[paso]); };
 /** Nombre corto para el eje y completo para leerlo. */
 export function nombreDePeriodo(paso, n) {
   const [a, m, d] = partes(n);
