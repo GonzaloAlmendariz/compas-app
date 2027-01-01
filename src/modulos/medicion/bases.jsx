@@ -46,10 +46,10 @@ export function Bases({ estudio: e, orden, rev, ir }) {
 
 /** Actualiza una fuente de la base o le añade otro archivo. Las columnas se buscan por su nombre. */
 function cargarEn(e, { base, fuente }, previa) {
-  const b = basesDe(e).find((x) => x.id === base), sub = comoEstudio(e, b), cab = previa.hoja.filas[0].map((x) => clave(x)), modelo = fuente ? b.fuentes.find((f) => f.id === fuente) : b.fuentes[0];
+  const b = basesDe(e).find((x) => x.id === base), sub = comoEstudio(e, b), cab = previa.hoja.filas[0].map((x) => clave(x)), modelo = fuente ? b.fuentes.find((f) => f.id === fuente) : b.fuentes[0] ?? { columnas: b.columnas ?? {} };
   const columnas = Object.fromEntries(Object.entries(modelo.columnas).map(([v, c]) => [v, cab.indexOf(clave(c))]).filter(([, j]) => j >= 0)), llave = llaveDe(b);
-  if (columnas[llave] === undefined) throw new Error(`No tiene la columna "${modelo.columnas[llave]}", que lleva el código`);
-  const faltan = Object.entries(modelo.columnas).filter(([v]) => columnas[v] === undefined).map(([, c]) => `"${c}"`); if (fuente && faltan.length) throw new Error(`Ya no tiene ${faltan.join(", ")}`);
+  if (columnas[llave] === undefined) throw new Error(modelo.columnas[llave] ? `No tiene la columna "${modelo.columnas[llave]}", que lleva el código` : "No se sabe qué columna lleva el código. Quita la base y vuelve a relacionarla");
+  const faltan = Object.entries(modelo.columnas).filter(([v]) => columnas[v] === undefined).map(([, c]) => `"${c}"`); if ((fuente || !b.fuentes.length) && faltan.length) throw new Error(`${fuente ? "Ya no" : "No"} tiene ${faltan.join(", ")}`); // la primera carga debe traer todo: de sus columnas salen las siguientes
   const f = leerDeBase(e, b, armarFuente, { hoja: previa.hoja, columnas, nombre: fuente ? modelo.nombre : nombreDeArchivo(previa.archivo), archivo: previa.archivo, cargada: hoyIso() });
   if (!fuente) return cambiarEstudio({ bases: ponerFuente(e, b, f).bases }, `${contar(f.filas.length, b.uno, b.varios)} de ${previa.archivo}`);
   const { fuentes, valores, repetidos, resumen: r } = actualizarFuente(sub, modelo, f);
@@ -77,7 +77,7 @@ const Preguntas = ({ l }) => l.length > 0 && <ul className="base-caja__preguntas
 /** Una base ya relacionada: qué falta encontrar, qué trae y de qué archivo sale. */
 function Relacionada({ e, u, rev, ir, elegir }) {
   const b = u.base, sueltos = u.sueltos.filter((x) => !x.decision), n = (l) => l.reduce((k, x) => k + x.registros.length, 0), liga = nombreVariable(variableDe(e, b.liga)), usos = usosDeBase(e, b), dudas = b.fuentes.reduce((k, f) => k + (rev ? porResolver(rev, f) : 0), 0), fijas = u.sueltos.filter((x) => x.decision);
-  const hechos = [
+  const hechos = !b.fuentes.length ? [["Falta su archivo. Hasta cargarlo, sus preguntas quedan como dato que falta.", ""]] : [
     [`${contar(u.unidos, e.uno, e.varios)} con su ${b.uno}`, ""],
     sueltos.length && [`${contar(n(sueltos), e.uno, e.varios)} con ${contar(sueltos.length, `${b.uno} que no está`, `${b.varios} que no están`)} en la base`, "decisiones"],
     fijas.length && [`${contar(n(fijas), e.uno, e.varios)} sin ${b.uno} en la base, ya revisado`, ""],
@@ -89,10 +89,10 @@ function Relacionada({ e, u, rev, ir, elegir }) {
   return (
     <section className="bloque" aria-label={b.nombre} data-ayuda="relacionada">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>{b.nombre}</h2><p>Se relaciona por {liga}</p></div>
-        <div className="botones"><Boton icono={Plus} className="boton--compacto" aria-label={`Añadir un archivo a ${b.nombre}`} onClick={() => elegir({ base: b.id })}>Añadir archivo</Boton><Boton className="boton--compacto" aria-label={`Quitar ${b.nombre}`} motivo={usos.length ? `La ${usos.length === 1 ? "usa" : "usan"} ${usos.slice(0, 2).join(" y ")}${usos.length > 2 ? ` y ${usos.length - 2} más` : ""}` : ""} onClick={() => cambiarEstudio((x) => sinBase(x, b), `${b.nombre} ya no está relacionada`)}>Quitar</Boton></div></div>
+        <div className="botones"><Boton icono={Plus} className="boton--compacto" aria-label={b.fuentes.length ? `Añadir un archivo a ${b.nombre}` : `Cargar el archivo de ${b.nombre}`} onClick={() => elegir({ base: b.id })}>{b.fuentes.length ? "Añadir archivo" : "Cargar archivo"}</Boton><Boton className="boton--compacto" aria-label={`Quitar ${b.nombre}`} motivo={usos.length ? `La ${usos.length === 1 ? "usa" : "usan"} ${usos.slice(0, 2).join(" y ")}${usos.length > 2 ? ` y ${usos.length - 2} más` : ""}` : ""} onClick={() => cambiarEstudio((x) => sinBase(x, b), `${b.nombre} ya no está relacionada`)}>Quitar</Boton></div></div>
       <ul className="bases__hechos">{hechos.map(([t, a]) => <li key={t}><span>{t}</span>{a && <Boton tipo="enlace" onClick={() => ir(a)}>Revisar</Boton>}</li>)}</ul>
       <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Preguntas de ${b.nombre}`}><table className="tabla tabla--apila"><thead><tr><th scope="col">Pregunta</th><th scope="col">Columna</th><th scope="col">Clase</th><th scope="col">Comparar por grupo</th></tr></thead><tbody>
-        {variablesDeBase(e, b).map((v) => <tr key={v.id}><td><b>{nombreVariable(v)}</b></td><td data-r="Columna"><code>{b.fuentes.find((f) => trae(f, v.id))?.columnas[v.id] ?? ""}</code></td><td data-r="Clase">{CLASE_COLUMNA[v.fecha ? "fecha" : v.clase]}</td>
+        {variablesDeBase(e, b).map((v) => <tr key={v.id}><td><b>{nombreVariable(v)}</b></td><td data-r="Columna"><code>{b.fuentes.find((f) => trae(f, v.id))?.columnas[v.id] ?? b.columnas?.[v.id] ?? ""}</code></td><td data-r="Clase">{CLASE_COLUMNA[v.fecha ? "fecha" : v.clase]}</td>
           <td data-r="Comparar">{v.clase === "opciones" ? <label className="casilla"><input type="checkbox" aria-label={`Comparar por ${nombreVariable(v)}`} checked={Boolean(v.cruce)} onChange={(x) => { const cruce = x.target.checked; cambiarEstudio((y) => ({ variables: y.variables.map((z) => (z.id === v.id ? { ...z, cruce: cruce || undefined } : z)) }), cruce ? `Los resultados se comparan por ${nombreVariable(v)}` : `Los resultados ya no se comparan por ${nombreVariable(v)}`); }} />Sí</label> : <span className="apagado">No corresponde</span>}</td></tr>)}
       </tbody></table></div>
       <ul className="bases__archivos">{b.fuentes.map((f) => <li key={f.id}><div><b>{f.nombre}</b><small>{f.archivo}, {contar(f.filas.length, b.uno, b.varios)}, {fecha(f.cargada)}</small></div><div className="botones botones--fila"><Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir({ base: b.id, fuente: f.id })}>Actualizar</Boton>{b.fuentes.length > 1 && <Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar el archivo" onClick={() => cambiarEstudio((x) => ({ bases: x.bases.map((y) => (y.id === b.id ? { ...y, fuentes: y.fuentes.filter((z) => z.id !== f.id) } : y)), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))) }), `Archivo retirado: ${f.nombre}`)}><Trash2 size={16} aria-hidden /></Boton>}</div></li>)}</ul>

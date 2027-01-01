@@ -1,7 +1,7 @@
 // Cambios y solicitudes junto a lo que cambian: en el detalle de una pregunta o de un indicador, y en el del estudio.
 import { Check, ChevronDown, CircleDashed, GitPullRequestArrow, Undo2, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { aceptar, cambiosDe, decidir, efecto, estadoDe, faltaParaDecidir, historiaDe, impideVolver, pasarASolicitud, porDecidir, porReflejar, reflejar, solicitudesDe, volverAtras } from "../../dominio/medicion/cambios.js";
+import { DECISIONES, aceptar, cambiosDe, decidir, efecto, estadoDe, faltaParaDecidir, historiaDe, impideVolver, pasarASolicitud, porDecidir, porReflejar, reflejar, solicitudesDe, volverAtras } from "../../dominio/medicion/cambios.js";
 import { CLASES, describir, enBreve, choqueEnTexto } from "../../dominio/medicion/cambios-texto.js";
 import { CONTINUO, cifraEnTexto, enLista, hayMeta, metaEnTexto, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { persona as nombrePuesto, ponerPersona, usePersona } from "../../estado/persona.js";
@@ -85,7 +85,7 @@ function Lista({ e, cambios, solicitudes, conNombre }) {
   const l = [...cambios.map((c) => ({ c, fecha: c.fecha })), ...solicitudes.map((s) => ({ s, fecha: s.fecha }))].sort((a, b) => (a.fecha < b.fecha ? 1 : -1)), tema = (partes) => { const d = describir(e, partes); return conNombre && d.length === 1 && d[0].clase !== "estudio" ? d[0].nombre : ""; };
   return <><ol className="cambios__lista">{l.slice(0, cuantos).map(({ c, s }) => {
     if (s) { const { estado, paso } = estadoDe(s); return <li key={s.id}><small>{tema(s.partes)}</small><b>{ESTADOS[estado][1]}: {s.texto || enBreve(e, s.partes)}</b><small>{paso ? `${quien(paso)}${paso.motivo ? `. ${paso.motivo}` : ""}` : quien(s)}</small></li>; }
-    const no = impideVolver(e, c), estandar = c.partes.some((p) => !["valores", "repetidos", "mantenidos"].includes(p.clase)), l2 = describir(e, c.partes);
+    const no = impideVolver(e, c), estandar = c.partes.some((p) => !DECISIONES.includes(p.clase)), l2 = describir(e, c.partes);
     return <li key={c.id}>{tema(c.partes) && <small>{tema(c.partes)}</small>}<details><summary><b>{c.deshace ? "Vuelta atrás: " : ""}{enBreve(e, c.partes)}</b><small>{quien(c)}{c.motivo && `. ${c.motivo}`}</small></summary>
       {l2.map((x, k) => <div key={k}>{l2.length > 1 && <p className="cambio__que"><small>{CLASES[x.clase]}</small>{x.nombre}</p>}<Lineas lineas={x.lineas} /></div>)}
       {pide === c.id ? <><TuNombre nota="" /><Campo rotulo="Motivo de la solicitud" nota="El cambio se retira y queda por decidir"><textarea rows={2} autoFocus value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>

@@ -158,7 +158,8 @@ Control de cambios y solicitudes (`dominio/medicion/cambios.js` y `modulos/medic
 3. Aceptar o rechazar requiere un nombre, y rechazar, un motivo. La decisión viaja en el archivo del estudio: en las demás copias se ofrece aplicar o retirar el cambio.
 4. Se compara dato por dato: si dos personas cambiaron cosas distintas del mismo indicador, entran las dos. Si cambiaron lo mismo, se avisa y no se aplica. Dos decisiones opuestas quedan "En desacuerdo" hasta que alguien decida otra vez.
 5. El nombre se escribe en cada equipo y no se comprueba, porque no hay cuentas. No sirve como firma. Quien tiene el archivo puede cambiar todo.
-6. No se anotan aparte las fuentes cargadas ni las decisiones nuevas de Revisión, que ya llevan su autor. Sí las que se cambian o se retiran.
+6. No se anotan aparte las fuentes cargadas ni las decisiones nuevas de Revisión, que ya llevan su autor. Sí las que se cambian o se retiran, también sobre un código sin encontrar.
+7. De una base relacionada se anota su nombre, cómo se une y sus preguntas, sin sus registros. Si vuelve desde la historia o entra por una solicitud, pide su archivo y recuerda sus columnas; unir otra vez la copia también lo trae. "Volver atrás" no quita una base con un archivo cargado: eso se hace en Bases.
 
 Guardado en el navegador (`datos/paquete.js`): las fuentes de 200 registros o más se comprimen y se escriben solo cuando cambian. Con 60 000 registros y siete variables, el estudio pasa de 8.7 MB a 0.3 MB. Si un trabajo guardado no se puede abrir, se conserva para descargarlo. Las evaluaciones con ficha siguen la misma regla: 5000 pasan de unos 4.5 MB a menos de la octava parte. La copia que se descarga va sin comprimir. La lista de Resultados muestra 100 filas y un botón para ver más.
 
