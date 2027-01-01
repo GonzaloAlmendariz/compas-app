@@ -62,9 +62,9 @@ export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador, elemento 
 /** Lo principal: una cifra grande con su gráfico y, al lado, las demás. Pulsar una la pone en grande. */
 function Principal({ e, xs, aspecto, tabla, ver }) {
   const [clave, elegir] = useSesion("tablero.principal", ""), de = (b) => `${b.clase} ${b.de} ${b.cuenta}`, k = Math.max(0, xs.findIndex(({ b }) => de(b) === clave)), { b, x } = xs[k], t = tabla(b);
-  return <section className={cx("principal", xs.length < 2 && "principal--sola")} data-ayuda="tarjetas" aria-label="Resultados principales">
-    <div className={cx("principal__cifra celda-t", sobreMarca(t) && "en-marca")} aria-live="polite" onContextMenu={menuDe(x)}><Cuadro e={e} x={t} b={b} aspecto={aspecto} grande />{b.clase === "indicador" && <Boton tipo="enlace" onClick={() => ver(x.indicador)}>Ver de dónde sale</Boton>}</div>
-    {xs.length > 1 && <ul className="principal__otras">{xs.map(({ b: y, x: z }, n) => { const c = z.falta ? null : cifraDe(z), r = !z.falta && z.meta !== null && resultadoDeMeta(e, z.indicador, z.total); return <li key={de(y)}><button type="button" id={y.clase === "indicador" ? `cifra-${y.de}` : undefined} aria-pressed={n === k} onClick={() => elegir(de(y))}><span>{z.titulo}{r && <small>{r.nombre}</small>}</span><b>{c ? c.cifra : "Sin dato"}{c?.unidad && <small>{c.unidad}</small>}</b></button></li>; })}</ul>}
+  return <section className={cx("al-frente", xs.length < 2 && "al-frente--sola")} data-ayuda="tarjetas" aria-label="Resultados principales">
+    <div className={cx("al-frente__cifra celda-t", sobreMarca(t) && "en-marca")} aria-live="polite" onContextMenu={menuDe(x)}><Cuadro e={e} x={t} b={b} aspecto={aspecto} grande />{b.clase === "indicador" && <Boton tipo="enlace" onClick={() => ver(x.indicador)}>Ver de dónde sale</Boton>}</div>
+    {xs.length > 1 && <ul className="al-frente__otras">{xs.map(({ b: y, x: z }, n) => { const c = z.falta ? null : cifraDe(z), r = !z.falta && z.meta !== null && resultadoDeMeta(e, z.indicador, z.total); return <li key={de(y)}><button type="button" id={y.clase === "indicador" ? `cifra-${y.de}` : undefined} aria-pressed={n === k} onClick={() => elegir(de(y))}><span>{z.titulo}{r && <small>{r.nombre}</small>}</span><b>{c ? c.cifra : "Sin dato"}{c?.unidad && <small>{c.unidad}</small>}</b></button></li>; })}</ul>}
   </section>;
 }
 const menuDe = (x) => conMenu(() => [!x.falta && { texto: "Copiar las cifras", icono: Copy, hacer: () => copiar(enUnaLinea(x)) }]);

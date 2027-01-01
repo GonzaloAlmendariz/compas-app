@@ -468,6 +468,7 @@ Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los b
 9. Los contenedores que se leen juntos forman columnas iguales. Una última fila incompleta deja el espacio libre y no estira sus tarjetas.
 10. Lo que se abre o se controla encima de un lienzo tiene su propia franja y no tapa lo dibujado. El contenido se adapta al ancho antes de cortarse.
 11. Un texto de apoyo dice una sola cosa y solo si hace falta para decidir. No junta datos sin relación ni explica un término que ya se explicó.
+12. Cada pantalla tiene una sola cosa principal, con su cifra grande. Después va el contenido de trabajo, y al final, sin recuadro, lo que se usa de vez en cuando. La franja de color queda para lo primero que hay que atender, y no aparece si no hay nada. En Tablero lleva la cifra principal.
 
 Piezas comunes, que se usan antes de escribir una clase nueva:
 
@@ -479,6 +480,9 @@ Piezas comunes, que se usan antes de escribir una clase nueva:
 | `.par` | Dos contenedores iguales, uno junto al otro. Si queda uno, ocupa todo el ancho |
 | `.con-acciones` | Lista con una columna de acciones del mismo ancho |
 | `.frase` | Oración que se edita por partes |
+| `.principal` y `.gran-cifra` | La tarjeta principal de la pantalla y su cifra |
+| `.secundaria` y `.secundarias` | Sección sin recuadro, y su rejilla de dos columnas |
+| `.sigue` | Franja de color de Inicio, con lo primero por atender |
 
 La medición no dice si una pantalla se ve bien. Antes de mostrarla se mira entera en la ventana de la app, a 1024 y a 1440 px.
 

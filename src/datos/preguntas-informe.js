@@ -25,7 +25,7 @@ export function evolucionDelInforme(q, t = 9) {
   const x = q.evolucion; if (!x) return null;
   const paso = DEL_PASO[x.paso], l = x.periodos;
   return { titulo: `${x.medida === "porcentaje" ? `"${x.respuesta}"` : "Promedio"} por ${paso.toLowerCase()}`, g: graficoEvolucion(l.map((p) => ({ nombre: p.corto, cifra: p.valor })), null, true, t, { minimo: x.minimo, maximo: x.maximo }, paso), cm: 4, px: 151,
-    texto: l.map((p) => `${p.nombre}: ${p.valor === null ? "Sin dato" : x.medida === "porcentaje" ? valor(p.valor) : p.valor.toFixed(1)}`).join("; "), nota: `${x.medida === "porcentaje" ? "Porcentaje de quienes tienen dato. " : ""}${bases(l.map((p) => [p.nombre, p.n]), "Base")}.` };
+    texto: l.map((p) => `${p.nombre}: ${p.valor === null ? "Sin dato" : x.medida === "porcentaje" ? valor(p.valor) : p.valor.toFixed(1)}`).join("; "), nota: `${x.medida === "porcentaje" ? "Porcentaje de quienes tienen dato. " : ""}Base por ${paso.toLowerCase()}: ${l.map((p) => p.n).join(", ")}.` };
 }
 /** La barra de 100 % de cada categoría de un cruce. */
 export const graficoSeparado = (g, t = 9) => ({ g: graficoRespuestas(g.dist, t, g.cruce), cm: 1.5 + g.dist.length * 0.75, px: 57 + g.dist.length * 28, texto: g.dist.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${valor(x.pct)}`).join("; ")}`).join(". ") });

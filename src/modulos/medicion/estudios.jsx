@@ -86,7 +86,7 @@ function ElegirArchivo({ rotulo, acepta = ".json,.compas", alElegir, ...p }) {
 export function CopiaDelEstudio({ e: vista, ir }) {
   const { e, copia, guardar, conClave, abrir, avisos, ventanas } = useEstudios({ e: vista, ir });
   return (
-    <section className="bloque" aria-label="Copia del estudio">
+    <section className="bloque secundaria" aria-label="Copia del estudio">
       <div className="bloque__titulo"><h2>Copia del estudio</h2><p>El estudio está únicamente en {ESTE}. La copia lo respalda en un archivo, con los códigos de los casos.</p></div>
       {!e.ejemplo && <div className="vigencia"><Resultado r={!e.copia || copia.length ? { tono: "medio", nombre: e.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" }} /><p>{e.copia ? `Última copia en un archivo: ${fecha(e.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde."}</p></div>}
       <div className="botones botones--iguales">
