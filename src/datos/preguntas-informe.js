@@ -3,6 +3,10 @@ import { enPartes } from "./docx.js";
 import { bases, demas, graficoBarras, graficoRespuestas } from "./ooxml.js";
 
 export const tituloDePreguntas = (M) => (M.indicadores.length ? "Preguntas sin indicador" : "Resultados por pregunta");
+/** Respuestas abiertas que se ven en la página y en la presentación. El anexo con todas va solo en el informe. */
+export const conCitas = (M) => M.abiertas.filter((q) => q.citas.length);
+export const TITULO_ABIERTAS = "Respuestas abiertas", ANEXO_ABIERTAS = "Anexo. Respuestas abiertas", NOTA_ANEXO_ABIERTAS = "En orden alfabético y sin los datos personales que se reconocen.", EN_ANEXO = "Todas las respuestas están en el anexo.";
+export const entreComillas = (t) => `"${t}"`;
 export const CADA_REGISTRO = 12; // barras por gráfico en un documento
 const valor = (x) => (x === null ? "Sin dato" : `${x.toFixed(1)}\u00a0%`);
 

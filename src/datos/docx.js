@@ -9,7 +9,7 @@ import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
-import { baseDePregunta, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
+import { ANEXO_ABIERTAS, EN_ANEXO, NOTA_ANEXO_ABIERTAS, TITULO_ABIERTAS, baseDePregunta, entreComillas, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
 import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones, basesDePeriodos, clavesDePeriodos, graficoPeriodos, periodosLeidos, tituloDePeriodos } from "./ooxml.js";
 
@@ -18,7 +18,7 @@ export const ANCHO = 9638; // 17 cm en veinteavos de punto
 const CORTO = 4, LARGO = 10; // categorías que caben en media página y en una línea
 const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
 export const r = (t, { b, c, s, i } = {}) => `<w:r><w:rPr>${b ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${c ? `<w:color w:val="${c}"/>` : ""}${s ? `<w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/>` : ""}</w:rPr>${String(t).split("\n").map((x, k) => `${k ? "<w:br/>" : ""}<w:t xml:space="preserve">${esc(x)}</w:t>`).join("")}</w:r>`;
-export const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
+export const p = (dentro, { estilo, antes, despues, junto, lista, lado, sangria } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${sangria ? `<w:ind w:left="${sangria}"/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
 export const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
 const franja = (m) => (esColor(m.aspecto.color3) ? `<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="36" w:space="1" w:color="${C.acento}"/></w:pBdr><w:spacing w:before="0" w:after="120" w:line="240" w:lineRule="auto"/><w:ind w:right="${ANCHO - 1400}"/></w:pPr></w:p>` : "");
 /** Franja de acento y logo de la institución, su nombre si no hay logo, o nada. Medidas en centímetros */
@@ -243,6 +243,10 @@ const preguntasDe = (d, M) => (M.solas.length ? [nuevaPagina(tituloDePreguntas(M
 
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 /** Indicadores de la portada. Si no caben, su cantidad. */
+/** Respuestas abiertas que eligió el equipo, con cuántas personas respondieron. */
+const abiertasDe = (M) => (M.abiertas.length ? [h1(TITULO_ABIERTAS), ...M.abiertas.flatMap((q) => [h2(q.pregunta), p(r(q.respondieron.join(" ")), { junto: q.citas.length ? 1 : 0 }),
+  ...q.citas.map((c) => p(r(entreComillas(c.texto)) + (c.medicion ? r(`  ${c.medicion}`, { c: C.tinta2, s: 9.5 }) : ""), { sangria: 284 })), p(r([q.nota, q.anexo.length ? EN_ANEXO : ""].filter(Boolean).join(" "), { c: C.tinta2, s: 9.5 }), { antes: 80 })])] : []);
+const anexoDeAbiertas = (M) => { const l = M.abiertas.filter((q) => q.anexo.length); return l.length ? [nuevaPagina(ANEXO_ABIERTAS), p(r(NOTA_ANEXO_ABIERTAS, { c: C.tinta2, s: 9.5 })), ...l.flatMap((q) => [h2(q.pregunta), ...q.anexo.flatMap((x) => [...(x.medicion ? [p(r(x.medicion, { b: 1 }), { junto: 1 })] : []), ...x.textos.map((t) => p(t, { lista: 1 }))])])] : []; };
 export const cuantasPreguntas = (M) => `${M.solas.length} ${M.solas.length === 1 ? "pregunta" : "preguntas"}`;
 export const enPortada = (M) => (!M.indicadores.length ? [cuantasPreguntas(M)] : M.indicadores.length > 8 ? [`${M.indicadores.length} indicadores`] : M.indicadores.map((m) => m.indicador));
 export function escribirInforme(M, hoy) {
@@ -263,6 +267,7 @@ export function escribirInforme(M, hoy) {
     ...inicioDe(M), ...cambioDe(M),
     ...paginas,
     ...preguntasDe(d, M),
+    ...abiertasDe(M),
     ...evaluacionDe(M),
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M),
@@ -270,6 +275,7 @@ export function escribirInforme(M, hoy) {
     FIN_CUERPO, ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
     ...(M.completitud ? [h1("Anexo. Datos por pregunta"), p(r(M.completitud.nota), { junto: 1 }), tabla([ANCHO - 1900 * (M.completitud.filas[0].length - 1), ...M.completitud.filas[0].slice(1).map(() => 1900)], M.completitud.filas, { cabeza: 1 })] : []),
+    ...anexoDeAbiertas(M),
     ...anexos,
     ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cabeza: 1 })] : []),
     ...(M.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(M)), { junto: 1 }), tabla(M.varias ? [2938, 2200, 1700, 1100, 1700] : [1500, 2500, 2338, 1200, 2100], [[M.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(M).map((x) => [M.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])], { cabeza: 1 })] : []),
