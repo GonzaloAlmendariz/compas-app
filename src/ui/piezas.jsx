@@ -41,7 +41,7 @@ export function Encabezado({ titulo, detalle, recorrido, ofrecer, children }) {
           </button>
         </div>}
       </div>
-      {oferta && <div className="oferta" role="group" aria-label="Ayuda de la pantalla"><p>Esta pantalla tiene un recorrido corto.</p><Boton className="boton--compacto" onClick={verRecorrido}>Ver recorrido</Boton><Boton tipo="plano" className="boton--compacto" onClick={responder}>Ahora no</Boton></div>}
+      {oferta && <div className="oferta" role="group" aria-label="Ayuda de la pantalla"><p>Recorrido de la pantalla</p><Boton className="boton--compacto" onClick={verRecorrido}>Ver recorrido</Boton><Boton tipo="plano" className="boton--compacto" onClick={responder}>Ahora no</Boton></div>}
     </header>
   );
 }
@@ -148,7 +148,7 @@ export function Orden({ campo, orden, alOrdenar, children, ...p }) {
 export function Dialogo({ titulo, clase, children, alCerrar, acciones }) {
   const ref = useRef(null);
   const id = useId();
-  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+  useEffect(() => { const d = ref.current; d.showModal(); d.scrollTop = 0; /* el foco va al botón del pie y una ventana alta abriría desplazada */ return () => d.close(); }, []);
   return (
     <dialog ref={ref} className={cx("dialogo", clase)} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
       <h2 id={id}>{titulo}</h2>

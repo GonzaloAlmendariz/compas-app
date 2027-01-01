@@ -1,5 +1,6 @@
 // Lo único que la app puede pedir al programa.
 const { contextBridge, ipcRenderer: ipc, webUtils } = require("electron");
+ipc.on("completa", (_, si) => { document.documentElement.dataset.completa = si ? "si" : "no"; }); // en pantalla completa, una Mac no muestra los botones de la ventana
 contextBridge.exposeInMainWorld("compasEscritorio", {
   plataforma: process.platform,
   almacen: { leer: (k) => ipc.sendSync("almacen", "leer", k), claves: () => ipc.sendSync("almacen", "claves"), escribir: (k, v) => ipc.sendSync("almacen", "escribir", k, v), quitar: (k) => ipc.sendSync("almacen", "quitar", k) },

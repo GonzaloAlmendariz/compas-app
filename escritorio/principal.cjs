@@ -48,6 +48,7 @@ function iniciar() {
 function crearVentana() {
   const v = ajustes.ventana, cabe = v && screen.getAllDisplays().some(({ workArea: a }) => v.x < a.x + a.width - 80 && v.x + v.width > a.x + 80 && v.y >= a.y - 10 && v.y < a.y + a.height - 80);
   ventana = new BrowserWindow({ width: 1360, height: 860, ...(cabe ? { x: v.x, y: v.y, width: v.width, height: v.height } : {}), minWidth: 900, minHeight: 600, show: false, title: "Compás", backgroundColor: "#ffffff",
+    ...(MAC ? { titleBarStyle: "hidden", trafficLightPosition: { x: 16, y: 15 } } : {}), // en Mac, la barra de la app es la de la ventana y el estudio se nombra una sola vez
     webPreferences: { preload: path.join(__dirname, "precarga.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: MAC } });
   if (v?.maximizada) ventana.maximize();
   ventana.once("ready-to-show", () => ventana.show());
@@ -58,6 +59,8 @@ function crearVentana() {
   ventana.webContents.on("context-menu", (_, p) => { // el menú de edición que cualquier programa da en un campo de texto
     if (p.isEditable || p.selectionText.trim()) Menu.buildFromTemplate([...p.dictionarySuggestions.map((s) => ({ label: s, click: () => ventana.webContents.replaceMisspelling(s) })), ...(p.dictionarySuggestions.length ? [{ type: "separator" }] : []), ...(p.isEditable ? [{ role: "cut", label: "Cortar", enabled: p.editFlags.canCut }] : []), { role: "copy", label: "Copiar", enabled: p.editFlags.canCopy }, ...(p.isEditable ? [{ role: "paste", label: "Pegar", enabled: p.editFlags.canPaste }] : [])]).popup();
   });
+  const completa = () => ventana.webContents.send("completa", ventana.isFullScreen());
+  if (MAC) { ventana.on("enter-full-screen", completa); ventana.on("leave-full-screen", completa); ventana.webContents.on("did-finish-load", completa); }
   ventana.on("close", alCerrar);
   ventana.on("session-end", () => { cerrar = true; });
   ventana.loadURL(ORIGEN);
@@ -149,9 +152,9 @@ function armarMenu() {
       item("Guardar la pantalla como PDF...", undefined, guardarPdf), item("Imprimir...", "CmdOrCtrl+P", () => ventana.webContents.print({ printBackground: true }, () => {})), s,
       item("Abrir un respaldo...", undefined, () => { fs.mkdirSync(almacen.respaldos, { recursive: true }); elegir(almacen.respaldos); }), ...(MAC ? [s, { role: "close", label: "Cerrar" }] : [s, { role: "quit", label: "Salir" }]) ] },
     { label: "Edición", submenu: [item("Deshacer", "CmdOrCtrl+Z", () => ordenar("deshacer")), { role: "redo", label: "Rehacer" }, s, { role: "cut", label: "Cortar" }, { role: "copy", label: "Copiar" }, { role: "paste", label: "Pegar" }, { role: "selectAll", label: "Seleccionar todo" }, s, item("Buscar...", "CmdOrCtrl+K", () => ordenar("buscar"))] },
-    { label: "Ir", submenu: actual.destinos.length ? actual.destinos.map((d) => (d ? item(d.nombre, undefined, () => ordenar("ir", { a: d.a })) : s)) : [{ label: "Inicio", enabled: false }] },
+    { label: "Ir", submenu: actual.destinos.length ? actual.destinos.map((d) => (d ? item(d.nombre, d.tecla ? `CmdOrCtrl+${d.tecla}` : undefined, () => ordenar("ir", { a: d.a })) : s)) : [{ label: "Inicio", enabled: false }] },
     { label: "Ver", submenu: [{ role: "zoomIn", label: "Acercar", accelerator: "CmdOrCtrl+Plus" }, { role: "zoomOut", label: "Alejar" }, { role: "resetZoom", label: "Tamaño original" }, s, { role: "togglefullscreen", label: "Pantalla completa" }] },
     { label: "Ventana", role: "windowMenu", submenu: [{ role: "minimize", label: "Minimizar" }, { role: "zoom", label: MAC ? "Zoom" : "Maximizar" }] },
-    ...(MAC ? [] : [{ label: "Ayuda", submenu: [item("Acerca de Compás", undefined, () => dialog.showMessageBox(ventana, { message: "Compás", detail: `Versión ${app.getVersion()}`, icon: undefined }))] }]),
+    { label: "Ayuda", role: "help", submenu: [item("Atajos de teclado", MAC ? undefined : "F1", () => ordenar("atajos")), ...(MAC ? [] : [s, item("Acerca de Compás", undefined, () => dialog.showMessageBox(ventana, { message: "Compás", detail: `Versión ${app.getVersion()}`, icon: undefined }))])] },
   ]));
 }
