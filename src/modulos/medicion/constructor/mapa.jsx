@@ -2,9 +2,9 @@
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { conMenu } from "../../../ui/contextual.jsx";
 import { ElegirVariable } from "./elegir.jsx";
-import { ChevronDown, ChevronRight, Copy, ListChecks, PencilLine, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, ListChecks, PencilLine, Plus, Search, Trash2 } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { sinRepetir, loQueCuenta, relacionaCon, porCondiciones, esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { sinRepetir, loQueCuenta, relacionaCon, porCondiciones, esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, respuesta, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
@@ -16,6 +16,7 @@ import { camino, internas, uniones } from "../../../dominio/medicion/dibujo-mapa
 import { seccionesContraidas, vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
 import { contar } from "../../../textos/formatos.js";
 import { useSesion } from "../../../estado/sesion.js";
+import { Lienzo, useUnir } from "../../../ui/lienzo.jsx";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./indicador-editor.jsx";
 import { iconoDe } from "./iconos.jsx";
@@ -42,46 +43,22 @@ function NuevoIndicador({ e, orden, a }) {
     <Menu rotulo="Modelos" opciones={MODELOS} alElegir={(id) => { cerrar(); a.modelo(id); }} /></>}</Ranura>{calculables(e).length > 0 && <Boton tipo="principal" icono={Plus} onClick={() => crear(true)}>Indicador</Boton>}</div>;
 }
 
-/** Arrastre con ratón o dedo desde una variable. Un toque sin mover queda como clic. */
-function useArrastre(alSoltar) {
-  const [linea, poner] = useState(null);
-  const empezar = (id) => (ev) => {
-    if (ev.button) return;
-    const x0 = ev.clientX, y0 = ev.clientY, puntero = ev.pointerId, destino = (x, y) => document.elementFromPoint(x, y)?.closest("[data-soltar]")?.dataset.soltar;
-    let movio = false, xa = x0, ya = y0, cuadro = 0;
-    const seguir = () => poner({ id, x: xa, y: ya, sobre: destino(xa, ya) });
-    const correr = () => { const paso = ya < 72 ? -10 : ya > innerHeight - 72 ? 10 : 0; if (paso) { scrollBy(0, paso); seguir(); } cuadro = requestAnimationFrame(correr); }; // cerca del borde, la página avanza
-    const mover = (x) => { if (x.pointerId !== puntero || (!movio && Math.hypot(x.clientX - x0, x.clientY - y0) < 6)) return; if (!movio) cuadro = requestAnimationFrame(correr); movio = true; x.preventDefault(); xa = x.clientX; ya = x.clientY; seguir(); };
-    const fin = (x) => {
-      if (x.pointerId !== puntero) return;
-      removeEventListener("pointermove", mover); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin);
-      cancelAnimationFrame(cuadro); poner(null);
-      if (!movio) return;
-      const anular = (c) => { c.stopPropagation(); c.preventDefault(); }; // el clic que sigue al arrastre no elige nada
-      addEventListener("click", anular, true); setTimeout(() => removeEventListener("click", anular, true), 50);
-      const d = x.type === "pointerup" && destino(x.clientX, x.clientY);
-      if (d) alSoltar(id, d);
-    };
-    addEventListener("pointermove", mover, { passive: false }); addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
-  };
-  return [linea, empezar];
-}
-
-function useLineas(caja, e, visibles) {
-  const [lineas, trazar] = useState([]);
+function useLineas(caja, lienzo, e, visibles) {
+  const [{ lineas, cajas, marco }, trazar] = useState({ lineas: [], cajas: [], marco: { x: 0, y: 0, w: 900, h: 600 } });
   useLayoutEffect(() => {
-    const c = caja.current;
+    const c = caja.current; if (!c) return;
     const medir = () => {
-      const o = c.getBoundingClientRect(), de = (id) => e.variables.find((v) => v.id === id)?.seccion, hay = (s) => c.querySelector(`[data-punto="${s}"]`), punto = (s) => { const r = (hay(s) ?? (/^[rv]:(?!s:)/.test(s) ? hay(`${s[0]}:s:${de(s.slice(2))}`) : null))?.getBoundingClientRect(); return r && { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }; };
+      const z = lienzo.current?.escala() ?? 1, o = c.getBoundingClientRect(), a = (r) => ({ x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z }), de = (id) => e.variables.find((v) => v.id === id)?.seccion, hay = (s) => c.querySelector(`[data-punto="${s}"]`), punto = (s) => { const r = (hay(s) ?? (/^[rv]:(?!s:)/.test(s) ? hay(`${s[0]}:s:${de(s.slice(2))}`) : null))?.getBoundingClientRect(); return r && { x: Math.round((r.left + r.width / 2 - o.left) / z), y: Math.round((r.top + r.height / 2 - o.top) / z) }; };
       const col = c.querySelector(".mapa__indicadores")?.getBoundingClientRect(), izq = c.querySelector(".mapa__variables")?.getBoundingClientRect();
       if (!col || !izq) return;
-      const ejes = uniones(e), salen = e.variables.map((v) => v.id).filter((id) => ejes.some((x) => x.de === id)), x0 = izq.right - o.left, ancho = col.left - izq.right, out = [];
+      const ejes = uniones(e), salen = e.variables.map((v) => v.id).filter((id) => ejes.some((x) => x.de === id)), x0 = (izq.right - o.left) / z, ancho = (col.left - izq.right) / z, out = [];
       for (const x of ejes) { // cada variable tiene su propio carril vertical, así dos líneas no se confunden
         const p = punto(`v:${x.de}`), q = punto(`c:${x.a}`);
-        if (p && q) out.push({ ...x, k: `${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, x0 + (ancho * (salen.length - salen.indexOf(x.de))) / (salen.length + 1)) });
+        if (p && q) out.push({ ...x, k: `${x.de}>${x.a}`, fin: [q.x - 4, q.y], d: camino(p.x, p.y, q.x - 5, q.y, x0 + (ancho * (salen.length - salen.indexOf(x.de))) / (salen.length + 1)) });
       }
-      internas(e).forEach((x, n) => { const p = punto(`r:${x.de}`), q = punto(`r:${x.a}`); if (p && q && Math.abs(p.y - q.y) > 1) out.push({ de: x.de, hasta: x.a, interna: true, k: `r${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, p.x - 8 - (n % 4) * 6) }); });
-      trazar((y) => (JSON.stringify(y) === JSON.stringify(out) ? y : out));
+      internas(e).forEach((x, n) => { const p = punto(`r:${x.de}`), q = punto(`r:${x.a}`); if (p && q && Math.abs(p.y - q.y) > 1) out.push({ de: x.de, hasta: x.a, interna: true, k: `r${x.de}>${x.a}`, fin: [q.x, q.y], d: camino(p.x, p.y, q.x, q.y, p.x - 14 - (n % 4) * 7) }); });
+      const n = { lineas: out, cajas: [...c.querySelectorAll(".nodo")].map((x, k) => { const b = a(x.getBoundingClientRect()); return { id: k, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) }; }), marco: { x: 0, y: 0, w: (c.offsetWidth || 900) + 8, h: (c.offsetHeight || 600) + 16 } };
+      trazar((y) => (JSON.stringify(y) === JSON.stringify(n) ? y : n));
     };
     medir();
     if (typeof ResizeObserver === "undefined") return;
@@ -89,7 +66,7 @@ function useLineas(caja, e, visibles) {
     ro.observe(c); c.querySelectorAll(".nodo").forEach((n) => ro.observe(n));
     return () => ro.disconnect();
   }, [e, visibles]);
-  return lineas;
+  return { lineas, cajas, marco };
 }
 
 const GRANDE = 16; // desde aquí hacen falta un buscador y ver solo una parte
@@ -98,12 +75,13 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
   const [plegadas, plegar] = useSesion("mapa.secciones", {}), cerradas = vista ? new Set() : seccionesContraidas(e, plegadas, grande, sel), todas = (e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).map((s) => s.id);
   const contraer = (ids, si) => { if (si && sel?.tipo === "v" && ids.includes(variableDe(e, sel.id)?.seccion)) a.elegir(null); plegar({ ...plegadas, ...Object.fromEntries(ids.map((id) => [id, si])) }); };
-  const caja = useRef(null), lineas = useLineas(caja, e, `${visibles}|${[...cerradas]}`), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e, false), entre = internas(e);
+  const caja = useRef(null), lienzo = useRef(null), [sobre, pasar] = useState(null), { lineas, cajas, marco } = useLineas(caja, lienzo, e, `${visibles}|${[...cerradas]}`), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e, false), entre = internas(e);
+  const aLaVista = () => { const n = caja.current?.querySelector(".nodo--elegido"), l = lienzo.current; if (!n || !l) return; const r = n.getBoundingClientRect(), z = l.escala(); l.ver({ ...l.mundo(r.left, r.top), w: r.width / z, h: r.height / z }); };
   // Lo que se acaba de añadir puede quedar fuera de la ventana
   const ids = [...e.variables, ...e.indicadores].map((x) => x.id), vistos = useRef(new Set(ids));
-  useEffect(() => { if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" }); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
+  useEffect(() => { if (sel && !vistos.current.has(sel.id)) aLaVista(); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
   const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esFecha(variableDe(e, d)) && esFecha(variableDe(e, id)) ? a.tiempoEntre : esTotal(variableDe(e, d)) ? a.sumar : esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
-  const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
+  const [arrastre, empezar] = useUnir(lienzo, soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
 
   // Con algo elegido, lo que no se relaciona se atenúa
   const foco = new Set(elegido ? variablesDe(elegido) : []);
@@ -111,7 +89,12 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const viva = (l) => !sel || (elegido ? l.ind === sel.id || (l.interna && foco.has(l.hasta)) : l.de === sel.id || l.hasta === sel.id);
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
-  const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
+  const pr = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect(), p = pr && lienzo.current.mundo(pr.left + pr.width / 2, pr.top + pr.height / 2);
+  /** Pulsar una flecha abre lo que la define: la condición del indicador, o la pregunta que depende. */
+  const tomar = (l) => { if (l.interna) { if (!l.hasta.startsWith("s:")) a.elegir({ tipo: "v", id: l.hasta }); return; } a.elegir({ tipo: "i", id: l.ind }); if (!l.a.includes(":")) a.abrirEn(`mapa:${l.a}`); };
+  const diceDe = (l) => { if (l.interna) return `${nombreVariable(variableDe(e, l.de))} decide o calcula`; const i = e.indicadores.find((x) => x.id === l.ind), c = [...(i.cond ?? []), ...i.base].find((x) => x.id === l.a); return c ? `${l.base ? "solo si" : "si"} es ${respuesta(e, c) || "(falta la respuesta)"}` : nombreVariable(variableDe(e, l.de)); };
+  /** Qué pasaría al soltar ahí. */
+  const destinoDe = (d) => { const [t, id, lugar] = (d ?? "").split(":"), x = t === "i" ? e.indicadores.find((y) => y.id === id) : t === "v" && id !== arrastre.id && variableDe(e, id); return !x ? "Suelta sobre un indicador u otra pregunta" : t === "v" ? `Relacionar con "${nombreVariable(x)}"` : lugar ? `Limitar la base de "${nombreIndicador(x)}"` : `Unir a "${nombreIndicador(x)}"`; };
   const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso && !v.conserva ? "Fuera del formulario" : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const deBase = (b) => <Fragment key={b.id}><li className="mapa__seccion"><span>{b.nombre}</span><small>base relacionada</small></li>{e.variables.filter((v) => v.base === b.id && ve(v)).map(nodo)}</Fragment>;
@@ -143,20 +126,28 @@ export function Mapa({ e, orden, sel, acciones: a }) {
       <Cuanto e={e} i={i} orden={orden} conBarra />
     </li>;
   };
-  return <section className="lienzo" aria-label="Mapa de variables e indicadores" onKeyDown={(x) => { if (x.key === "Escape" && conectando) { x.stopPropagation(); conectar(null); } }}>
-    {conectando && <div className="guia" role="status"><span>Elige el indicador que usará "{nombreVariable(variableDe(e, conectando))}"</span><Boton tipo="emergente" onClick={() => conectar(null)}>Cancelar</Boton></div>}
-    {grande && <div className="mapa__barra"><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en el mapa" placeholder="Buscar variable o indicador" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
-      <label className="casilla"><input type="checkbox" checked={solo} onChange={(x) => verSolo(x.target.checked)} /><span>Solo lo relacionado con lo elegido</span></label>
-      {!vista && todas.length > 1 && <Boton tipo="enlace" onClick={() => contraer(todas, cerradas.size < todas.length)}>{cerradas.size < todas.length ? "Contraer secciones" : "Expandir secciones"}</Boton>}</div>}
-    {vista?.encontrados === 0 && <p className="mapa__nada">Nada coincide con "{texto}". <Boton tipo="enlace" onClick={() => buscar("")}>Quitar búsqueda</Boton></p>}
-    <div ref={caja} className="mapa">
-      <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <path key={l.k} d={l.d} className={cx(!viva(l) && "apagada", l.base && "base", l.interna && "interna", sel && viva(l) && "encendida")} />)}</svg>
-      {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
-      <div className="mapa__variables" data-ayuda="variables"><header><h2>Preguntas</h2><NuevaVariable e={e} a={a} texto="Pregunta" /></header><ul>{bloques(e, e.variables.filter((v) => !v.base && ve(v))).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
-        {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}{(e.bases ?? []).map(deBase)}</ul></div>
-      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} orden={orden} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} orden={orden} alCrear={(id) => a.elegir({ tipo: "i", id })} /></>}</div>
-    </div>
-    {sinPreguntas(e) && <Inicio e={e} a={a} />}
+  const barra = <div className="marco-l__barra mapa__acciones"><NuevaVariable e={e} a={a} texto="Pregunta" />
+      {grande && <><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en el mapa" placeholder="Buscar variable o indicador" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
+        <label className="casilla" title="Muestra lo elegido y lo que se relaciona con él"><input type="checkbox" checked={solo} onChange={(x) => verSolo(x.target.checked)} /><span>Solo lo relacionado</span></label>
+        {!vista && todas.length > 1 && <Boton tipo="icono" icono={cerradas.size < todas.length ? ChevronsDownUp : ChevronsUpDown} title={cerradas.size < todas.length ? "Contraer secciones" : "Expandir secciones"} aria-label={cerradas.size < todas.length ? "Contraer secciones" : "Expandir secciones"} onClick={() => contraer(todas, cerradas.size < todas.length)} />}</>}
+      <span className="mapa__nuevo" data-ayuda="indicadores"><NuevoIndicador e={e} orden={orden} a={a} /></span></div>;
+  if (sinEmpezar(e) && !e.indicadores.length) return <section className="marco-l marco-l--libre lienzo" aria-label="Mapa de variables e indicadores">{barra}<Inicio e={e} a={a} /></section>;
+  return <section className="marco-l lienzo" aria-label="Mapa de variables e indicadores" onKeyDown={(x) => { if (x.key === "Escape" && conectando) { x.stopPropagation(); conectar(null); } }}>
+    {barra}
+    {sinPreguntas(e) && !sinEmpezar(e) && <Inicio e={e} a={a} />}
+    <Lienzo ref={lienzo} ayuda="variables" rotulo="Variables e indicadores" caja={marco} cajas={cajas} memoria="indicadores" margen={16} alFondo={() => { conectar(null); a.elegir(null); }} encima={<>
+      {conectando && <div className="guia guia--lienzo" role="status" data-fijo><span>Elige el indicador que usará "{nombreVariable(variableDe(e, conectando))}"</span><Boton tipo="emergente" onClick={() => conectar(null)}>Cancelar</Boton></div>}
+      {vista?.encontrados === 0 && <p className="nota-l" data-fijo>Nada coincide con "{texto}". <Boton tipo="enlace" onClick={() => buscar("")}>Quitar búsqueda</Boton></p>}
+      {arrastre && <span className="cursor-l" style={{ left: arrastre.cx, top: arrastre.cy }}>{destinoDe(arrastre.sobre)}</span>}</>}>
+      <div ref={caja} className="mapa">
+        <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <g key={l.k} className={cx(!viva(l) && sobre !== l.k && "apagada", l.base && "base", l.interna && "interna", ((sel && viva(l)) || sobre === l.k) && "encendida")}><path className="flecha__zona" data-fijo d={l.d} onPointerEnter={() => pasar(l.k)} onPointerLeave={() => pasar(null)} onClick={() => tomar(l)} /><path className="mapa__linea" d={l.d} /><path className="mapa__punta" d="M-7 -4L0 0L-7 4Z" transform={`translate(${l.fin.join(" ")})`} /></g>)}</svg>
+        {p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="flecha flecha--nueva" d={`M${p.x} ${p.y}C${p.x + 60} ${p.y} ${arrastre.x - 60} ${arrastre.y} ${arrastre.x} ${arrastre.y}`} /></svg>}
+        {lineas.filter((l) => l.k === sobre).map((l) => <span key={l.k} className="rotulo-l" style={{ left: l.fin[0], top: l.fin[1] }}>{diceDe(l)}</span>)}
+        <div className="mapa__variables"><h2>Preguntas</h2><ul>{bloques(e, e.variables.filter((v) => !v.base && ve(v))).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
+          {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}{(e.bases ?? []).map(deBase)}</ul></div>
+        <div className="mapa__indicadores"><h2>Indicadores</h2><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} orden={orden} alCrear={(id) => a.elegir({ tipo: "i", id })} /></>}</div>
+      </div>
+    </Lienzo>
   </section>;
 }
 

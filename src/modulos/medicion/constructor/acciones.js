@@ -103,6 +103,8 @@ export function useAcciones(e, elegir) {
       enVariable(destino, (v) => (saltosDe(v).some((c) => c.v === origen) ? v : conSaltos(v, [...saltosDe(v), saltoNuevo(o)])), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
       elegir({ tipo: "v", id: destino });
     },
+    /** Las condiciones de una pregunta, una sección o un dato de control. nodo: "v:edad", "s:datos" o "c:nota". */
+    condiciones: (nodo, { si, ademas, abren }, texto = "", junto = `si:${nodo}`) => { const id = nodo.slice(2), en = { v: "variables", s: "secciones", c: "control" }[nodo[0]]; cambiarEstudio((x) => ({ [en]: x[en].map((y) => (y.id === id ? { ...y, si, ademas, abren } : y)) }), texto, junto); },
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },
     /** Añade un indicador modelo. Un indicador vacío, como el de un estudio nuevo, deja su lugar. */
     modelo: (id) => {

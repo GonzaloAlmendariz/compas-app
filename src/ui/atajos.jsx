@@ -45,10 +45,11 @@ const GENERALES = [["Buscar", `${MANDO} K`], ["Deshacer", `${MANDO} Z`], ["Lista
 const DEL_PROGRAMA = [["Estudio nuevo", `${MANDO} N`], ["Abrir un estudio", `${MANDO} O`], ["Guardar", `${MANDO} S`]];
 const LISTAS = [["Pasar al anterior o al siguiente", "↑ ↓"], ["Abrir", "Enter"], ["Acciones del elemento", MAC ? "Clic derecho" : "Clic derecho o Mayús F10"]];
 const PREGUNTAS = [["Otra pregunta igual, debajo", `${MANDO} Enter`], ["Subir o bajar la pregunta", `${MAC ? "⌥" : "Alt"} ↑ ↓`], ["Pasar a la respuesta", "Enter"]];
+const MAPAS = [["Mover la vista", "↑ ↓ ← →"], ["Acercar o alejar", "+ −"], ["Ver todo", "F"], ["Tamaño real", "0"], ["Contraer o expandir condiciones", "C E"], ["Quitar una condición", MAC ? "⌫" : "Supr"]];
 const Grupo = ({ titulo, l }) => <section><h3>{titulo}</h3><dl className="atajos">{l.map(([que, t]) => <div key={que}><dd>{que}</dd><dt><kbd>{t}</kbd></dt></div>)}</dl></section>;
 export function ListaDeAtajos({ destinos, conPreguntas, cerrar }) {
   return <Dialogo titulo="Atajos de teclado" clase="dialogo--atajos" alCerrar={cerrar} acciones={<Boton onClick={cerrar}>Cerrar</Boton>}><div className="atajos__grupos">
     <Grupo titulo="Pantallas" l={destinos.filter((d) => d.tecla).map((d) => [d.nombre, `${TECLA_IR} ${d.tecla}`])} />
-    <div><Grupo titulo="General" l={PROGRAMA ? [...DEL_PROGRAMA, ...GENERALES] : GENERALES} /><Grupo titulo="Listas y tablas" l={LISTAS} />{conPreguntas && <Grupo titulo="Preguntas" l={PREGUNTAS} />}</div>
+    <div><Grupo titulo="General" l={PROGRAMA ? [...DEL_PROGRAMA, ...GENERALES] : GENERALES} /><Grupo titulo="Listas y tablas" l={LISTAS} />{conPreguntas && <><Grupo titulo="Preguntas" l={PREGUNTAS} /><Grupo titulo="Mapas" l={MAPAS} /></>}</div>
   </div></Dialogo>;
 }

@@ -2,7 +2,7 @@
 import { Check, Search, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SIGNOS, esEstricto, bastaUna, conOpciones, conSaltos, esNumero, nombreVariable, respuesta, nombreSeccion, saltosDe, seccionDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { SIGNOS, esEstricto, esFecha, bastaUna, conOpciones, conSaltos, esNumero, nombreVariable, respuesta, nombreSeccion, saltosDe, seccionDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { saltoNuevo } from "../../../dominio/medicion/editar.js";
 import { clave } from "../../../dominio/util.js";
 import { Boton, CampoNumero, cx } from "../../../ui/piezas.jsx";
@@ -68,13 +68,29 @@ export function Condiciones({ e, de, saltos, alCambiar, rotulo }) {
   return <>{lista.map((c, k) => <span key={k}>{k > 1 ? (une === "alguna" ? " o " : " y ") : k === 1 && <> <Ranura rotulo={`${rotulo}, unión`} texto={une === "alguna" ? "o" : "y"} clase="ranura--union">{(cerrar) => <Menu rotulo="Unión de condiciones" valor={une} opciones={[{ id: "todas", nombre: "y", detalle: "Se cumplen todas" }, { id: "alguna", nombre: "o", detalle: "Se cumple al menos una" }]} alElegir={(x) => { alCambiar(conSaltos(de, lista, x === "alguna")); cerrar(); }} />}</Ranura> </>}{elegir(k, c)} es <RanuraRespuesta e={e} c={c} rotulo={`Respuesta de ${nombreVariable(variableDe(e, c.v))}`} alCambiar={(x) => poner(k, x)} /></span>)} {lista.every((c) => respuesta(e, c)) && elegir(lista.length, null, "", "ranura--mas")}</>;
 }
 
-/** Respuesta que pide una condición: opciones marcadas, o una comparación con un número. */
-export function RanuraRespuesta({ e, c, alCambiar, alQuitar, abierta, alCerrar, rotulo }) {
-  const v = variableDe(e, c.v), marcar = (x, si) => alCambiar({ ...c, vals: v.opciones.map((o) => o.valor).filter((y) => (y === x ? si : c.vals.includes(y))) });
-  return <Ranura rotulo={rotulo ?? nombreVariable(v)} texto={respuesta(e, c)} vacio="elegir respuesta" abierta={abierta} alCerrar={alCerrar}>{(cerrar) => <>
-    {esNumero(v) ? <div className={cx("comparador", esEstricto(c.op) && "comparador--antes")}><CampoNumero aria-label="Valor" valor={c.n} alCambiar={(n) => alCambiar({ ...c, n })} onKeyDown={(x) => x.key === "Enter" && cerrar()} unidad={v.unidad} /><select aria-label="Comparación" value={c.op} onChange={(x) => alCambiar({ ...c, op: x.target.value })}>{Object.entries(SIGNOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
-      : <div className="menu">{v.opciones.filter((o) => !o.sinDato || c.vals.includes(o.valor)).map((o) => <label key={o.valor}><input type="checkbox" checked={c.vals.includes(o.valor)} onChange={(x) => marcar(o.valor, x.target.checked)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</div>}
+/** Con qué se responde una condición: opciones marcadas, o una comparación con un número. Con muchas opciones tiene buscador. */
+export function PideRespuesta({ e, c, alCambiar, alTerminar }) {
+  const v = variableDe(e, c.v), [texto, buscar] = useState(""), k = clave(texto), l = (v.opciones ?? []).filter((o) => !o.sinDato || c.vals.includes(o.valor)), marcar = (x, si) => alCambiar({ ...c, vals: v.opciones.map((o) => o.valor).filter((y) => (y === x ? si : c.vals.includes(y))) });
+  return <>
+    {esNumero(v) ? <div className={cx("comparador", esEstricto(c.op) && "comparador--antes")}><CampoNumero aria-label="Valor" valor={c.n} alCambiar={(n) => alCambiar({ ...c, n })} onKeyDown={(x) => x.key === "Enter" && alTerminar?.()} unidad={v.unidad} /><select aria-label="Comparación" value={c.op} onChange={(x) => alCambiar({ ...c, op: x.target.value })}>{Object.entries(SIGNOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+      : <>{l.length > LARGA && <label className="buscar menu__buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar respuesta" placeholder="Buscar" value={texto} onChange={(x) => buscar(x.target.value)} /></label>}
+        <div className={cx("menu", l.length > LARGA && "menu--larga")}>{l.filter((o) => !k || clave(o.rotulo).includes(k)).map((o) => <label key={o.valor}><input type="checkbox" checked={c.vals.includes(o.valor)} onChange={(x) => marcar(o.valor, x.target.checked)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</div></>}
+    <Atajos v={v} c={c} alCambiar={alCambiar} />
     {v.clase === "multiple" && c.vals.length > 1 && <div className="comparador"><select aria-label="Respuestas necesarias" value={c.todas ? "todas" : "una"} onChange={(x) => { const { todas, ...y } = c; alCambiar(x.target.value === "todas" ? { ...y, todas: true } : y); }}><option value="una">Basta una</option><option value="todas">Hacen falta todas</option></select></div>}
+  </>;
+}
+/** "Tiene respuesta" y "distinto de", con las mismas respuestas marcadas: así las lee también el XLSForm. "No sabe" no cuenta como respuesta. */
+export function atajosDe(v, c) {
+  if (v.clase === "entero" && !esFecha(v) && typeof v.minimo === "number") return c.op === ">=" && c.n === v.minimo ? [] : [{ nombre: "Cualquier número", c: { ...c, op: ">=", n: v.minimo } }];
+  if (!v.opciones) return [];
+  const todas = v.opciones.filter((o) => !o.sinDato).map((o) => o.valor), demas = todas.filter((x) => !c.vals.includes(x)), { todas: _, ...y } = c;
+  return [...(demas.length ? [{ nombre: "Cualquier respuesta", c: { ...y, vals: todas } }] : []), ...(v.clase === "opciones" && demas.length && demas.length < todas.length ? [{ nombre: "Todas menos las marcadas", c: { ...y, vals: demas } }] : [])];
+}
+const Atajos = ({ v, c, alCambiar }) => { const l = atajosDe(v, c); return l.length > 0 && <div className="menu__atajos">{l.map((x) => <button key={x.nombre} type="button" className="boton boton--enlace" onClick={() => alCambiar(x.c)}>{x.nombre}</button>)}</div>; };
+/** La respuesta de una condición dentro de una frase. */
+export function RanuraRespuesta({ e, c, alCambiar, alQuitar, abierta, alCerrar, rotulo }) {
+  return <Ranura rotulo={rotulo ?? nombreVariable(variableDe(e, c.v))} texto={respuesta(e, c)} vacio="elegir respuesta" abierta={abierta} alCerrar={alCerrar}>{(cerrar) => <>
+    <PideRespuesta e={e} c={c} alCambiar={alCambiar} alTerminar={cerrar} />
     <div className="globo__pie">{alQuitar && <Boton tipo="enlace" onClick={() => { cerrar(); alQuitar(); }}>Quitar condición</Boton>}<Boton className="boton--compacto" onClick={cerrar}>Listo</Boton></div>
   </>}</Ranura>;
 }
