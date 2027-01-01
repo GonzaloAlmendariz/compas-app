@@ -16,10 +16,14 @@ import { sinSobrantes } from "./escritas.js";
 import { calcular, medicionesConDatos } from "./indicador.js";
 import { ordenar } from "./ordenar.js";
 
-const LISTAS = ["indicadores", "variables", "secciones", "reglas", "repeticiones", "control"];
+const LISTAS = ["indicadores", "variables", "secciones", "reglas", "repeticiones", "control", "bases"];
 const SUELTOS = ["nombre", "uno", "varios", "ponderar", "idiomas", "noSabe", "continuo", "fecha"];
 /** Una decisión nueva ya lleva autor, fecha y motivo. Aquí se guarda la que se cambió o se retiró, que si no se perdería. */
-const DECISIONES = ["valores", "repetidos", "mantenidos"];
+export const DECISIONES = ["valores", "repetidos", "mantenidos", "sueltos"];
+/** De una base relacionada se anota qué es y cómo se une. Sus archivos no: tienen datos y ya llevan su fecha. columnas: con qué nombre buscar cada pregunta si hay que volver a cargarla. */
+const sinArchivos = ({ fuentes: _, columnas: __, ...b }) => b;
+const paraAnotar = (clase, x) => (clase !== "bases" ? x : { ...sinArchivos(x), fuentes: [], columnas: x.fuentes[0]?.columnas ?? x.columnas });
+const comparable = (clase, x) => (clase === "bases" && x ? sinArchivos(x) : x);
 
 const texto = (x) => JSON.stringify(x, (_, y) => (y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.keys(y).sort().map((k) => [k, y[k]])) : y));
 const igual = (a, b) => a === b || texto(a) === texto(b), tiene = (o, k) => o?.[k] !== undefined;
@@ -32,11 +36,11 @@ function deLista(clase, a, b) {
   const antes = new Map(a.map((x) => [x.id, x])), despues = new Map(b.map((x) => [x.id, x])), out = [], quitados = a.filter((x) => !despues.has(x.id)), nuevos = b.filter((x) => !antes.has(x.id)), venia = new Map();
   // Al cambiar el nombre de una columna cambia el id. Es el mismo elemento si ocupa el mismo lugar entre los que siguen y no se quitó ni se agregó otro
   if (quitados.length === 1 && nuevos.length === 1 && a.length === b.length && a.indexOf(quitados[0]) === b.indexOf(nuevos[0]) && quitados[0].clase === nuevos[0].clase && quitados[0].tipo === nuevos[0].tipo && Object.keys(campos(quitados[0], nuevos[0], ["id"])).length <= 2) venia.set(nuevos[0].id, quitados[0]);
-  for (const x of quitados.toReversed()) if (![...venia.values()].includes(x)) out.push({ clase, id: x.id, quitado: x, lugar: a.indexOf(x) });
+  for (const x of quitados.toReversed()) if (![...venia.values()].includes(x)) out.push({ clase, id: x.id, quitado: paraAnotar(clase, x), lugar: a.indexOf(x) });
   for (const x of b) {
     const y = antes.get(x.id) ?? venia.get(x.id); if (y === x) continue;
-    if (!y) { out.push({ clase, id: x.id, nuevo: x, lugar: b.indexOf(x) }); continue; }
-    const c = campos(y, x, ["id"]); if (!vacio(c) || y.id !== x.id) out.push({ clase, id: x.id, ...(y.id !== x.id && { de: y.id }), campos: c });
+    if (!y) { out.push({ clase, id: x.id, nuevo: paraAnotar(clase, x), lugar: b.indexOf(x) }); continue; }
+    const c = campos(comparable(clase, y), comparable(clase, x), ["id"]); if (!vacio(c) || y.id !== x.id) out.push({ clase, id: x.id, ...(y.id !== x.id && { de: y.id }), campos: c });
   }
   const siguen = new Map([...venia].map(([id, x]) => [x.id, id])), i = a.filter((x) => despues.has(x.id) || siguen.has(x.id)).map((x) => siguen.get(x.id) ?? x.id), j = b.filter((x) => antes.has(x.id) || venia.has(x.id)).map((x) => x.id);
   if (!igual(i, j)) out.push({ clase: "orden", id: clase, antes: i, despues: j });
@@ -61,9 +65,25 @@ function nombreDeHoy(e, clase, id) { let hoy = id; if ((e[clase] ?? []).some((x)
 
 /**
  * Aplica unas partes al estudio tal como está hoy. Se compara campo por campo: dos personas pueden haber cambiado cosas distintas del mismo indicador.
- * @returns { cambio: lo que se guarda en el estudio, choques: [{ parte, campo?, hoy, motivo: "cambio" | "falta" | "existe" }] }. Lo que choca no se aplica
+ * Una base y sus preguntas van juntas: si una parte dejaría a la otra sin sustento, tampoco se aplica.
+ * @returns { cambio: lo que se guarda en el estudio, choques: [{ parte, campo?, hoy, motivo: "cambio" | "falta" | "existe" | "archivos" | "relacion" }] }. Lo que choca no se aplica
  */
 export function aplicar(e, partes) {
+  const r = intentar(e, partes), siguen = new Set(r.choques.filter((c) => c.parte.clase === "bases" && c.parte.quitado).map((c) => c.parte.id)); // si la base se queda, sus preguntas también
+  const suyas = partes.filter((p) => p.clase === "variables" && siguen.has(p.quitado?.base)), sobran = suyas.length ? suyas : sinRelacion({ ...e, ...r.cambio }, partes.filter((p) => !r.choques.some((c) => c.parte === p && !c.campo)));
+  if (!sobran.length) return r;
+  const { cambio, choques } = aplicar(e, partes.filter((p) => !sobran.includes(p)));
+  return { cambio, choques: [...choques, ...sobran.map((parte) => ({ parte, motivo: "relacion" }))] };
+}
+/** Las partes que dejarían una pregunta sin su base, o una base sin la pregunta que la une. */
+function sinRelacion(x, partes) {
+  const bases = new Set((x.bases ?? []).map((b) => b.id)), hay = new Set(x.variables.map((v) => v.id)), de = (clase, f) => partes.filter((p) => p.clase === clase && f(p));
+  return [...new Set([
+    ...x.variables.filter((v) => v.base && !bases.has(v.base)).flatMap((v) => [...de("variables", (p) => p.nuevo && p.id === v.id), ...de("bases", (p) => p.quitado && p.id === v.base)]),
+    ...(x.bases ?? []).filter((b) => !hay.has(b.liga)).flatMap((b) => [...de("variables", (p) => (p.quitado && p.id === b.liga) || p.de === b.liga), ...de("bases", (p) => p.id === b.id && (p.nuevo || p.campos?.liga))]),
+  ])];
+}
+function intentar(e, partes) {
   const cambio = {}, choques = [], de = (k) => cambio[k] ?? e[k] ?? (DECISIONES.includes(k) ? {} : []);
   const poner = (x, p, avisar) => {
     const y = { ...x };
@@ -84,9 +104,9 @@ export function aplicar(e, partes) {
       const cola = [...hay]; cambio[p.id] = l.map((x) => (hay.includes(x.id) ? l.find((y) => y.id === cola[0] && cola.shift()) : x)); continue;
     }
     const l = de(p.clase), id = nombreDeHoy(e, p.clase, p.de ?? p.id), i = l.findIndex((x) => x.id === id || x.id === p.id);
-    if (p.nuevo) { if (i < 0) cambio[p.clase] = p.lugar >= 0 && p.lugar < l.length ? [...l.slice(0, p.lugar), p.nuevo, ...l.slice(p.lugar)] : [...l, p.nuevo]; else if (!igual(l[i], p.nuevo)) choca("existe", null, l[i]); continue; }
+    if (p.nuevo) { if (i < 0) cambio[p.clase] = p.lugar >= 0 && p.lugar < l.length ? [...l.slice(0, p.lugar), p.nuevo, ...l.slice(p.lugar)] : [...l, p.nuevo]; else if (!igual(comparable(p.clase, l[i]), comparable(p.clase, p.nuevo))) choca("existe", null, l[i]); continue; }
     if (i < 0) { if (!p.quitado) choca("falta"); continue; }
-    if (p.quitado) { if (igual({ ...l[i], id: p.id }, p.quitado)) cambio[p.clase] = l.filter((_, j) => j !== i); else choca("cambio", null, l[i]); continue; }
+    if (p.quitado) { if (p.clase === "bases" && l[i].fuentes.length) choca("archivos"); else if (igual(comparable(p.clase, { ...l[i], id: p.id }), comparable(p.clase, p.quitado))) cambio[p.clase] = l.filter((_, j) => j !== i); else choca("cambio", null, l[i]); continue; }
     const y = poner(l[i], p, (k, hoy) => choca("cambio", k, hoy)); if (p.de && l[i].id === p.de) y.id = p.id;
     if (!igual(y, l[i])) cambio[p.clase] = l.map((x, j) => (j === i ? y : x));
   }
@@ -163,7 +183,7 @@ export const reflejar = (e, id, firma) => { const s = solicitudesDe(e).find((x) 
 /** Devuelve lo que un cambio movió, sin tocar lo que cambió después. */
 export function volverAtras(e, id, firma) { const c = cambiosDe(e).find((x) => x.id === id); return conCambio(e, aplicar(e, invertir(c.partes)).cambio, { ...firma, deshace: id }); }
 /** "" si un cambio se puede devolver, o el motivo por el que no. */
-export function impideVolver(e, c) { if (!enPie(e, c)) return "Ya se deshizo"; const { cambio, choques } = aplicar(e, invertir(c.partes)); return !vacio(cambio) ? "" : choques.length ? "Se cambió otra vez después" : "El estudio ya está así"; }
+export function impideVolver(e, c) { if (!enPie(e, c)) return "Ya se deshizo"; const { cambio, choques } = aplicar(e, invertir(c.partes)); return !vacio(cambio) ? "" : choques.some((x) => x.motivo === "archivos") ? "Tiene un archivo cargado. Se quita desde Bases" : choques.length ? "Se cambió otra vez después" : "El estudio ya está así"; }
 /** Retira un cambio hecho en esta copia y lo deja como solicitud, para que otra persona decida. */
 export function pasarASolicitud(e, id, firma) {
   const c = cambiosDe(e).find((x) => x.id === id), partes = c.partes.filter((p) => !DECISIONES.includes(p.clase)), s = { id: `s.${firma.id}`, fecha: firma.fecha, autor: firma.autor, texto: c.texto ?? "", motivo: firma.motivo, partes };
