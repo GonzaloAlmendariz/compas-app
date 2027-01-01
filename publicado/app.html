@@ -29551,6 +29551,10 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     ["El porcentaje es de los registros a los que correspondía la pregunta, sin los repetidos. Una pregunta que se abre con otra cuenta los registros en los que se abrió y aquellos en los que falta saberlo.", "The percentage is out of the records to which the question applied, excluding duplicates. A question opened by another one counts the records in which it was opened and those in which this is not yet known."],
     ["Con un asterisco, alguna fuente de esa medición no trae la pregunta.", "An asterisk means that some source in that round did not include the question."],
     // Preguntas del formulario
+    ["Base por semana: {}.", "Base by week: {1}."],
+    ["Base por mes: {}.", "Base by month: {1}."],
+    ["Base por trimestre: {}.", "Base by quarter: {1}."],
+    ["Base por año: {}.", "Base by year: {1}."],
     ["Porcentaje de {} con dato. Base: {}.", "Percentage of {1} with data. Base: {2}."],
     ["Cada registro puede tener varias respuestas.", "Each record can have more than one answer."],
     ["Porcentaje y cantidad de {}.", "Percentage and number of {1}."],
@@ -30539,7 +30543,7 @@ ${x2.fuente}`)])].filter(([, l2]) => l2.length));
       cm: 4,
       px: 151,
       texto: l2.map((p2) => `${p2.nombre}: ${p2.valor === null ? "Sin dato" : x2.medida === "porcentaje" ? valor3(p2.valor) : p2.valor.toFixed(1)}`).join("; "),
-      nota: `${x2.medida === "porcentaje" ? "Porcentaje de quienes tienen dato. " : ""}${bases(l2.map((p2) => [p2.nombre, p2.n]), "Base")}.`
+      nota: `${x2.medida === "porcentaje" ? "Porcentaje de quienes tienen dato. " : ""}Base por ${paso4.toLowerCase()}: ${l2.map((p2) => p2.n).join(", ")}.`
     };
   }
   var graficoSeparado = (g, t = 9) => ({ g: graficoRespuestas(g.dist, t, g.cruce), cm: 1.5 + g.dist.length * 0.75, px: 57 + g.dist.length * 28, texto: g.dist.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${valor3(x2.pct)}`).join("; ")}`).join(". ") });
