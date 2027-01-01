@@ -80,7 +80,7 @@ main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow:
 /* Un grupo va en una fila o, si no cabe, en una columna de botones iguales (src/ui/grupos.js). El motivo de un botón deshabilitado queda debajo del grupo */
 .botones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
 .botones:has(> .boton ~ .boton) > .motivo { order: 1; flex: 1 0 100%; }
-.botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > :is(.boton:not(.boton--enlace), .con-motivo, .con-motivo > .boton) { width: 100%; }
+.botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > .boton:not(.boton--enlace), .botones[data-columna] > .con-motivo, .botones[data-columna] > .con-motivo > .boton { width: 100%; }
 .botones[data-columna=iconos] > .boton { justify-content: flex-start; } /* con icono en todos, iconos y palabras forman dos columnas */
 /* Dos contenedores de la misma importancia, lado a lado: mismo ancho y misma altura */
 .par { display: grid; gap: var(--e-4); } @media (min-width: 1000px) { .par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par > :only-child { grid-column: 1 / -1; } }

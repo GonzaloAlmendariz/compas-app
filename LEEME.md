@@ -448,6 +448,7 @@ Piezas comunes, que se usan antes de escribir una clase nueva:
 | Pieza | Uso |
 | --- | --- |
 | `.botones` | Grupo de botones. `src/ui/grupos.js` mide si cabe y lo pasa a columna |
+| `.botones--parejos` | Los grupos de varias tarjetas vecinas, en las mismas dos columnas iguales |
 | `.par` | Dos contenedores iguales, uno junto al otro. Si queda uno, ocupa todo el ancho |
 | `.con-acciones` | Lista con una columna de acciones del mismo ancho |
 | `.frase` | Oración que se edita por partes |

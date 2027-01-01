@@ -1,6 +1,6 @@
 // Un grupo de botones va en una fila o, si no cabe, en una columna de botones del mismo ancho. Nunca en varias filas de ancho distinto.
 // CSS no sabe si el contenido cabe, así que se mide aquí, para todos los grupos de la app y antes de que se pinte la pantalla.
-const GRUPO = ".botones", CON_CUERPO = ":scope > .boton:not(.boton--enlace, .boton--plano, .boton--icono), :scope > .con-motivo > .boton";
+const GRUPO = ".botones:not(.botones--parejos)", CON_CUERPO = ":scope > .boton:not(.boton--enlace, .boton--plano, .boton--icono), :scope > .con-motivo > .boton";
 
 /** Las posiciones verticales de los botones dicen si el grupo se partió. */
 export const partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs(c.top + c.height / 2 - cajas[0].top - cajas[0].height / 2) > cajas[0].height / 2);

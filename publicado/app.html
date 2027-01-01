@@ -124,7 +124,7 @@ main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow:
 /* Un grupo va en una fila o, si no cabe, en una columna de botones iguales (src/ui/grupos.js). El motivo de un botón deshabilitado queda debajo del grupo */
 .botones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
 .botones:has(> .boton ~ .boton) > .motivo { order: 1; flex: 1 0 100%; }
-.botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > :is(.boton:not(.boton--enlace), .con-motivo, .con-motivo > .boton) { width: 100%; }
+.botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > .boton:not(.boton--enlace), .botones[data-columna] > .con-motivo, .botones[data-columna] > .con-motivo > .boton { width: 100%; }
 .botones[data-columna=iconos] > .boton { justify-content: flex-start; } /* con icono en todos, iconos y palabras forman dos columnas */
 /* Dos contenedores de la misma importancia, lado a lado: mismo ancho y misma altura */
 .par { display: grid; gap: var(--e-4); } @media (min-width: 1000px) { .par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par > :only-child { grid-column: 1 / -1; } }
@@ -682,7 +682,7 @@ p > .boton--enlace { min-height: 24px; }
 .periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
 .parecidos { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .parecidos p + p { margin-top: var(--e-1); } .parecidos b { font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }
-.archivos > li { align-items: center; gap: 2px var(--e-6); } .archivos > li > :is(b, span:not(.motivo)) { grid-column: 1; } .archivos > li > .boton { grid-area: 1 / 2 / span 2; } .archivos > li > .boton:has(+ .motivo) { grid-area: 1 / 2; } .archivos > li > .motivo { grid-area: 2 / 2; align-self: start; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; }
+.lista.archivos { border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .archivos > li { align-items: center; gap: 2px var(--e-6); padding-inline: 0; } .archivos > li:last-child { padding-bottom: 0; } .archivos > li > .boton { justify-content: flex-start; } .archivos > li > :is(b, span:not(.motivo)) { grid-column: 1; } .archivos > li > .boton { grid-area: 1 / 2 / span 2; } .archivos > li > .boton:has(+ .motivo) { grid-area: 1 / 2; } .archivos > li > .motivo { grid-area: 2 / 2; align-self: start; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
 @media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }
 
@@ -1026,7 +1026,7 @@ p > .boton--enlace { min-height: 24px; }
 .publicacion__hoja { max-width: 300px; margin-inline: auto; border: 1px solid var(--linea); border-radius: var(--r-1); overflow: hidden; } .publicacion__hoja img { display: block; width: 100%; height: auto; }
 @media print { .publicacion > .columna, .publicacion .bloque > :not(.publicacion__hoja), .publicacion .vista__columna > :not(:first-child) { display: none !important; } .publicacion .bloque, .publicacion__hoja { max-width: none; padding: 0; border: 0; border-radius: 0; background: none; } .publicacion__hoja img { width: 100%; max-height: 98vh; object-fit: contain; } }
 /* Botones de un grupo: dos columnas iguales, y debajo lo que haya que decir */
-.botones--parejos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2) var(--e-3); } .botones--parejos .boton { width: 100%; justify-content: center; white-space: nowrap; } .botones--parejos .desde-kobo { display: contents; } .botones--parejos :is(.motivo, small, .fallo) { order: 1; grid-column: 1 / -1; }
+.botones--parejos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); } .botones--parejos .boton { width: 100%; justify-content: center; white-space: nowrap; } .botones--parejos .desde-kobo { display: contents; } .botones--parejos :is(.motivo, small, .fallo) { order: 1; grid-column: 1 / -1; }
 .titulo-con-enlace { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); } .titulo-con-enlace .boton { flex: none; margin: calc(-1 * var(--e-2)) 0; padding-inline: 0; }
 .app .publicacion > .columna { gap: var(--e-4); } .cuenta-kobo { display: grid; gap: var(--e-4); } .cuenta-kobo p { margin: 0; } .cuenta-kobo__campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); align-items: start; }
 .publicacion .fallo, .desde-kobo .fallo { color: var(--bajo); font-size: var(--t-apoyo); } .encabezado .desde-kobo { flex-wrap: nowrap; } .desde-kobo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); } a.boton { color: inherit; text-decoration: none; }
@@ -55170,7 +55170,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   ] });
 
   // src/ui/grupos.js
-  var GRUPO = ".botones";
+  var GRUPO = ".botones:not(.botones--parejos)";
   var CON_CUERPO = ":scope > .boton:not(.boton--enlace, .boton--plano, .boton--icono), :scope > .con-motivo > .boton";
   var partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs(c.top + c.height / 2 - cajas[0].top - cajas[0].height / 2) > cajas[0].height / 2);
   function ordenarGrupo(g) {
