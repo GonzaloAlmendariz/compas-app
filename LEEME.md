@@ -458,7 +458,7 @@ Elegido por Claude, sin revisar por Gonzalo: los tableros propios no entran en e
 Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los botones y contenedores, sin botones en mosaico. Estas reglas valen para toda pantalla, también las nuevas. `npm run revisar` las mide (`scripts/orden.mjs`) en cada vista y en los tres tamaños, y falla con el lugar. `ORDEN=solo npm run revisar` corre solo esa medición.
 
 1. El texto de un botón va centrado, con su icono si lo lleva, también en una columna.
-2. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto.
+2. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto. Dos botones seguidos en un panel, uno debajo del otro, también forman un grupo y miden lo mismo de ancho.
 3. En una fila, los botones, los campos y las tarjetas miden lo mismo de alto.
 4. En una lista, las acciones de las filas forman una columna del mismo ancho, pegada al borde derecho.
 5. Un contenedor tiene el mismo margen a la izquierda y a la derecha, y todo lo que lleva dentro empieza y termina en esos bordes.
