@@ -1,7 +1,7 @@
 {
   "name": "compas-escritorio",
   "productName": "Compas",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "Compás como programa de Mac y Windows",
   "author": "Compás",
