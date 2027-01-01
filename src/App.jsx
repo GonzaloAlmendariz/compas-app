@@ -111,14 +111,14 @@ export function App() {
           : medicion ? <Vista key={vez} estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}</Resguardo>
       </main>
       {!angosto && <footer className="pie">{estado}{orden?.registros.length > 0 && <span>{contar(orden.registros.length, "registro", "registros")}</span>}{medicion && trabajo.estudio.fuentes.length > 0 && <span>Última actualización: {fecha(trabajo.estudio.fuentes.map((f) => f.cargada).sort().at(-1))}</span>}
-        {aviso?.deshacer && pasado === aviso.id && <span className="pie__cambio">{aviso.texto}<button type="button" onClick={deshacer}><Undo2 size={14} aria-hidden />Deshacer</button></span>}
+        {aviso?.deshacer && (aviso.alPie || pasado === aviso.id) && <span className="pie__cambio" role="status">{aviso.texto}<button type="button" onClick={deshacer}><Undo2 size={14} aria-hidden />Deshacer</button></span>}
         <button type="button" className="pie__atajos" onClick={() => verAtajos(true)}><Keyboard size={14} aria-hidden />Atajos<kbd>F1</kbd></button></footer>}
       {atajos && <ListaDeAtajos destinos={destinos} conPreguntas={medicion} cerrar={() => verAtajos(false)} />}
       <Contextual />
       <Soltados enFicha={!medicion} texto={medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos"} ir={(que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo")} />
       {angosto && <Inferior {...menu} />}
       {buscando && <Buscador entradas={entradas} alElegir={hallado} alCerrar={() => abrirBuscador(false)} />}
-      {aviso && (angosto || pasado !== aviso.id) && <Aviso key={aviso.id} aviso={aviso} />}
+      {aviso && (angosto || !(aviso.alPie || pasado === aviso.id)) && <Aviso key={aviso.id} aviso={aviso} />}
     </div>
   );
 }

@@ -47,6 +47,6 @@ test("condiciones con \"o\": al quitar una queda la otra, sin unión", () => {
 });
 test("condiciones con \"o\": en la app se cambia la unión y se deshace", async () => {
   const a = await abrirApp({ hash: "#estandar", guardado: JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: e }) }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables.find((v) => v.id === "paga");
-  await a.pulsar(/^Paga cuota/); await a.pulsar(/^Condición de la pregunta, unión/); await a.pulsar(/^ySe cumplen todas/); assert.equal(est().abren, undefined); assert.equal(est().ademas.length, 1);
+  await a.pulsar(/^\d+\. Paga cuota/); await a.pulsar(/^Condición de la pregunta, unión/); await a.pulsar(/^ySe cumplen todas/); assert.equal(est().abren, undefined); assert.equal(est().ademas.length, 1);
   await a.pulsar(/^Condición de la pregunta, unión/); await a.pulsar(/^oSe cumple al menos una/); assert.equal(est().abren, "alguna"); assert.deepEqual(a.errores, []); a.w.close();
 });

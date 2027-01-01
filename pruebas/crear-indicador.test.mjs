@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ESTUDIO_SATISFACCION as S } from "../src/ejemplo/satisfaccion.js";
 import { ESTUDIO_TALLERES as T } from "../src/ejemplo/talleres.js";
-import { TODOS, calculables, cuentasPara, indicadorCon } from "../src/dominio/medicion/crear-indicador.js";
-import { conIndicador, faltaEn } from "../src/dominio/medicion/estandar.js";
+import { TODOS, calculables, conPuntaje, cuentasPara, indicadorCon, respuestasAltas } from "../src/dominio/medicion/crear-indicador.js";
+import { conIndicador, faltaEn, validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { abrirApp } from "./navegador.mjs";
@@ -36,9 +36,16 @@ test("contar registros, con nombre y meta propios", () => {
   const { i, c } = cifra(T, { v: TODOS, cuenta: "registros", nombre: "  Talleres del año ", meta: 80, sentido: "sube" }); assert.equal(c.cifra, 58); assert.equal(i.nombre, "Talleres del año"); assert.equal(i.meta, 80); assert.equal(i.tipo, "conteo");
   assert.equal(indicadorCon(T, { v: TODOS, cuenta: "registros" }).nombre, "Número de talleres");
 });
+test("el promedio de una escala sale de los puntos de sus respuestas", () => {
+  const v = S.variables.find((x) => x.nombre === "Satisfacción con la visita"), x = { v: v.id, cuenta: "puntos" }; assert.deepEqual(cuentasPara(S, v.id).map((c) => c.id), ["porcentaje", "conteo", "puntos"]); assert.deepEqual(respuestasAltas(v), ["satisfecho", "muy_satisfecho"]);
+  const { e, calculo } = conPuntaje(S, x), i = indicadorCon(e, { ...x, calculo }), w = conIndicador({ ...e, indicadores: [...e.indicadores, i] }, i.id), c = calcular(w, ordenar(w), "registro");
+  assert.equal(c.casos.conDato, 46); assert.ok(Math.abs(c.cifra - 175 / 46) < 1e-9); // 19 × 4 + 13 × 5 + 8 × 3 + 4 × 2 + 2 × 1 = 175 puntos de 46 visitantes
+  assert.equal(i.nombre, "Promedio de satisfacción con la visita"); assert.equal(faltaEn(w, i), ""); assert.deepEqual(validarEstandar(w), []);
+  const otra = conPuntaje(e, x); assert.equal(otra.calculo, calculo); assert.equal(otra.e, e); // un segundo indicador usa el mismo cálculo
+});
 test("pantalla: la ventana dice qué falta, muestra la cifra y abre lo creado", async () => {
   const a = await abrirApp({ hash: "#estandar", ejemplo: "satisfaccion" }); await a.pulsar([...a.d.querySelectorAll(".mapa__nuevo button")].at(-1)); assert.match(a.texto("dialog"), /Falta elegir una pregunta/);
-  await a.pulsar([...a.d.querySelectorAll(".crear__preguntas button")].find((b) => /^Volver/.test(b.textContent))); assert.match(a.texto(".crear__cuenta"), /¿Volvería a la biblioteca\?/);
-  await a.pulsar([...a.d.querySelectorAll(".crear__preguntas button")].find((b) => /^Minutos/.test(b.textContent))); assert.match(a.texto(".crear__cifra"), /minutos.*46 visitantes/); await a.pulsar("Añadir indicador");
+  await a.pulsar([...a.d.querySelectorAll(".crear__preguntas button")].find((b) => /^\d+\. Volver/.test(b.textContent))); assert.match(a.texto(".crear__cuenta"), /¿Volvería a la biblioteca\?/);
+  await a.pulsar([...a.d.querySelectorAll(".crear__preguntas button")].find((b) => /^\d+\. Minutos/.test(b.textContent))); assert.match(a.texto(".crear__cifra"), /minutos.*46 visitantes/); await a.pulsar("Añadir indicador");
   assert.match(a.texto(".detalle"), /Cuenta por pasos|Promedio/); assert.equal(a.d.querySelectorAll(".nodo--indicador").length, 1); assert.deepEqual(a.errores, []); a.w.close();
 });

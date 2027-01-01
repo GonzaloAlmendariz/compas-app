@@ -19,14 +19,15 @@ import { useSesion } from "../../../estado/sesion.js";
 import { Lienzo, useUnir } from "../../../ui/lienzo.jsx";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./indicador-editor.jsx";
-import { iconoDe } from "./iconos.jsx";
+import { tipoDePregunta } from "../../../dominio/medicion/armar.js";
+import { enOrden } from "../../../dominio/medicion/en-orden.js";
+import { comoSeResponde, iconoDePregunta } from "./paleta.jsx";
 import { CrearIndicador } from "./crear-indicador.jsx";
 import { VariablesSinUso } from "./usar.jsx";
 import { IndicadoresSinVariables } from "./unir.jsx";
 import { Marca } from "../cambios.jsx";
 import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
-export { iconoDe };
 export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [], abierta }) {
   const sinNumeros = e.variables.some(esNumero) ? "" : "Necesita una pregunta numérica";
   const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "fecha", nombre: "Fecha" }, { id: "calculada", nombre: "Calculada", detalle: "Operación entre dos números", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma o promedio de números o puntos", motivo: sinNumeros }, { id: "tiempo", nombre: "Tiempo", detalle: "Días, semanas, meses o años entre dos fechas", motivo: fechasDe(e).length > 1 ? "" : "Necesita dos preguntas de fecha" }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }, ...(abierta ? [{ id: "abierta", nombre: "Pregunta abierta", detalle: "Se responde con texto y no se calcula" }] : [])];
@@ -95,14 +96,15 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const diceDe = (l) => { if (l.interna) return `${nombreVariable(variableDe(e, l.de))} decide o calcula`; const i = e.indicadores.find((x) => x.id === l.ind), c = [...(i.cond ?? []), ...i.base].find((x) => x.id === l.a); return c ? `${l.base ? "solo si" : "si"} es ${respuesta(e, c) || "(falta la respuesta)"}` : nombreVariable(variableDe(e, l.de)); };
   /** Qué pasaría al soltar ahí. */
   const destinoDe = (d) => { const [t, id, lugar] = (d ?? "").split(":"), x = t === "i" ? e.indicadores.find((y) => y.id === id) : t === "v" && id !== arrastre.id && variableDe(e, id); return !x ? "Suelta sobre un indicador u otra pregunta" : t === "v" ? `Relacionar con "${nombreVariable(x)}"` : lugar ? `Limitar la base de "${nombreIndicador(x)}"` : `Unir a "${nombreIndicador(x)}"`; };
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso && !v.conserva ? "Fuera del formulario" : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const numeros = enOrden(e, e.variables.filter((v) => !v.base && (u.get(v.id).length || v.seccion))).n;
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso && !v.conserva ? "Fuera del formulario" : [conOpciones(v) ? (tipoDePregunta(v) === "escala" ? comoSeResponde(v) : `${v.opciones.length} opciones`) : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const deBase = (b) => <Fragment key={b.id}><li className="mapa__seccion"><span>{b.nombre}</span><small>base relacionada</small></li>{e.variables.filter((v) => v.base === b.id && ve(v)).map(nodo)}</Fragment>;
   const nodo = (v) => {
-    const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
+    const I = iconoDePregunta(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
     return <li key={v.id} className={cx("nodo nodo--variable", sinUso && !v.conserva && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined} onContextMenu={conMenu(() => v.clase === "codigo" ? [] : [{ texto: "Editar", icono: PencilLine, hacer: () => a.elegir({ tipo: "v", id: v.id }) }, !v.base && { texto: "Duplicar", icono: Copy, hacer: () => a.duplicarVariable(v.id) }, "-", { texto: "Quitar", icono: Trash2, hacer: () => a.retirarVariable(v) }])}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
-      <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small><Marca e={e} clase="variables" id={v.id} /></span></button>
+      <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{numeros.has(v.id) && `${numeros.get(v.id)}. `}{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small><Marca e={e} clase="variables" id={v.id} /></span></button>
       {v.enlaza && <span className="punta punta--seccion" data-punto={`v:${v.id}`} />}{v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
     </li>;
   };

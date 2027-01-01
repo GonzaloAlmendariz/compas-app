@@ -22,6 +22,7 @@
   .app :is(.detalle, .armar > .tipos, .papeles, .documento, .columna--fija, .vista-fija) { top: calc(var(--alto-barra) + var(--e-4)); }
   .app :is(.detalle, .armar > .tipos) { max-height: calc(100dvh - var(--alto-cabecera) - var(--alto-barra) - var(--alto-pie) - 2 * var(--e-4)); } .app .vista-fija { max-height: calc(100dvh - var(--alto-cabecera) - var(--alto-barra) - var(--alto-pie) - 2 * var(--e-4)); }
   .app :is(.guia, .lote__barra) { top: calc(var(--alto-barra) + var(--e-2)); } .app .planilla { min-height: calc(100dvh - var(--alto-cabecera) - var(--alto-barra) - 80px); }
+  main:has(.armar) { scrollbar-gutter: stable; }
   main { scroll-padding-top: calc(var(--alto-barra) + var(--e-3)); }
   .app .desplaza { margin-inline: calc(-1 * var(--e-5)); padding-inline: var(--e-5); } .app .aplicar { margin-inline: calc(-1 * var(--e-5)); padding-inline: var(--e-5); }
   .vista__columna { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }

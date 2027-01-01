@@ -150,3 +150,11 @@ test("una solicitud ya decidida llega una sola vez a una tercera copia, aunque v
   const vuelta = mas(luz, unirCopia(luz, ana).cambio), leo = traer(E, vuelta); assert.deepEqual(leo.solicitudes.map((s) => [s.id, estadoDe(s).estado]), [["c.c1", "aceptada"]]);
   const atras = mas(ana, volverAtras(ana, "a2", firma("a3", "Ana"))); assert.deepEqual(traer(vuelta, atras).solicitudes.map((s) => s.id).sort(), ["c.a3", "c.c1"]); // quien propuso se entera de que se volvió atrás
 });
+test("la historia de un elemento empieza cuando se creó, aunque otro llevara antes ese nombre de columna", () => {
+  const nueva = { id: "variable", nombre: "", clase: "codigo", pregunta: "", ayuda: "" }, sin = (e, id) => ({ ...e, variables: e.variables.filter((v) => v.id !== id) }), mas = (e, v) => ({ ...e, variables: [...e.variables, v] });
+  let e = hacer(E, mas(E, nueva), firma("c1")); e = hacer(e, con(e, "variables", "variable", { id: "techo_casa", nombre: "Techo de la casa" }), firma("c2")); // la primera pregunta nueva toma su nombre
+  e = hacer(e, mas(e, nueva), firma("c3")); // y la segunda usa otra vez el temporal
+  assert.deepEqual(historiaDe(e, "variables", "variable").cambios.map((c) => c.id), ["c3"]); assert.deepEqual(historiaDe(e, "variables", "techo_casa").cambios.map((c) => c.id), ["c2", "c1"]);
+  const v = e.variables.find((x) => x.id === "techo_casa"); e = hacer(e, sin(e, "techo_casa"), firma("c4")); e = hacer(e, mas(e, v), firma("c5")); // retirarla y deshacer no borra su historia
+  assert.deepEqual(historiaDe(e, "variables", "techo_casa").cambios.map((c) => c.id), ["c5", "c4", "c2", "c1"]);
+});

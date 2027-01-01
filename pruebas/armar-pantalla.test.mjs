@@ -7,7 +7,7 @@ const abrir = async () => { const a = await abrirApp({ hash: "#estudios-nuevo" }
 const pieza = (a, t) => a.pulsar([...a.d.querySelectorAll(".tipos .pieza")].find((b) => b.querySelector("span").firstChild.textContent === t));
 
 test("armar: una encuesta se escribe con el teclado y queda lista para descargar", async () => {
-  const { a, e, tecla } = await abrir(); assert.match(a.texto(".planilla"), /Sin preguntas todavía/);
+  const { a, e, tecla } = await abrir(); assert.match(a.texto(".planilla"), /Escribe la primera pregunta/);
   await pieza(a, "Una opción"); assert.equal(a.d.activeElement.getAttribute("aria-label"), "Pregunta"); await a.escribir(a.d.activeElement, "¿En qué sede fue?");
   await tecla("Enter"); await a.escribir(a.d.activeElement, "Centro"); await tecla("Enter"); await a.escribir(a.d.activeElement, "Norte"); await tecla("Enter"); await a.escribir(a.d.activeElement, "Sur"); await tecla("Enter"); assert.equal(e().variables[2].opciones.length, 4);
   await pieza(a, "Escala"); await a.escribir(a.d.activeElement, "¿Qué tan satisfecho quedó?"); await a.pulsar("Cerrar los ajustes");
