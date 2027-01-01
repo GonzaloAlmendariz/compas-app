@@ -27108,7 +27108,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "botones botones--iguales", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: Download, onClick: () => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json"), children: "Descargar copia" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: Download, onClick: () => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json"), children: "Guardar copia" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", "aria-label": "Descargar con contraseña", onClick: () => conClave({}), children: "Con contraseña" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: copia, type: "file", accept: ".json,.compas", hidden: true, "aria-label": "Copia del trabajo", onChange: (e3) => {
               if (e3.target.files[0]) abrirCopia(e3.target.files[0]);
@@ -46420,10 +46420,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       grupo("Se calcula con", entran.filter((y) => y.clase === "calculo"), () => ""),
       grupo("Se compara con", [...salen, ...entran].filter((y) => y.clase === "regla"), (y) => y.texto),
       /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "botones botones--iguales", children: [
-        puede3 && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Ranura, { rotulo: "Abrir según esta respuesta", vacio: /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(import_jsx_runtime77.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(GitBranch, { size: 16, "aria-hidden": true }),
-          "Abrir otra pregunta"
-        ] }), clase: "boton boton--borde boton--compacto", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Menu, { e: e3, rotulo: "Pregunta o sección", opciones: [...g.grupos.flatMap((y) => [...y.seccion ? [y.id] : [], ...y.nodos])].filter(abre2).map((n4) => ({ id: n4, nombre: nombreDe7(e3, n4), detalle: n4.startsWith("s:") ? "Sección" : "" })), alElegir: (n4) => {
+        puede3 && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Ranura, { rotulo: "Abrir según esta respuesta", vacio: "Abrir otra pregunta", clase: "boton boton--borde boton--compacto", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Menu, { e: e3, rotulo: "Pregunta o sección", opciones: [...g.grupos.flatMap((y) => [...y.seccion ? [y.id] : [], ...y.nodos])].filter(abre2).map((n4) => ({ id: n4, nombre: nombreDe7(e3, n4), detalle: n4.startsWith("s:") ? "Sección" : "" })), alElegir: (n4) => {
           cerrar();
           a.condiciones(n4, conSaltos(objetoDe(e3, n4), [...saltosDe(objetoDe(e3, n4)), saltoNuevo(x2)]), `"${nombreDe7(e3, n4)}" depende de "${nombreDe7(e3, id)}". Falta elegir la respuesta`, null);
           irA2(n4);

@@ -1,5 +1,5 @@
 // Condiciones del formulario en un lienzo: cada flecha dice qué respuesta abre qué pregunta. Se une arrastrando el punto de una pregunta hasta otra.
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, CornerUpLeft, FileText, GitBranch, ListTree, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, CornerUpLeft, FileText, ListTree, Search, Trash2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tipoDePregunta, TIPOS_DE_PREGUNTA } from "../../../dominio/medicion/armar.js";
 import { CONTROLES, saltosDeControl } from "../../../dominio/medicion/control.js";
@@ -132,7 +132,7 @@ function PanelNodo({ e, g, id, acciones: a, irA, abrirEnArmar }) {
     {grupo("Abre", salen.filter((y) => y.clase === "condicion"), (y) => (y.texto ? `si es ${y.texto}` : "falta la respuesta"))}
     {grupo("Da la lista de", salen.filter((y) => y.clase === "lista"), () => "")}{grupo("Entra en el cálculo de", salen.filter((y) => y.clase === "calculo"), () => "")}
     {grupo("Su lista sale de", entran.filter((y) => y.clase === "lista"), () => "")}{grupo("Se calcula con", entran.filter((y) => y.clase === "calculo"), () => "")}{grupo("Se compara con", [...salen, ...entran].filter((y) => y.clase === "regla"), (y) => y.texto)}
-    <div className="botones botones--iguales">{puede && <Ranura rotulo="Abrir según esta respuesta" vacio={<><GitBranch size={16} aria-hidden />Abrir otra pregunta</>} clase="boton boton--borde boton--compacto">{(cerrar) => <Menu e={e} rotulo="Pregunta o sección" opciones={[...g.grupos.flatMap((y) => [...(y.seccion ? [y.id] : []), ...y.nodos])].filter(abre).map((n) => ({ id: n, nombre: nombreDe(e, n), detalle: n.startsWith("s:") ? "Sección" : "" }))} alElegir={(n) => { cerrar(); a.condiciones(n, conSaltos(objetoDe(e, n), [...saltosDe(objetoDe(e, n)), saltoNuevo(x)]), `"${nombreDe(e, n)}" depende de "${nombreDe(e, id)}". Falta elegir la respuesta`, null); irA(n); }} />}</Ranura>}<Boton className="boton--compacto" onClick={() => abrirEnArmar(aSel(id))}>Editar en Armar</Boton></div>
+    <div className="botones botones--iguales">{puede && <Ranura rotulo="Abrir según esta respuesta" vacio="Abrir otra pregunta" clase="boton boton--borde boton--compacto">{(cerrar) => <Menu e={e} rotulo="Pregunta o sección" opciones={[...g.grupos.flatMap((y) => [...(y.seccion ? [y.id] : []), ...y.nodos])].filter(abre).map((n) => ({ id: n, nombre: nombreDe(e, n), detalle: n.startsWith("s:") ? "Sección" : "" }))} alElegir={(n) => { cerrar(); a.condiciones(n, conSaltos(objetoDe(e, n), [...saltosDe(objetoDe(e, n)), saltoNuevo(x)]), `"${nombreDe(e, n)}" depende de "${nombreDe(e, id)}". Falta elegir la respuesta`, null); irA(n); }} />}</Ranura>}<Boton className="boton--compacto" onClick={() => abrirEnArmar(aSel(id))}>Editar en Armar</Boton></div>
   </div>;
 }
 

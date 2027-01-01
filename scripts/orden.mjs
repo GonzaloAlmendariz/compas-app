@@ -21,6 +21,7 @@ export function medirOrden() {
     if (filas.length > 1 && filas.slice(1).some((f) => f.some((c, k) => !filas[0][k] || !igual(c.x, filas[0][k].x) || !igual(c.w, filas[0][k].w)))) falla("Botones en mosaico", es, `en ${filas.length} filas`);
   }
   // Dos botones seguidos, uno debajo del otro, son una columna aunque cada uno esté en su propio contenedor
+  for (const g of raiz.querySelectorAll(".botones--iguales")) { const cs = [...g.querySelectorAll(".boton")].filter(esBoton).map(caja); if (cs.some((c) => !igual(c.w, cs[0].w))) falla("Acciones iguales de distinto ancho", cs.map((c) => c.e), cs.map((c) => Math.round(c.w)).join("/")); }
   const PANEL = ".bloque, .tarjeta, .editor, .preg, aside, dialog";
   const aLaVista = (e) => { const c = caja(e), x = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2); return !x || e.contains(x); }; // no cuenta lo que queda detrás de un pie fijo
   const sueltos = [...raiz.querySelectorAll(".boton")].filter((e) => esBoton(e) && aLaVista(e)).map(caja);
