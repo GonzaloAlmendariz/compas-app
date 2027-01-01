@@ -14,11 +14,12 @@ const FIJO = "button, a, input, select, textarea, label, summary, [data-fijo]", 
  * @param margen del primer encuadre
  * @param tapado ancho que ocupa un panel sobre la derecha
  * @param sinPequeno cuando el contenido siempre cabe a lo ancho y basta con bajar
+ * @param nota una línea en la franja de los controles
  * @param encima controles y paneles que no se mueven con la cámara
  * La referencia da: mundo(clientX, clientY), escala(), visible(), ver(caja), ajustar(), empujar(clientX, clientY)
  */
 const PIE = 44; // alto de la franja de los controles de acercar: lo dibujado termina donde ella empieza
-export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], memoria, margen = 32, tapado = 0, sinPequeno, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
+export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], memoria, margen = 32, tapado = 0, sinPequeno, nota, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
   const raiz = useRef(null), [guardada, guardar] = useSesion(`${memoria}.camara`, null), [ventana, medir] = useState(null), [camara, poner] = useState(guardada), [mueve, mover] = useState(false), vivo = useRef({}), [agarra, agarrar] = useState(false);
   const c = camara ?? { x: 32, y: 32, z: 1 }; vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada) };
   const cambiar = useCallback((f, lento) => {
@@ -66,7 +67,7 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
   const vista = ventana && aLaVista(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || sinPequeno || (caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y);
   return <div ref={raiz} className={cx("superficie", agarra && "superficie--agarra", clase)} role="group" aria-label={rotulo} data-ayuda={ayuda} tabIndex={0} style={{ "--z": c.z, "--ventana": `${ventana?.w || 800}px`, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }} onPointerDown={bajar} onKeyDown={teclas} onFocus={enfoca} onScroll={aSuSitio}>
     <div className={cx("superficie__mundo", mueve && "superficie__mundo--suave")} style={{ transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})` }} onTransitionEnd={(x) => { if (x.target === x.currentTarget) mover(false); }}>{children}</div>
-    <div className="superficie__pie" data-fijo style={{ paddingRight: tapado ? tapado + 12 : undefined }}>
+    <div className="superficie__pie" data-fijo>{nota}
       {!cabe && vista && <Pequeno tapado={tapado} caja={caja} cajas={cajas} vista={vista} irA={(px, py) => cambiar((a, v) => ({ ...a, x: (v.w - tapado) / 2 - px * a.z, y: v.h / 2 - py * a.z }))} />}
       <div className="superficie__zoom" role="group" aria-label="Tamaño"><button type="button" aria-label="Alejar" title="Alejar (-)" onClick={() => paso(0.8)}><Minus size={16} aria-hidden /></button><button type="button" className="superficie__valor" title="Tamaño real (0)" onClick={() => cambiar((a) => acercar(a, 1 / a.z, ...centro()), true)}>{Math.round(c.z * 100)} %</button><button type="button" aria-label="Acercar" title="Acercar (+)" onClick={() => paso(1.25)}><Plus size={16} aria-hidden /></button><button type="button" aria-label="Ver todo" title="Ver todo (F)" onClick={entero}><Maximize size={16} aria-hidden /></button></div>
     </div>
