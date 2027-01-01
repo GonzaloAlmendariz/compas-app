@@ -100,3 +100,11 @@ test("pantalla: se elige una respuesta, se ve en la vista previa y se retira un 
   await a.escribir(a.d.querySelector(".retirar-texto input"), "mesas"); await a.pulsar(a.d.querySelector(".retirar-texto .boton")); assert.match(previa(), /"Más \[dato retirado\] para trabajar en grupo"/); assert.deepEqual(a.trabajo().estudio.retirados, ["mesas"]);
 });
 test("al unir una copia se retira lo que indicó cualquiera de las dos", () => { const a = con(E, retirarTexto(E, "mesas")), b = con(E, retirarTexto(E, "domingos")); assert.deepEqual(unirCopia(a, b).cambio.retirados, ["mesas", "domingos"]); });
+test("lo que indica el equipo vale aunque antes se haya dejado pasar, entero o en parte", () => {
+  const e = elegir(E, ROSA, DOMINGOS), cita = (x, n) => M(x, "word").abiertas[0].citas[n].texto, pasa = con(e, conservar(e, "Rosa Quispe", true)); assert.equal(cita(pasa, 0), ROSA);
+  assert.equal(cita(con(pasa, retirarTexto(pasa, "Rosa")), 0), "Todo bien, gracias a la señora [dato retirado] Quispe que me ayudó");
+  // "Quispe que" cruza el nombre encontrado: se retira todo junto, sin dejar una parte
+  assert.equal(cita(con(e, retirarTexto(e, "Quispe que")), 0), "Todo bien, gracias a la señora [dato retirado] me ayudó");
+  // La copia que llega retira "domingos", y aquí se había dejado pasar
+  const aqui = con(e, conservar(e, "domingos", true)), otra = con(E, retirarTexto(E, "domingos")), { cambio } = unirCopia(aqui, otra); assert.deepEqual(cambio.conservados, []); assert.equal(cita(con(aqui, cambio), 1), "Abrir también los [dato retirado]");
+});

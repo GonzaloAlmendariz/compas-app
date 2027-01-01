@@ -22531,7 +22531,7 @@ p > .boton--enlace { min-height: 24px; }
     const autores = [...Object.values(e3.valores), ...Object.values(e3.repetidos), ...Object.values(e3.mantenidos ?? {})].map((d) => d.autor);
     const propias = new Set([e3.nombre, "Kobo", ...e3.indicadores.map((i2) => i2.nombre), e3.uno, e3.varios, ...MEDICIONES.map((m) => m.nombre), ...e3.padron.map((x2) => x2.grupo), ...autores, e3.revisor, ...e3.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o3) => o3.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x2) => x2.length > 2));
     const indicados = (e3.retirados ?? []).map((x2) => plano(limpio(x2))).filter(Boolean).map((x2) => new RegExp(`(?<![\\p{L}\\d])${x2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "gu"));
-    const memoria3 = /* @__PURE__ */ new Map();
+    const memoria3 = /* @__PURE__ */ new Map(), quedan = new Set(e3.conservados ?? []);
     return (crudo) => {
       const t = limpio(crudo);
       if (memoria3.has(t)) return memoria3.get(t);
@@ -22551,11 +22551,16 @@ p > .boton--enlace { min-height: 24px; }
       for (const m of t.matchAll(TRATO)) if (!propias.has(clave(m[1]))) poner6("nombre", m[0].slice(m[0].lastIndexOf(m[1])) + (new RegExp("^(?:\\s+\\p{Lu}\\p{L}{2,})+", "u").exec(t.slice(m.index + m[0].length))?.[0] ?? ""), m.index + m[0].lastIndexOf(m[1]));
       for (const m of t.matchAll(NOMBRE2)) if (!m[0].split(/\s+/).some((x2) => new RegExp("^\\p{Lu}", "u").test(x2) && propias.has(clave(x2)))) poner6("nombre", m[0], m.index);
       for (const p2 of indicados) for (const m of plano(t).matchAll(p2)) {
-        const fin = m.index + m[0].length;
-        if (!out.some((x2) => x2.i <= m.index && x2.i + x2.texto.length >= fin)) {
-          out = out.filter((x2) => x2.i < m.index || x2.i + x2.texto.length > fin);
-          poner6("equipo", t.slice(m.index, fin), m.index);
+        let a = m.index, b = a + m[0].length;
+        const fin = (x2) => x2.i + x2.texto.length, cruza = (x2) => x2.i < b && fin(x2) > a;
+        out = out.filter((x2) => !(cruza(x2) && quedan.has(clave(x2.texto))));
+        if (out.some((x2) => x2.i <= a && fin(x2) >= b)) continue;
+        for (const x2 of out.filter(cruza)) {
+          a = Math.min(a, x2.i);
+          b = Math.max(b, fin(x2));
         }
+        out = out.filter((x2) => !cruza(x2));
+        out.push({ clase: "equipo", texto: t.slice(a, b), i: a });
       }
       out.sort((a, b) => a.i - b.i);
       memoria3.set(t, out);
@@ -47541,7 +47546,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     if (s.solicitudes + s.cambios) resumen3.solicitudes = s.solicitudes + s.cambios;
     if (s.decisiones) resumen3.respuestas = s.decisiones;
     return {
-      cambio: { ...solicitudes.length && { solicitudes }, ...cambios.length && { cambios }, ...otra.retirados?.length && { retirados: [.../* @__PURE__ */ new Set([...e3.retirados ?? [], ...otra.retirados])] }, ...otra.distintos?.length && { distintos: [.../* @__PURE__ */ new Set([...e3.distintos ?? [], ...otra.distintos])] }, ...otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e3.periodos ?? {}).filter(([, t]) => t)) } }, ...otra.llaves?.length && { llaves: [...e3.llaves ?? [], ...otra.llaves].filter((x2, i2, l2) => l2.findIndex((y) => y.id === x2.id) === i2) }, ...resumen3.informadas && { informadas }, ...basesDe(e3).length && { bases: basesDe(e3).map((b) => ({ ...b, fuentes: fuentes.filter((f) => f.medicion === aparteDe(b)) })) }, ...(e3.sueltos || otra.sueltos) && { sueltos: { ...otra.sueltos, ...e3.sueltos } }, ...(e3.fijados || otra.fijados) && { fijados: unirFijados(e3, otra) }, ...notas.n && { notas: notas.notas }, fuentes: fuentes.filter((f) => !String(f.medicion).startsWith("#")), valores: valores2, repetidos, padron: [...e3.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...Object.keys(mantenidos).length && { mantenidos } },
+      cambio: { ...solicitudes.length && { solicitudes }, ...cambios.length && { cambios }, ...otra.retirados?.length && { retirados: [.../* @__PURE__ */ new Set([...e3.retirados ?? [], ...otra.retirados])], ...e3.conservados && { conservados: e3.conservados.filter((x2) => !otra.retirados.some((y) => clave(y) === x2)) } }, ...otra.distintos?.length && { distintos: [.../* @__PURE__ */ new Set([...e3.distintos ?? [], ...otra.distintos])] }, ...otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e3.periodos ?? {}).filter(([, t]) => t)) } }, ...otra.llaves?.length && { llaves: [...e3.llaves ?? [], ...otra.llaves].filter((x2, i2, l2) => l2.findIndex((y) => y.id === x2.id) === i2) }, ...resumen3.informadas && { informadas }, ...basesDe(e3).length && { bases: basesDe(e3).map((b) => ({ ...b, fuentes: fuentes.filter((f) => f.medicion === aparteDe(b)) })) }, ...(e3.sueltos || otra.sueltos) && { sueltos: { ...otra.sueltos, ...e3.sueltos } }, ...(e3.fijados || otra.fijados) && { fijados: unirFijados(e3, otra) }, ...notas.n && { notas: notas.notas }, fuentes: fuentes.filter((f) => !String(f.medicion).startsWith("#")), valores: valores2, repetidos, padron: [...e3.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...Object.keys(mantenidos).length && { mantenidos } },
       resumen: resumen3,
       diferencias,
       estandar: JSON.stringify([e3.variables, e3.indicadores, e3.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []])

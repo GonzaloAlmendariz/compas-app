@@ -38,7 +38,7 @@ export function buscador(e, orden) {
   const autores = [...Object.values(e.valores), ...Object.values(e.repetidos), ...Object.values(e.mantenidos ?? {})].map((d) => d.autor);
   const propias = new Set([e.nombre, "Kobo", ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
   const indicados = (e.retirados ?? []).map((x) => plano(limpio(x))).filter(Boolean).map((x) => new RegExp(`(?<![\\p{L}\\d])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "gu"));
-  const memoria = new Map();
+  const memoria = new Map(), quedan = new Set(e.conservados ?? []);
   return (crudo) => {
     const t = limpio(crudo);
     if (memoria.has(t)) return memoria.get(t);
@@ -49,8 +49,13 @@ export function buscador(e, orden) {
     else if (id.cifras === 0 || id.cifras > 3) for (const m of t.matchAll(/[\p{L}\d][\p{L}\d\-_.]*[\p{L}\d]/gu)) if (/\d/.test(m[0]) && codigos.has(leerCodigo(id, m[0]))) poner("codigo", m[0], m.index);
     for (const m of t.matchAll(TRATO)) if (!propias.has(clave(m[1]))) poner("nombre", m[0].slice(m[0].lastIndexOf(m[1])) + (/^(?:\s+\p{Lu}\p{L}{2,})+/u.exec(t.slice(m.index + m[0].length))?.[0] ?? ""), m.index + m[0].lastIndexOf(m[1]));
     for (const m of t.matchAll(NOMBRE)) if (!m[0].split(/\s+/).some((x) => /^\p{Lu}/u.test(x) && propias.has(clave(x)))) poner("nombre", m[0], m.index);
-    // Lo que indicó el equipo cubre lo que se encontró dentro de él
-    for (const p of indicados) for (const m of plano(t).matchAll(p)) { const fin = m.index + m[0].length; if (!out.some((x) => x.i <= m.index && x.i + x.texto.length >= fin)) { out = out.filter((x) => x.i < m.index || x.i + x.texto.length > fin); poner("equipo", t.slice(m.index, fin), m.index); } }
+    // Lo que indicó el equipo se retira siempre: reemplaza a lo que se dejó pasar y se junta con lo que cruza en parte
+    for (const p of indicados) for (const m of plano(t).matchAll(p)) {
+      let a = m.index, b = a + m[0].length; const fin = (x) => x.i + x.texto.length, cruza = (x) => x.i < b && fin(x) > a;
+      out = out.filter((x) => !(cruza(x) && quedan.has(clave(x.texto)))); if (out.some((x) => x.i <= a && fin(x) >= b)) continue;
+      for (const x of out.filter(cruza)) { a = Math.min(a, x.i); b = Math.max(b, fin(x)); }
+      out = out.filter((x) => !cruza(x)); out.push({ clase: "equipo", texto: t.slice(a, b), i: a });
+    }
     out.sort((a, b) => a.i - b.i);
     memoria.set(t, out);
     return out;
