@@ -46,6 +46,10 @@ const TODAS = [
   "?largo#estandar",
   "?largo#estandar >> .nodo--variable button",
   "?ejemplo=talleres#decisiones",
+  "?ejemplo=talleres#fuentes >> archivos Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-06;Quilla;Riego;;10;Sí|Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-07;Quilla;Riego;;10;Sí",
+  "?ejemplo=talleres#fuentes >> archivos Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-06;Quilla;Riego;;10;Sí|Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-07;Quilla;Riego;;10;Sí >> text=Confirmar en 2 archivos",
+  "?ejemplo=talleres#fuentes >> archivos Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-06;Quilla;Riego;;10;Sí|Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-07;Quilla;Riego;;10;Sí >> text=Confirmar en 2 archivos >> text=Cargar 2 archivos",
+  "#decisiones >> elegir Fuente=kobo",
   "?ejemplo=talleres#base",
   "?ejemplo=talleres#indicador",
   "?ejemplo=talleres#indicador-panorama",
@@ -427,6 +431,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       await asentar(pagina);
     }
     fallas.push(...(await pagina.evaluate(medir)));
+    if (await pagina.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1 && Boolean(document.querySelector(".pie")))) fallas.push("La ventana se desplaza además de la pantalla");
     const texto = await pagina.locator("body").innerText();
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));
     fallas.push(...(await revisarRecorrido(pagina)), ...errores);

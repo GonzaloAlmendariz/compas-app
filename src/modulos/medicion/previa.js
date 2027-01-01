@@ -13,7 +13,10 @@ import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { juntarSeparadas } from "../../datos/separadas.js";
 import { porRellenar, rellenar } from "../../datos/rellenar.js";
-import { MEDICIONES, primeraMedicion, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
+import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
+import { fijadaEn } from "../../dominio/medicion/fijados.js";
+import { ordenar, porResolver, revision } from "../../dominio/medicion/ordenar.js";
+import { MEDICIONES, medicionEnFrase, primeraMedicion, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { clasesEn } from "../../dominio/medicion/personales.js";
 import { enBase } from "../../dominio/medicion/repeticiones.js";
@@ -87,20 +90,49 @@ export function conParte(e, previa, corte) {
   return previa.reemplaza ? p : { ...p, porElegir, nombre: corte ? `${raiz}, ${corte.valor.toLowerCase()}` : raiz, medicion: dicha || (porElegir && !previa.pedido ? "" : previa.medicion) };
 }
 
-/** Cómo queda el estudio al cargar lo que se leyó. */
+/** Cómo queda el estudio al cargar lo que se leyó. Si actualiza una fuente, resumen dice qué cambió. */
 export function alCargar(e, previa, cargada) {
+  const antes = previa.reemplaza && e.fuentes.find((x) => x.id === previa.reemplaza);
+  if (antes) { const { resumen, ...cambio } = actualizarFuente(e, antes, armarFuente(e, { ...conIntegrantes(e, previa), nombre: antes.nombre, cargada })); return { f: cambio.fuentes.find((x) => x.id === antes.id), cambio, resumen }; }
   const f = armarFuente(e, { ...conIntegrantes(e, previa), cargada });
   return { f, cambio: { fuentes: [...e.fuentes, f], ...(previa.pedido && { pedidos: e.pedidos.map((p) => (p.id === previa.pedido ? { ...p, fuente: f.id } : p)) }) } };
 }
 
+const encabezado = (previa, v) => limpio(previa.hoja.filas[0][previa.columnas[v]]);
+/** Las columnas que la app dedujo con dudas y nadie confirmó. Si otra fuente ya cargada tiene las mismas columnas para las mismas preguntas, es la misma plantilla y no se vuelve a preguntar. */
+export function columnasDudosas(e, previa) {
+  const puestas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined), l = previa.vistas ? [] : puestas.filter((v) => previa.por[v.id] && previa.por[v.id].por !== "nombre");
+  return l.length && e.fuentes.some((f) => puestas.every((v) => f.columnas[v.id] === encabezado(previa, v.id))) ? [] : l;
+}
+const forma = (previa) => JSON.stringify(previa.hoja.filas[0].map(limpio));
+/** Archivos del lote con las mismas columnas y la misma duda, para responderla una sola vez. [{ dudosas: [{ v, columna, valores }], cuales: [posición en el lote] }] */
+export function mismasDudas(e, lote) {
+  const grupos = new Map();
+  lote.forEach(({ previa }, k) => { if (!previa || previa.reemplaza) return; const d = columnasDudosas(e, previa); if (!d.length) return; const c = `${forma(previa)}|${d.map((v) => `${v.id}=${previa.columnas[v.id]}`)}`; if (grupos.has(c)) grupos.get(c).cuales.push(k); else grupos.set(c, { dudosas: d.map((v) => ({ v, columna: encabezado(previa, v.id) })), cuales: [k] }); });
+  return [...grupos.values()].filter((g) => g.cuales.length > 1).map((g) => ({ ...g, dudosas: g.dudosas.map((d) => ({ ...d, valores: [...new Set(g.cuales.flatMap((k) => lote[k].previa.hoja.filas.slice(1, 20).map((f) => limpio(f[lote[k].previa.columnas[d.v.id]]))).filter(Boolean))].slice(0, 5) })) }));
+}
+/** Lo que una persona corrigió en un archivo vale para los del lote que tienen las mismas columnas. */
+export const conLoCorregido = (lote, hecha) => lote.map((x) => (x.previa && !x.previa.reemplaza && forma(x.previa) === forma(hecha) ? { ...x, previa: { ...x.previa, columnas: hecha.columnas, pregunta: hecha.pregunta } } : x));
+/** Cuántos datos de cada archivo quedarían por revisar si se cargaran todos, o null si todavía no se puede saber. */
+export function dudasDelLote(e, lote) {
+  let y = e; const ids = lote.map(({ previa }) => { if (!previa?.medicion && !previa?.reemplaza) return null; const l = conIntegrantes(y, previa); if (l.falta || faltaParaCargar({ ...y, fuentes: [] }, l.puestas, previa.nombre, previa.medicion, previa.fijos)) return null; const { f, cambio } = alCargar(y, previa, ""); y = { ...y, ...cambio }; return f.id; });
+  const rev = revision(y, ordenar(y)); return ids.map((id) => (id === null ? null : porResolver(rev, { id })));
+}
+
 /** Por qué un archivo no puede cargarse junto con otros sin que alguien lo mire, o "". Lo que la app dedujo con dudas lo decide una persona. */
 export function porMirar(e, previa) {
-  if (previa.reemplaza) return `Actualiza "${e.fuentes.find((f) => f.id === previa.reemplaza)?.nombre}"`;
+  const antes = previa.reemplaza && e.fuentes.find((f) => f.id === previa.reemplaza);
+  if (antes) { // se actualiza sin mirar solo si no se pierde nada de lo que ya estaba
+    if (fijadaEn(e, antes.medicion)) return `Los datos de ${medicionEnFrase(antes.medicion)} están fijados`;
+    const l = conIntegrantes(e, previa), falta = l.falta || faltaParaCargar({ ...e, fuentes: [] }, l.puestas, antes.nombre, antes.medicion, previa.fijos); if (falta) return falta;
+    const { resumen: r } = alCargar(e, previa, ""), pierde = [r.retiradas && contar(r.retiradas, "registro ya no está", "registros ya no están"), r.perdidas && contar(r.perdidas, "decisión se retira", "decisiones se retiran")].filter(Boolean).join(" y ");
+    return pierde && `Actualiza "${antes.nombre}": ${pierde}`;
+  }
   const l = conIntegrantes(e, previa), falta = l.falta || faltaParaCargar(e, l.puestas, previa.nombre, previa.medicion, previa.fijos); if (falta) return falta;
   const pesos = pesosElegidos(l.hoja, previa.pesos); if (pesos) return `Trae pesos de muestreo en "${pesos}"`;
   if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
   if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
-  const dudosas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined && previa.por[v.id] && previa.por[v.id].por !== "nombre"); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
+  const dudosas = columnasDudosas(e, previa); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
   if (Object.values(previa.porArchivo ?? {}).some((x) => x !== undefined)) return "Un valor igual para todo el archivo";
   if (previa.ocultas) return `${contar(previa.ocultas, "fila está oculta", "filas están ocultas")} en el archivo`;
   if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
@@ -110,11 +142,18 @@ export function porMirar(e, previa) {
   return personal ? `Posible dato personal en "${nombreVariable(personal)}"` : "";
 }
 
+/** El mismo archivo otra vez, con las mismas columnas, actualiza la fuente que ya se cargó de él. Dos archivos con ese nombre en el mismo lote no cuentan. */
+export async function leerOtraVez(e, a, estaban = e.fuentes) {
+  const p = await leerPrevia(e, a); if (p.reemplaza || p.pedido || p.fijosDe) return p;
+  const cab = new Set(p.hoja.filas[0].map(limpio)), l = estaban.filter((f) => f.archivo === a.name && !f.transcripcion && f.medicion === p.medicion && Object.values(f.columnas).filter(Boolean).every((c) => cab.has(c)));
+  return l.length === 1 ? { ...(await leerPrevia(e, a, l[0].id)), porNombre: true } : p;
+}
+
 /** Lee varios archivos en orden. Cada uno se lee como si los anteriores ya estuvieran cargados. */
 export async function leerLote(e, archivos) {
   const out = []; let y = e;
   for (const a of archivos) {
-    try { const previa = await leerPrevia(y, a); if (!porMirar(y, previa)) y = { ...y, ...alCargar(y, previa, "").cambio }; out.push({ archivo: a.name, previa }); }
+    try { const previa = await leerOtraVez(y, a, e.fuentes); if (!porMirar(y, previa)) y = { ...y, ...alCargar(y, previa, "").cambio }; out.push({ archivo: a.name, previa }); }
     catch (x) { out.push({ archivo: a.name, error: x.message }); }
   }
   return out;

@@ -32,6 +32,12 @@ export function leerFecha(crudo, orden = "") {
   if (n !== null) return x[3].length === 4 ? { n } : { propone: n, motivo: "El año viene con dos cifras" };
   return alReves === null ? null : { propone: alReves, motivo: "El mes viene antes que el día" };
 }
+/** "5 de agosto", sin el año: se propone solo si un único año cabe entre los límites de la pregunta. */
+export function fechaSinAnio(crudo, minimo, maximo) {
+  const y = /^(\d{1,2})[\s/.\-]*(?:de\s+)?([a-záéíóú]{3,})\.?$/.exec(limpio(crudo).toLowerCase()), m = y && NOMBRES[y[2].normalize("NFD").replace(/\p{M}/gu, "").slice(0, 3)]; if (!Number.isInteger(m) || !Number.isFinite(minimo) || !Number.isFinite(maximo)) return null;
+  const [a, b] = [partes(minimo)[0], partes(maximo)[0]], l = Array.from({ length: Math.min(120, b - a + 1) }, (_, k) => a + k).map((x) => [x, armar(x, m + 1, y[1])]).filter(([, n]) => n !== null && n >= minimo && n <= maximo);
+  return l.length === 1 ? { propone: l[0][1], motivo: `No trae el año. Entre los límites de la pregunta solo cabe ${l[0][0]}` } : null;
+}
 const siglo = (a) => (a.length === 4 ? a : String(Number(a) + (Number(a) > new Date().getUTCFullYear() % 100 ? 1900 : 2000)));
 
 /** Unidades del tiempo entre dos fechas. */

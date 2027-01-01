@@ -145,6 +145,17 @@ Hojas desordenadas (`datos/hojas.js`): se leen `.xlsx`, `.ods` y `.csv`. La tabl
 
 Varios archivos a la vez (`modulos/medicion/previa.js` y `lote.jsx`): se leen en orden y se cargan juntos los que no dejan dudas, es decir, plantillas devueltas o columnas con el mismo nombre que en el estándar y con su medición. Los demás dicen por qué y se revisan uno por uno: actualiza una fuente que ya está, columna propuesta por parecido, varias mediciones, filas por integrante o posible dato personal.
 
+Una misma plantilla llenada por muchas personas (`previa.js`, `dominio/medicion/calidad.js`):
+
+- Si varios archivos tienen las mismas columnas y la misma duda, se confirma una sola vez. Lo que se corrige al revisar uno pasa a los demás del lote. Una fuente ya cargada con las mismas columnas para las mismas preguntas vale como confirmación.
+- Antes de cargar se ve cuántos datos de cada archivo quedarían por revisar.
+- El mismo archivo otra vez, con el mismo nombre y las mismas columnas, actualiza su fuente. Se hace sin mirarlo solo si no se pierde ningún registro ni decisión.
+- Si el archivo no trae código, una fila corregida sigue siendo la misma cuando está en su lugar y conserva más de la mitad de sus datos.
+- En Revisión, un texto o un espacio en blanco que se repite en varias fuentes de una medición es una sola decisión, que se guarda en cada fuente y se puede separar. Una cifra como 99 se decide por fuente, porque cada cuestionario usa las suyas.
+- Las fuentes se ordenan por la parte de sus registros que tiene algo por revisar. Describe los datos y no califica a la persona.
+- El cambio en las cifras se muestra después de decidir y cerrado, para que se decida por lo que llegó.
+- Una fecha sin año se propone solo si un único año cabe entre los límites de la pregunta.
+
 Reserva de los casos: el expediente sin códigos lleva un número por caso, asignado con la semilla del estudio, y sus filas van por ese número. En el orden del archivo original, la posición diría cuál es cada una. Las plantillas y consultas que se envían llevan una marca del estudio y no la semilla.
 
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.

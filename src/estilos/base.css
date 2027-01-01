@@ -28,7 +28,7 @@ b { font-weight: 600; }
 .lateral__grupo a:hover { background: var(--fondo); color: var(--tinta); } .lateral__grupo a[aria-current] { background: var(--marca-fondo); color: var(--marca); }
 .lateral__otro { flex: none; min-height: var(--alto-toque); padding: var(--e-3) var(--e-6); border: 0; border-top: 1px solid var(--linea); background: none; color: var(--tinta-2); font-size: var(--t-apoyo); text-align: left; } .lateral__otro:hover { color: var(--marca); background: var(--fondo); }
 .cabecera { grid-column: 2; display: flex; align-items: center; gap: var(--e-4); height: var(--alto-cabecera); padding: 0 var(--e-6); background: var(--superficie); border-bottom: 1px solid var(--linea); }
-main { grid-row: 2; grid-column: 2; min-height: 0; overflow: auto; }
+main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow: auto; } /* lo que se oculta para lectores de pantalla queda dentro y no alarga la ventana */
 .cabecera__estudio { display: flex; align-items: center; gap: var(--e-3); min-width: 0; } .cabecera__estudio b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ejemplo { flex: none; padding: 2px var(--e-2); border-radius: var(--r-capsula); background: var(--marca-fondo); color: var(--marca); font-size: var(--t-nota); font-weight: 500; }
 .cabecera > .boton { flex: none; } .cabecera .guardado { flex: none; margin-left: auto; }

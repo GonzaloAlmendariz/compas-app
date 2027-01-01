@@ -71,7 +71,7 @@ export const RECORRIDOS = {
   decisiones: [
     { en: "persona", fijo: true, titulo: "Persona que revisa", texto: "Escribe el nombre una vez. Cada decisión lo guarda con su fecha y su motivo." },
     { en: "repetido", titulo: "Registros repetidos", texto: "El mismo código aparece dos veces con respuestas distintas. Elige cuál se usa y por qué." },
-    { en: "lectura", titulo: "Dato fuera del estándar", texto: "A la izquierda está lo que llegó. Acepta la propuesta o elige otro valor. Se aplica a todos los registros iguales de esa fuente." },
+    { en: "lectura", titulo: "Dato fuera del estándar", texto: "A la izquierda está lo que llegó. Acepta la propuesta o elige otro valor. Se aplica a todos los registros que llegaron igual, y se puede decidir por separado." },
     { en: "resueltos", titulo: "Resueltos", texto: "El dato original se conserva. Una decisión se puede retirar aquí en cualquier momento." },
   ],
 };
