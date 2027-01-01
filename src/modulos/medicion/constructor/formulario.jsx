@@ -58,10 +58,14 @@ function lugarDe(e, x) {
 }
 const CARAS = [{ id: "hojas", nombre: "Hojas" }, { id: "cambios", nombre: "Cambios" }];
 /** Las hojas que recibe Kobo, y lo que cambió desde una versión anterior. */
+/** Una hoja como se ve en el Excel, con el número de fila que Kobo cita en sus avisos. */
+const HojaXls = ({ h }) => <div key={h.nombre} className="tabla-caja hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><table className="tabla tabla--codigo"><thead><tr><th scope="col" aria-label="Fila">1</th>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}><th scope="row">{k + 2}</th>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
+
 function Archivo({ e, errores, hojas, cara, verCara, abrir }) {
+  const [cual, verHoja] = useSesion("formulario.hoja", "survey");
   if (errores.length || !hojas) return <section className="bloque"><h2>Por completar</h2><ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul></section>;
-  return <div className="hojas"><div className="hojas__cara"><Segmentado rotulo="Contenido del XLSForm" opciones={CARAS} valor={cara} alElegir={verCara} />{cara === "hojas" && <p className="apagado">XLSForm es el Excel con que Kobo crea el formulario. Se descarga y se sube en Kobo, sin editarlo.</p>}</div>
-    {cara === "cambios" ? <Comparar e={e} hojas={hojas} abrir={abrir} /> : hojas.map((h) => <div key={h.nombre} className="tabla-caja tabla-caja--libre hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><h3><code>{h.nombre}</code></h3><table className="tabla tabla--codigo"><thead><tr>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>)}</div>;
+  return <div className="hojas"><div className="hojas__cara"><Segmentado rotulo="Contenido del XLSForm" opciones={CARAS} valor={cara} alElegir={verCara} />{cara === "hojas" && <Segmentado rotulo="Hoja" opciones={hojas.map((h) => ({ id: h.nombre, nombre: h.nombre }))} valor={hojas.some((h) => h.nombre === cual) ? cual : hojas[0].nombre} alElegir={verHoja} />}{cara === "hojas" && <p className="apagado">XLSForm es el Excel con que Kobo crea el formulario. Se descarga y se sube en Kobo, sin editarlo.</p>}</div>
+    {cara === "cambios" ? <Comparar e={e} hojas={hojas} abrir={abrir} /> : <HojaXls h={hojas.find((h) => h.nombre === cual) ?? hojas[0]} />}</div>;
 }
 
 function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, hojas, verCambios }) {

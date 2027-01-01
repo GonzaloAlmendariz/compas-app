@@ -353,6 +353,15 @@ publicado/       app.html, un solo archivo
 
 Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mismas que los ajustes de la pregunta. "Tiene respuesta" y "distinto de" se guardan como las respuestas que las cumplen. Una condición de "está vacía" no se ofrece, porque un dato que falta no es una respuesta.
 
+## Acabado de Preguntas e Indicadores
+
+- Cada pregunta lleva el mismo número en Preguntas, Indicadores, los avisos y la prueba (`numerosDe`, en `dominio/medicion/en-orden.js`). Lo que no está en una sección se nombra por sus números, como "Preguntas 1 a 3".
+- En "Indicador nuevo", una escala ofrece el promedio de sus puntos. Compás crea el cálculo que lo sostiene y, si ya hay uno igual, usa ese. Propone marcadas las respuestas que pasan del punto medio (`conPuntaje` y `respuestasAltas`, en `crear-indicador.js`).
+- La historia de un elemento empieza cuando se creó. Otro pudo llevar antes el mismo nombre de columna. Si se retiró y volvió, conserva la anterior.
+- El aviso de algo que se añade va directo al pie, con "Deshacer", para no tapar lo nuevo.
+- Enter en la última opción vacía la quita y lleva el foco al botón que añade la pregunta siguiente. En el nombre de una sección o de un cuadro lleva a su contenido.
+- El XLSForm se muestra por hojas, con el número de fila del Excel.
+
 ## Versiones, duración y listas
 
 - `dominio/medicion/comparar-formulario.js` compara dos XLSForm por sus hojas. Sirve igual para una versión descargada de Compás y para el archivo que está en Kobo. El estudio guarda las últimas cinco descargas en `descargas`.

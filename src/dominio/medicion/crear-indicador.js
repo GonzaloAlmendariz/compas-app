@@ -28,11 +28,13 @@ export function respuestasAltas(v) {
   if (!conPuntos(v) || v.clase !== "opciones") return []; const [a, b] = limitesPuntos(v);
   return v.opciones.filter((o) => !o.sinDato && o.puntos > (a + b) / 2).map((o) => o.valor);
 }
+/** Con nombre corto va seguido; el texto de la pregunta, entre comillas. */
+const citada = (v) => (limpio(v.nombre) ? cantidadDe(nombreVariable(v)) : `"${nombreVariable(v)}"`);
 /** El promedio de una escala usa los puntos de cada respuesta, que salen de un cálculo. Si ya hay uno igual, se usa ese. @returns { e, calculo } el estudio con el cálculo, y su id, o null si no hace falta */
 export function conPuntaje(e, { v: id, cuenta }) {
   if (cuenta !== "puntos") return { e, calculo: null };
   const ya = e.variables.find((x) => esTotal(x) && x.suman.length === 1 && x.suman[0] === id && !x.pesos && !x.si); if (ya) return { e, calculo: ya.id };
-  const nueva = { ...variableNueva(e, "total"), id: idDesde(`puntos ${id}`, [...e.variables, ...e.indicadores].map((x) => x.id)), nombre: `Puntos de ${cantidadDe(nombreVariable(variableDe(e, id)))}`, suman: [id], unidad: "puntos" };
+  const nueva = { ...variableNueva(e, "total"), id: idDesde(`puntos ${id}`, [...e.variables, ...e.indicadores].map((x) => x.id)), nombre: `Puntos de ${citada(variableDe(e, id))}`, suman: [id], unidad: "puntos" };
   return { e: { ...e, variables: [...e.variables, nueva] }, calculo: nueva.id };
 }
 
@@ -48,7 +50,7 @@ export function indicadorCon(e, { v: id = TODOS, cuenta, vals = [], op = ">=", n
 /** Nombre que sale de lo elegido. Vacío mientras falte algo. */
 function nombreDe(e, i, v, puntos) {
   if (faltaEn(e, i)) return "";
-  if (puntos) return `Promedio de ${cantidadDe(nombreVariable(v))}`;
+  if (puntos) return `Promedio de ${citada(v)}`;
   if (i.distintos) return `Número de ${contables(e).find((x) => x.id === i.distintos)?.nombre ?? ""}`;
   if (v && conOpciones(v)) { const t = conRespuestas(e, v, i.cond[0].vals); return i.tipo === "conteo" ? `Número de ${t.replace(/^\p{Lu}(?=\p{Ll})/u, (l) => l.toLowerCase())}` : t; }
   return nombrePropuesto(e, i) || (v && i.num ? `${{ promedio: i.mediana ? "Mediana de" : "Promedio de", suma: "Total de" }[i.tipo] ?? "Relación con"} ${cantidadDe(nombreVariable(v))}` : "");
