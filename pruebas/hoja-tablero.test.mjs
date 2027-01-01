@@ -63,3 +63,13 @@ test("el archivo lleva gráficos que leen sus celdas, y los colores, la letra y 
 test("pantalla: el expediente descargado trae el tablero", async () => {
   const a = await abrirApp({ hash: "#entregas", ejemplo: "talleres" }); assert.match(a.texto("main"), /Tablero con gráficos y metas/);
 });
+test("el tablero lee la cifra de su propio indicador, aunque no tenga unidad", () => {
+  const sin = (l) => l.map((x) => ({ ...x, unidad: "" })), media = T.indicadores.find((i) => i.nombre === "Asistentes por taller"), suma = T.indicadores.find((i) => i.nombre === "Asistencias a los talleres");
+  for (const indicadores of [[media], [suma], [media, suma]]) {
+    const h = libro(chico(FILAS, { variables: sin(V), indicadores: sin(indicadores), indicador: indicadores[0].id })), c = hoja(h, "calculo").filas;
+    for (const i of indicadores) {
+      const celda = enTablero(h, i.nombre).Cifra, fila = Number(celda.f.match(/calculo!B(\d+)/)[1]); assert.ok(fila > c.findIndex((f) => f[0] === i.nombre) + 1, i.nombre);
+      assert.equal(c[fila - 1][0], "Cifra"); assert.equal(v(c[fila - 1][1]), i === media ? 25 : 100); // (10 + 20 + 30 + 40) / 4 y su suma
+    }
+  }
+});

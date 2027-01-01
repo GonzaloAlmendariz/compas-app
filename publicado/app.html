@@ -28521,7 +28521,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
         fila("Cifra máxima", (_, c, r2) => r2.maximo ?? "No se puede acotar");
       }
     }
-    const filaDe3 = (i2, como) => calculo2.findIndex((f2, r2) => r2 >= desde.get(i2) && como.test(f2[0])) + 1, lugares = new Map(inds.map((i2) => [i2, { cifra: filaDe3(i2, /^Cifra, /), minimo: filaDe3(i2, /^Cifra mínima/), maximo: filaDe3(i2, /^Cifra máxima/), conDato: filaDe3(i2, / con dato(, sin ponderar)?$/), pendientes: filaDe3(i2, / por revisar o sin dato$/) }])), conMeta = inds.filter(hayMeta), enMetas = calculo2.length + 3;
+    const hasta2 = (i2) => desde.get(inds[inds.indexOf(i2) + 1]) ?? calculo2.length, filaDe3 = (i2, como) => calculo2.findIndex((f2, r2) => r2 >= desde.get(i2) && r2 < hasta2(i2) && como.test(f2[0])) + 1, lugares = new Map(inds.map((i2) => [i2, { cifra: filaDe3(i2, /^Cifra(, |$)/), minimo: filaDe3(i2, /^Cifra mínima/), maximo: filaDe3(i2, /^Cifra máxima/), conDato: filaDe3(i2, / con dato(, sin ponderar)?$/), pendientes: filaDe3(i2, / por revisar o sin dato$/) }])), conMeta = inds.filter(hayMeta), enMetas = calculo2.length + 3;
     const panel = inds.length && ms.length ? hojasDeTablero(e3, orden, ms, inds, vista, { col: col3, filas: n4, medicion: 1, estado: cab.indexOf("estado"), peso: pesan ? cab.indexOf("peso_muestral") : null, de: colVar, columnaDe: colInd, casoDe: (i2) => i2.distintos === id.id ? 0 : colVar(i2.distintos), calculo: (i2) => lugares.get(i2), metaEnCalculo: (i2) => enMetas + conMeta.indexOf(i2), PAPEL }) : null;
     if (panel && ms.length > 1 && conMeta.length) calculo2.push([""], ["Metas, desde el tablero"], ...panel.metas.map(([i2, c]) => [nombreIndicador(i2), ...ms.map(() => ({ f: `IF(${c}="","",${c})`, v: i2.meta }))]));
     const efecto2 = [

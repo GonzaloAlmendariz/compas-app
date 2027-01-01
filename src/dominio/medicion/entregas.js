@@ -232,7 +232,8 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   }
 
   // El tablero lee de aquí. Con varias mediciones, sus metas van además al final, para la línea de los gráficos
-  const filaDe = (i, como) => calculo.findIndex((f, r) => r >= desde.get(i) && como.test(f[0])) + 1, lugares = new Map(inds.map((i) => [i, { cifra: filaDe(i, /^Cifra, /), minimo: filaDe(i, /^Cifra mínima/), maximo: filaDe(i, /^Cifra máxima/), conDato: filaDe(i, / con dato(, sin ponderar)?$/), pendientes: filaDe(i, / por revisar o sin dato$/) }])), conMeta = inds.filter(hayMeta), enMetas = calculo.length + 3;
+  const hasta = (i) => desde.get(inds[inds.indexOf(i) + 1]) ?? calculo.length, filaDe = (i, como) => calculo.findIndex((f, r) => r >= desde.get(i) && r < hasta(i) && como.test(f[0])) + 1, // sin unidad, el rótulo es solo "Cifra"
+    lugares = new Map(inds.map((i) => [i, { cifra: filaDe(i, /^Cifra(, |$)/), minimo: filaDe(i, /^Cifra mínima/), maximo: filaDe(i, /^Cifra máxima/), conDato: filaDe(i, / con dato(, sin ponderar)?$/), pendientes: filaDe(i, / por revisar o sin dato$/) }])), conMeta = inds.filter(hayMeta), enMetas = calculo.length + 3;
   const panel = inds.length && ms.length ? hojasDeTablero(e, orden, ms, inds, vista, { col, filas: n, medicion: 1, estado: cab.indexOf("estado"), peso: pesan ? cab.indexOf("peso_muestral") : null, de: colVar, columnaDe: colInd, casoDe: (i) => (i.distintos === id.id ? 0 : colVar(i.distintos)), calculo: (i) => lugares.get(i), metaEnCalculo: (i) => enMetas + conMeta.indexOf(i), PAPEL }) : null;
   if (panel && ms.length > 1 && conMeta.length) calculo.push([""], ["Metas, desde el tablero"], ...panel.metas.map(([i, c]) => [nombreIndicador(i), ...ms.map(() => ({ f: `IF(${c}="","",${c})`, v: i.meta }))]));
 
