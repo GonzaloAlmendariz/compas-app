@@ -1,6 +1,7 @@
 // Bases relacionadas: otra base con preguntas distintas, que se une a los registros por un código. Funciones puras.
 //
-// estudio.bases = [{ id, nombre, uno: "persona", varios: "personas", liga: variable del registro que dice a quién corresponde, prefijo, cifras, fuentes }]
+// estudio.bases = [{ id, nombre, uno: "persona", varios: "personas", liga: variable del registro que dice a quién corresponde, prefijo, cifras, fuentes, columnas? }]
+//   columnas: solo si la base volvió sin su archivo, desde el control de cambios o una solicitud. Dice en qué columna estaba cada pregunta
 //   liga: un código (clase "codigo" con enlaza: true), el código del propio registro o una pregunta de una opción, como el distrito
 // Las preguntas que trae van en estudio.variables con base: id. Se usan en un indicador o un cruce como cualquier otra, y no entran al formulario.
 // estudio.sueltos = { [base|código]: { autor, fecha, motivo } }: códigos que alguien revisó y no están en la otra base
@@ -62,7 +63,7 @@ export { claveSuelto };
 export function porRelacionar(e, r) {
   return ordenadas(e).flatMap(({ base, variables }) => {
     const p = r.relacion?.[base.id], c = r.valores[base.liga];
-    if (!p) return c === null || c === undefined || e.sueltos?.[claveSuelto(base, c)] ? [] : variables.map((v) => v.id); // sin código, lo que espera es el código
+    if (!p) return !base.fuentes.length || c === null || c === undefined || e.sueltos?.[claveSuelto(base, c)] ? [] : variables.map((v) => v.id); // sin código, lo que espera es el código; sin archivo, el archivo
     return variables.filter((v) => p.abiertas?.has(v.id) || p.distinto?.includes(v.id)).map((v) => v.id);
   });
 }
@@ -86,7 +87,7 @@ export function uniones(e, orden) {
     const vivos = (orden?.registros ?? []).filter((r) => !r.apartado), faltan = new Map(), usados = new Set(); let unidos = 0, sinCodigo = 0;
     for (const r of vivos) {
       const c = r.valores[base.liga], p = r.relacion?.[base.id];
-      if (c === null || c === undefined) sinCodigo++; else if (p) { unidos++; usados.add(p.codigo); } else { const k = claveSuelto(base, c); if (faltan.has(k)) faltan.get(k).registros.push(r); else faltan.set(k, { clave: k, base, codigo: nombreDeLiga(e, base, c), registros: [r] }); }
+      if (c === null || c === undefined) sinCodigo++; else if (!base.fuentes.length) continue; else if (p) { unidos++; usados.add(p.codigo); } else { const k = claveSuelto(base, c); if (faltan.has(k)) faltan.get(k).registros.push(r); else faltan.set(k, { clave: k, base, codigo: nombreDeLiga(e, base, c), registros: [r] }); }
     }
     const codigos = [...new Set([...de.values()].map((r) => r.codigo))], sueltos = [...faltan.values()].map((x) => ({ ...x, propuesta: parecidoEn(x.codigo, codigos), decision: e.sueltos?.[x.clave] ?? null })).sort((a, b) => b.registros.length - a.registros.length || (a.codigo < b.codigo ? -1 : 1));
     return { base, registros: vivos.length, unidos, sinCodigo, sueltos, codigos, casos: codigos.length, sinUso: codigos.filter((c) => !usados.has(c)), orden: suyo };
@@ -137,7 +138,7 @@ export function conBase(e, { nombre, uno, varios, liga, prefijo = "", cifras = 0
 /** La fuente de una base lleva su propio id, que no repite el de ninguna otra. */
 export function ponerFuente(e, b, f, reemplaza) {
   const ids = [...e.fuentes, ...basesDe(e).flatMap((x) => x.fuentes)].map((x) => x.id), nueva = { ...f, id: reemplaza ?? idDesde(`${b.id} ${f.nombre}`, ids), medicion: aparteDe(b) };
-  return { fuente: nueva, bases: basesDe(e).map((x) => (x.id !== b.id ? x : { ...x, fuentes: reemplaza ? x.fuentes.map((y) => (y.id === reemplaza ? nueva : y)) : [...x.fuentes, nueva] })) };
+  return { fuente: nueva, bases: basesDe(e).map((x) => (x.id !== b.id ? x : { ...x, columnas: undefined, fuentes: reemplaza ? x.fuentes.map((y) => (y.id === reemplaza ? nueva : y)) : [...x.fuentes, nueva] })) };
 }
 /** Lee el archivo de una base con las columnas ya elegidas. columnas: { [id de variable]: número de columna } */
 export const leerDeBase = (e, b, armar, { hoja, columnas, nombre, archivo, cargada }) => armar(comoEstudio(e, b), { hoja, columnas, nombre, archivo, medicion: aparteDe(b), pregunta: "igual", cargada });
