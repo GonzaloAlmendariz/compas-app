@@ -26,7 +26,7 @@ function OtroFormato({ deFicha }) {
   // "Deshacer" conserva los informes, para no perder textos: aquí se guarda el formato que había
   const [previo, recordar] = useState(null), actual = { aspecto: propio?.aspecto, fuera: propio?.fuera }, poner = ({ aspecto, fuera }) => (deFicha ? trocar((t) => ({ informeFicha: { ...t.informeFicha, aspecto } })) : cambiarEstudio((x) => ({ informe: { ...x.informe, aspecto, fuera } })));
   return <>{l.length > 0 && <Campo rotulo="Usar el formato de otro informe" nota={deFicha ? "Copia la identidad." : "Copia la identidad y las partes incluidas. Los textos no cambian."}><select value="" onChange={(x) => { recordar(previo ?? actual); poner(l[x.target.value]); }}><option value="" disabled>Elegir</option>{l.map((f, i) => <option key={i} value={i}>{f.nombre}</option>)}</select></Campo>}
-    {previo && <div className="botones"><Boton icono={Undo2} onClick={() => { poner(previo); recordar(null); }}>Volver al formato anterior</Boton></div>}</>;
+    {previo && <div className="botones botones--parejos"><Boton icono={Undo2} onClick={() => { poner(previo); recordar(null); }}>Volver al formato anterior</Boton></div>}</>;
 }
 
 const SEGURO = /^#?[0-9a-f]{6}$/i;
@@ -54,14 +54,14 @@ export function Aspecto({ aspecto: a, conLogo, alCambiar: cambiar, deFicha = fal
         {a.logo && <img src={urlDeLogo(a)} alt={textoDelLogo(a)} />}
         <input ref={entrada} type="file" accept="image/*" hidden aria-label="Archivo del logo" onChange={(x) => { if (x.target.files[0]) elegir(x.target.files[0]); x.target.value = ""; }} />
       </div>}
-      {conLogo && <div className="botones"><Boton icono={ImagePlus} onClick={() => entrada.current.click()}>{a.logo ? "Cambiar logo" : "Elegir logo"}</Boton>{a.logo && <Boton onClick={() => cambiar({ logo: undefined })}>Quitar logo</Boton>}</div>}
+      {conLogo && <div className="botones botones--parejos"><Boton icono={ImagePlus} onClick={() => entrada.current.click()}>{a.logo ? "Cambiar logo" : "Elegir logo"}</Boton>{a.logo && <Boton onClick={() => cambiar({ logo: undefined })}>Quitar logo</Boton>}</div>}
       {conLogo && del.length > 0 && <div><p className="campo__rotulo">Colores del logo</p><ul className="colores-logo">{del.map((c) => <li key={c} style={{ background: c }} title={c} aria-label={c} />)}<li className="colores-logo__usar"><Boton icono={Palette} onClick={() => cambiar(paletaDesde(del))}>Usar en la paleta</Boton></li></ul></div>}
       <div className="paleta">{PALETA.filter(([id]) => conLogo || id !== "color3").map(([id, rotulo, uso]) => <ColorDeMarca key={id} rotulo={rotulo} uso={uso} valor={esColor(a[id]) ? a[id] : undefined} inicial={{ color: `#${COLOR.marca.toLowerCase()}`, color2: `#${COLOR.base.toLowerCase()}`, color3: "#ffffff" }[id]} ajuste={ajustes[id]} alCambiar={(x) => cambiar({ [id]: x })} />)}</div>
-      {PALETA.some(([id]) => esColor(a[id])) && <div className="botones"><Boton onClick={() => cambiar({ color: undefined, color2: undefined, color3: undefined })}>Usar colores de Compás</Boton></div>}
+      {PALETA.some(([id]) => esColor(a[id])) && <div className="botones botones--parejos"><Boton onClick={() => cambiar({ color: undefined, color2: undefined, color3: undefined })}>Usar colores de Compás</Boton></div>}
       {conLogo && <Campo rotulo="Letra" nota={deFicha ? "En los archivos de Word y PowerPoint." : undefined}><select value={otraLetra ? "" : letraDe(a)} onChange={(x) => { const l = x.target.value; pedirLetra(!l); cambiar({ letra: !l || l === LETRAS[0] ? undefined : l }); }}>{LETRAS.map((l) => <option key={l}>{l}</option>)}<option value="">Otra</option></select></Campo>}
       {conLogo && otraLetra && <Campo rotulo="Nombre de la letra" error={a.letra && !esLetra(a.letra) ? "Usa solo letras, números, espacios y guiones." : undefined} nota="Quien no la tenga instalada verá una parecida."><input type="text" value={a.letra ?? ""} onChange={(x) => cambiar({ letra: x.target.value || undefined })} /></Campo>}
       <OtroFormato deFicha={deFicha} />
-      {conLogo && <div className="botones"><Boton icono={FolderOpen} onClick={() => guardada.current.click()}>Abrir identidad</Boton>{propia && <Boton icono={Download} onClick={() => bajar(`identidad-${idDesde(a.nombre || "institucion")}.json`, escribirIdentidad(a), "application/json")}>Guardar identidad</Boton>}
+      {conLogo && <div className="botones botones--parejos"><Boton icono={FolderOpen} onClick={() => guardada.current.click()}>Abrir identidad</Boton>{propia && <Boton icono={Download} onClick={() => bajar(`identidad-${idDesde(a.nombre || "institucion")}.json`, escribirIdentidad(a), "application/json")}>Guardar identidad</Boton>}
         <input ref={guardada} type="file" accept=".json" hidden aria-label="Archivo de identidad" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /></div>}
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
     </Plegable>

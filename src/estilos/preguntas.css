@@ -89,3 +89,4 @@
 .planilla__barra .buscar { flex: 1 1 150px; min-width: 120px; max-width: 280px; } .planilla__barra .buscar input { min-width: 0; width: 100%; }
 .preg__segun { margin-top: var(--e-2); }
 .segun { display: grid; gap: var(--e-2); min-width: 260px; } .segun__si { font-size: var(--t-apoyo); color: var(--tinta-2); }
+.hojas__cara .segmentado { flex: none; flex-wrap: nowrap; }
