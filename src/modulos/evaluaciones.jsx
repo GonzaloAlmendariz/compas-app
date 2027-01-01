@@ -21,7 +21,7 @@ export function Evaluaciones({ trabajo: t }) {
   const crear = () => pasarA(deEvaluacion({ ficha: { ...t.ficha, version: 1, ejemplo: false }, evaluacion: nuevoId(), informeFicha: t.informeFicha?.aspecto && { aspecto: t.informeFicha.aspecto } }), "Evaluación creada con la misma ficha");
   const abrir = (x) => { try { pasarA(traerEvaluacion(x.id), `"${x.nombre}" abierta`); } catch { ponerError(`"${x.nombre}" no se puede leer.`); } };
   return (
-    <section className="bloque" aria-label="Evaluaciones">
+    <section className="bloque secundaria" aria-label="Evaluaciones">
       <div className="bloque__titulo"><h2>Evaluaciones en {ESTE}</h2><p>Abierta: {t.ficha.nombre || "Sin nombre"}, {contar(t.registros.length, "registro", "registros")}.</p></div>
       <div className="botones"><Boton icono={FilePlus2} onClick={crear}>Crear con la misma ficha</Boton>{!ejemplo && <Boton onClick={() => pasarA({ ...deEvaluacion({}), ...trabajoDeEjemplo() }, "Ejemplo abierto")}>Abrir el ejemplo</Boton>}</div>
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}

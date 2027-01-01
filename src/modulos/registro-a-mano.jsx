@@ -27,7 +27,7 @@ export function RegistroAMano() {
   const quitar = (r) => cambiar((t) => ({ registros: t.registros.filter((x) => x.uuid !== r.uuid), correcciones: t.correcciones.filter((c) => c.uuid !== r.uuid) }), `${r.valores[K.codigo]} retirado`);
   const fila = (c, titulo, campo, nota) => <div key={c} className="transcribir__fila transcribir__fila--dos" role="group" aria-label={titulo}><div><b>{titulo}</b>{nota && <small>{nota}</small>}</div><div>{campo}{avisos[c] && <small className="tono--medio">{avisos[c]}</small>}</div></div>;
   return (
-    <section className="bloque" aria-label="Registro a mano">
+    <section className="bloque secundaria" aria-label="Registro a mano">
       <div className="bloque__titulo"><h2>Registro a mano</h2><p>Para una evaluación llenada en papel. Se conserva al cargar otro archivo.</p></div>
       {!d ? <div className="botones"><Boton icono={PencilLine} onClick={() => { poner(nuevo()); enfocar(); }}>Registrar una evaluación</Boton></div> : (
         <form ref={form} className="columna" aria-label="Evaluación" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>

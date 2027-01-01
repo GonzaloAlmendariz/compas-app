@@ -45,7 +45,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
   const claves = () => [{ nombre: "clave", anchos: [16, 24], filas: [["caso", identificacion(e).id], ...[...claveDeCasos(e, orden, e.semilla)].filter(([c]) => !c.startsWith("?")).map(([c, n]) => [n, c]).sort((a, b) => (a[0] < b[0] ? -1 : 1))] }];
   return (
     <>
-      <section className="bloque">
+      <section className="bloque principal">
         <div className="bloque__titulo"><h2>Expediente y base de datos</h2></div>
         {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. {completos(e).length ? "El expediente los señala y muestra el rango de la cifra." : "El expediente los señala."}</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
         <label className="casilla"><input type="checkbox" checked={conCodigos} onChange={(x) => poner(x.target.checked)} />Incluir el código de cada {e.uno}</label>
@@ -62,10 +62,10 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         {e.entrega && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Último expediente: {fecha(e.entrega.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
       </section>
       <Fijados e={e} orden={orden} />
-      <div className="par"><Informadas e={e} orden={orden} vacio={vacio || sinIndicador} />
-      <section className="bloque">
-        <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(cuantasPreguntas(e), "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
-        <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
+      <div className="secundarias"><Informadas e={e} orden={orden} vacio={vacio || sinIndicador} />
+      <section className="bloque secundaria">
+        <div className="bloque__titulo bloque__titulo--accion"><div><h2>Formulario de Kobo</h2><p>XLSForm con {contar(cuantasPreguntas(e), "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
+        <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div></div>
       </section></div>
     </>
   );
