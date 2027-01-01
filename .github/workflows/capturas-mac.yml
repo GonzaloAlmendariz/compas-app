@@ -1,0 +1,27 @@
+name: Capturas en Mac
+# Captura la ventana del programa en un Mac, con los ejemplos inventados. No sube los instaladores.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-x784qr"]
+    paths: ["escritorio/capturar.mjs", ".github/workflows/capturas-mac.yml"]
+permissions:
+  contents: read
+jobs:
+  capturas:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run: { shell: bash, working-directory: escritorio }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --prefix .. && npm ci && npx install-electron
+      - run: npm i -g playwright
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: npm run mac
+      - run: node capturar.mjs "$PWD/salida/mac-arm64/Compas.app" "$PWD/capturas"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas, path: escritorio/capturas, retention-days: 3 }
