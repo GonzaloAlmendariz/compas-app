@@ -3,15 +3,18 @@
 // 1. Se retira todo lo encontrado, salvo lo que una persona marcó para conservar. El estudio no se modifica: solo cambia el archivo que sale.
 // 2. Un código de caso escrito en un texto se cambia por el número de la entrega, para que se entienda sin revelar el código.
 // 3. La búsqueda es por forma. Un nombre suelto o en minúsculas puede pasar, y la pantalla lo dice.
+// 4. Lo que la búsqueda no reconoce, el equipo lo escribe una vez y se retira de todo: estudio.retirados = [texto].
 import { clave, limpio } from "../util.js";
 import { basesDe, ordenadas } from "./bases.js";
 import { MEDICIONES, esEnlace, identificacion, nombreVariable, preguntasDe, variableDe } from "./estandar.js";
 import { escrito, escritasDe } from "./escritas.js";
 import { leer, leerCodigo } from "./ordenar.js";
 
-export const CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
+export const CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre", equipo: "Indicado por el equipo" };
 export const RETIRADO = "[dato retirado]";
 
+/** Sin tildes ni mayúsculas, con las mismas posiciones que el texto. */
+const plano = (t) => [...t].map((c) => (c.length > 1 ? c : c.normalize("NFD")[0].toLowerCase()[0])).join("");
 const esFecha = (t) => { const m = /^(19|20)\d\d(\d\d)(\d\d)$/.exec(t); return Boolean(m) && m[2] >= "01" && m[2] <= "12" && m[3] >= "01" && m[3] <= "31"; };
 const PATRONES = [
   ["correo", /[^\s@,;:<>()"]+@[^\s@,;:<>()"]+\.\p{L}{2,}/gu],
@@ -34,17 +37,20 @@ export function buscador(e, orden) {
   // Palabras del propio estudio: una región "Valle Alto" no es una persona
   const autores = [...Object.values(e.valores), ...Object.values(e.repetidos), ...Object.values(e.mantenidos ?? {})].map((d) => d.autor);
   const propias = new Set([e.nombre, "Kobo", ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
+  const indicados = (e.retirados ?? []).map((x) => plano(limpio(x))).filter(Boolean).map((x) => new RegExp(`(?<![\\p{L}\\d])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "gu"));
   const memoria = new Map();
   return (crudo) => {
     const t = limpio(crudo);
     if (memoria.has(t)) return memoria.get(t);
-    const out = [], libre = (i, n) => out.every((x) => i + n <= x.i || i >= x.i + x.texto.length);
+    let out = []; const libre = (i, n) => out.every((x) => i + n <= x.i || i >= x.i + x.texto.length);
     const poner = (clase, texto, i) => { if (libre(i, texto.length)) out.push({ clase, texto, i }); };
     for (const [clase, p] of PATRONES) for (const m of t.matchAll(p)) if (clase !== "documento" || !esFecha(m[0])) poner(clase, m[0], m.index);
     for (const { v: id, l: codigos, deCodigo } of buscan) if (deCodigo) for (const m of t.matchAll(deCodigo)) { const c = leerCodigo(id, m[0]); if (c && codigos.has(c)) poner("codigo", m[0], m.index); }
     else if (id.cifras === 0 || id.cifras > 3) for (const m of t.matchAll(/[\p{L}\d][\p{L}\d\-_.]*[\p{L}\d]/gu)) if (/\d/.test(m[0]) && codigos.has(leerCodigo(id, m[0]))) poner("codigo", m[0], m.index);
     for (const m of t.matchAll(TRATO)) if (!propias.has(clave(m[1]))) poner("nombre", m[0].slice(m[0].lastIndexOf(m[1])) + (/^(?:\s+\p{Lu}\p{L}{2,})+/u.exec(t.slice(m.index + m[0].length))?.[0] ?? ""), m.index + m[0].lastIndexOf(m[1]));
     for (const m of t.matchAll(NOMBRE)) if (!m[0].split(/\s+/).some((x) => /^\p{Lu}/u.test(x) && propias.has(clave(x)))) poner("nombre", m[0], m.index);
+    // Lo que indicó el equipo cubre lo que se encontró dentro de él
+    for (const p of indicados) for (const m of plano(t).matchAll(p)) { const fin = m.index + m[0].length; if (!out.some((x) => x.i <= m.index && x.i + x.texto.length >= fin)) { out = out.filter((x) => x.i < m.index || x.i + x.texto.length > fin); poner("equipo", t.slice(m.index, fin), m.index); } }
     out.sort((a, b) => a.i - b.i);
     memoria.set(t, out);
     return out;
@@ -87,7 +93,11 @@ export function retirador(e, orden, casos) {
   };
 }
 /** Conserva o retira un texto encontrado. Devuelve el cambio del estudio. */
-export const conservar = (e, texto, si) => ({ conservados: [...(e.conservados ?? []).filter((x) => x !== clave(texto)), ...(si ? [clave(texto)] : [])] });
+export const conservar = (e, texto, si) => ({ conservados: [...(e.conservados ?? []).filter((x) => x !== clave(texto)), ...(si ? [clave(texto)] : [])], ...(si && e.retirados && { retirados: e.retirados.filter((x) => clave(x) !== clave(texto)) }) });
+/** Deja de retirar lo que escribió el equipo. Lo que la búsqueda reconoce por su cuenta se sigue retirando. */
+export const dejarDeRetirar = (e, texto) => ({ retirados: (e.retirados ?? []).filter((x) => x !== texto) });
+/** Retira un texto de todo lo que sale del estudio. Devuelve el cambio. */
+export const retirarTexto = (e, texto) => ({ retirados: [...(e.retirados ?? []).filter((x) => clave(x) !== clave(texto)), limpio(texto)], conservados: (e.conservados ?? []).filter((x) => x !== clave(texto)) });
 /** Clases que aparecen en una muestra de valores que la variable no reconoce. Sirve para avisar antes de cargar una columna. */
 export function clasesEn(v, valores) {
   const buscar = buscador({ nombre: "", revisor: "", indicadores: [], padron: [], valores: {}, repetidos: {}, variables: [{ uso: "identificacion", clase: "codigo", cifras: 1, id: "_", pregunta: "" }, v] }, { registros: [] });

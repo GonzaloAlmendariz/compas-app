@@ -65,6 +65,7 @@ const TODAS = [
   "?ejemplo=satisfaccion#entregas",
   "?ejemplo=satisfaccion#entregas-informes",
   "?ejemplo=satisfaccion#entregas-informes >> .plegable summary:has-text('Preguntas incluidas') >> .matriz summary:has-text('Comentarios por pregunta')",
+  "?ejemplo=satisfaccion#entregas-informes >> summary:has-text('Respuestas abiertas') >> text=Ver las 16 respuestas >> .casillas--textos label:has-text('Todo bien') >> text=Anexo con todas",
   "?ejemplo=satisfaccion#entregas-informes >> text=Resumen",
   "?ejemplo=satisfaccion#entregas-informes >> text=Presentación",
   "?ejemplo=satisfaccion#entregas-informes >> .segmentado >> text=Página",
@@ -334,6 +335,7 @@ function medir() {
     const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));
     if (r.height && fuera > 1) falla("Sale de la ventana", e, `${fuera} px`);
   }
+  for (const e of document.querySelectorAll(".lamina p")) if (e.textContent.trim() && e.getBoundingClientRect().width < 1) { falla("Texto de una lámina sin ancho", e); break; }
   for (const e of todos) {
     const s = getComputedStyle(e), r = e.getBoundingClientRect();
     const oculto = r.width < 2 || r.height < 2 || /inset\((50|100)%/.test(s.clipPath); // solo para lectores de pantalla

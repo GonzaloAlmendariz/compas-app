@@ -113,9 +113,20 @@ Respuestas abiertas (`dominio/medicion/escritas.js`):
 1. En cada pregunta abierta se decide si sus respuestas se leen en Resultados. En una pregunta nueva viene marcado. Si su texto parece pedir un nombre, un teléfono u otro dato personal, no se guardan salvo que alguien lo marque. En las que ya existían o vienen de Kobo no está marcado.
 2. Al cargar un archivo, la vista previa dice qué respuestas abiertas se guardan. Van en la fila de su registro, tal como llegaron. Las demás columnas del archivo no se guardan.
 3. En pantalla y en el expediente se retiran los teléfonos, correos, números de documento, ubicaciones y nombres que se reconocen. Un nombre suelto o en minúsculas puede quedar. En Entregas se revisa lo encontrado antes de descargar.
-4. El expediente las lleva en la hoja "respuestas_abiertas", una fila por respuesta. La base para SPSS o Stata y los informes no las llevan.
+4. El expediente las lleva en la hoja "respuestas_abiertas", una fila por respuesta. La base para SPSS o Stata no las lleva.
 5. Una fuente cargada antes de marcar la pregunta no las trae: se actualiza con su archivo. Actualizar no cambia las decisiones. Al desmarcar o retirar la pregunta, sus respuestas salen del estudio, y se puede deshacer.
 6. La transcripción de documentos todavía no las pide.
+
+Respuestas abiertas en los informes (`dominio/medicion/informe-abiertas.js`):
+
+1. Ninguna entra sola. En Entregas, Informes, el equipo elige cuáles salen en el informe, la presentación y la página. El anexo con todas es una casilla aparte y solo va en el informe, en Word o para imprimir.
+2. Van sin el código del caso y con los mismos datos personales retirados que en Resultados. Lo que la búsqueda no reconoce se escribe en "Otro nombre o palabra por retirar" (`estudio.retirados`) y sale también de Resultados y del expediente. Se busca como palabra entera, sin distinguir tildes ni mayúsculas.
+3. Se guarda una huella de cada respuesta elegida, no su texto. Si la fuente cambia y esa respuesta ya no está, deja de salir y la pantalla lo dice. Nunca sale otra en su lugar.
+4. El informe dice cuántas personas respondieron, cuántas respuestas eligió el equipo y que no indican cuántas personas opinan lo mismo.
+5. En inglés, cada respuesta elegida se traduce como los demás textos. Las del anexo quedan como se escribieron.
+6. Al elegir otra, retirar un texto o pedir el anexo, el informe ya descargado pasa a "Desactualizado".
+
+Hoja "preguntas" del expediente (`dominio/medicion/hoja-preguntas.js`): las respuestas de cada pregunta sin indicador, con fórmulas que leen la hoja "base". Sin indicadores son todos los resultados, y las hojas "calculo", "efecto" y "comparacion" no van. Con pesos de muestreo, la mediana va como valor.
 
 Preguntas sin indicador (`dominio/medicion/sin-uso.js`): con tres o más, el mapa ofrece elegir de una vez cuáles son indicador y cuáles cruce. Se propone como cruce un lugar o el sexo. Ningún indicador viene marcado. Una pregunta de opciones pide qué respuestas cuentan y un número da su promedio. Lo que se pregunta por cada integrante da el porcentaje de integrantes, o el promedio por integrante, entre quienes debían responder. Las preguntas de un XLSForm traído se conservan en el formulario aunque nada las use (`conserva: true`), marcadas "Sin indicador". "Elegir cuáles quitar" las muestra juntas para retirarlas o excluirlas. También entran a la base, así que sus valores fuera de lista van a Revisión. Lo que se conserva por cada integrante se pregunta en Kobo y no llega a la base. Con más de 16 variables, Preguntas tiene un buscador por pregunta u opción y contrae todas las secciones a la vez. En un cálculo, el segundo término puede ser un número fijo, por ejemplo litros por semana entre 7.
 
