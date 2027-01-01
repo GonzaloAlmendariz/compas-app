@@ -1,10 +1,11 @@
 // Preguntas del estudio, con indicadores o sin ellos. Cinco vistas: armar el formulario, sus condiciones en un mapa, probarlo, sus idiomas y el archivo de Kobo.
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Link2, ListChecks, Rows2, Search, X } from "lucide-react";
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { FRECUENTES, conColumnas, sinBlancos } from "../../../dominio/medicion/armar.js";
 import { enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
+import { conDescarga } from "../../../dominio/medicion/comparar-formulario.js";
 import { CONTROLES } from "../../../dominio/medicion/control.js";
 import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
 import { colocar, colocarSeccion, renombrar } from "../../../dominio/medicion/editar.js";
@@ -13,7 +14,7 @@ import { enOrden } from "../../../dominio/medicion/en-orden.js";
 import { enRegla, vigentes } from "../../../dominio/medicion/reglas.js";
 import { enIdioma } from "../../../dominio/medicion/idiomas.js";
 import { enTabla, filasDeTabla, xlsform } from "../../../dominio/medicion/xlsform.js";
-import { clave, idDesde } from "../../../dominio/util.js";
+import { clave, idDesde, limpio } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { contar, hoyIso } from "../../../textos/formatos.js";
@@ -23,6 +24,7 @@ import { bajar } from "../../descargas.jsx";
 import { AjustesPregunta, AjustesSeccion, DelFormulario } from "./ajustes.jsx";
 import { claseArrastre, useArrastre } from "./arrastre.jsx";
 import { anadirControl } from "./control.jsx";
+import { Comparar } from "./comparar.jsx";
 import { Cuadro } from "./cuadro.jsx";
 import { Idiomas } from "./idiomas.jsx";
 import { PreguntasLeidas, TraerPreguntas } from "./importar.jsx";
@@ -41,21 +43,28 @@ export function Formulario({ e, orden, errores, sel, acciones: a, partes }) {
   const dejar = useRef(null); dejar.current = a.alDejar;
   useEffect(() => { const id = sel?.tipo === "v" ? sel.id : undefined; dejar.current(id); }, [sel?.id]);
   useEffect(() => () => dejar.current(), []);
-  const falta = errores[0] && `${errores[0].texto}.`, listo = () => conColumnas(sinBlancos(e), renombrar).e, bajarX = () => { a.alDejar(); bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(xlsform(listo(), hoyIso().replaceAll("-", "")))); };
+  const falta = errores[0] && `${errores[0].texto}.`, listo = () => conColumnas(sinBlancos(e), renombrar).e, hojasDeHoy = () => xlsform(listo(), hoyIso().replaceAll("-", "")), bajarX = () => { const hojas = hojasDeHoy(); a.alDejar(); bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas)); cambiarEstudio((x) => conDescarga(x, hojas, new Date().toISOString())); };
+  const [cara, verCara] = useSesion("formulario.hojas", "hojas"), hojas = useMemo(() => (errores.length || (modo !== "archivo" && !e.descargas?.length) ? null : hojasDeHoy()), [e, errores.length, modo === "archivo"]), irDesdeCambios = (x) => { ver("armar"); a.elegir(lugarDe(e, x)); };
   const bajarW = () => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(modo === "probar" ? enIdioma(e, idioma) : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), WORD);
   return <>
     <Encabezado titulo="Preguntas" recorrido={modo === "armar" ? "formulario" : undefined}>{partes}<Segmentado ayuda="modos" rotulo="Vista del formulario" opciones={MODOS} valor={modo} alElegir={ver} /><TraerPreguntas e={e} alLeer={(x) => { ver("armar"); a.elegir(null); leer(x); }} /><Boton icono={FileText} disabled={Boolean(falta)} title={falta || undefined} onClick={bajarW}><span>Cuestionario<span className="sobra sobra--antes"> en Word</span></span></Boton><Boton tipo="principal" icono={Download} disabled={Boolean(falta)} title={falta || "Archivo que se sube a Kobo"} onClick={bajarX}><span>Descargar<span className="sobra"> XLSForm</span></span></Boton></Encabezado>
-    {modo === "condiciones" ? <MapaLogica e={e} sel={sel} acciones={a} abrirEnArmar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "probar" ? <Prueba e={e} sel={sel} editar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "idiomas" ? <Idiomas e={e} /> : modo === "archivo" ? <Archivo e={e} errores={errores} /> : <Armar e={e} orden={orden} errores={errores} sel={sel} acciones={a} archivo={archivo} cerrarArchivo={() => leer(null)} />}
+    {modo === "condiciones" ? <MapaLogica e={e} sel={sel} acciones={a} abrirEnArmar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "probar" ? <Prueba e={e} sel={sel} editar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "idiomas" ? <Idiomas e={e} /> : modo === "archivo" ? <Archivo e={e} errores={errores} hojas={hojas} cara={cara} verCara={verCara} abrir={irDesdeCambios} /> : <Armar e={e} orden={orden} errores={errores} sel={sel} acciones={a} archivo={archivo} cerrarArchivo={() => leer(null)} hojas={hojas} verCambios={() => { verCara("cambios"); ver("archivo"); }} />}
   </>;
 }
 
-/** Las hojas que recibe Kobo. */
-function Archivo({ e, errores }) {
-  if (errores.length) return <section className="bloque"><h2>Por completar</h2><ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul></section>;
-  return <div className="hojas"><p className="apagado">XLSForm es el Excel con que Kobo crea el formulario. Se descarga y se sube en Kobo, sin editarlo.</p>{xlsform(e, hoyIso().replaceAll("-", "")).map((h) => <div key={h.nombre} className="tabla-caja tabla-caja--libre hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><h3><code>{h.nombre}</code></h3><table className="tabla tabla--codigo"><thead><tr>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>)}</div>;
+/** Lo que corresponde en Armar a una fila del XLSForm: una pregunta, una sección o un dato de control. */
+function lugarDe(e, x) {
+  const s = x.clase === "seccion" && (e.secciones ?? []).find((y) => limpio(y.nombre) === x.texto); return s ? { tipo: "s", id: s.id } : variableDe(e, x.id) ? { tipo: "v", id: x.id } : e.control?.some((c) => c.id === x.id) ? { tipo: "c", id: x.id } : null;
+}
+const CARAS = [{ id: "hojas", nombre: "Hojas" }, { id: "cambios", nombre: "Cambios" }];
+/** Las hojas que recibe Kobo, y lo que cambió desde una versión anterior. */
+function Archivo({ e, errores, hojas, cara, verCara, abrir }) {
+  if (errores.length || !hojas) return <section className="bloque"><h2>Por completar</h2><ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul></section>;
+  return <div className="hojas"><div className="hojas__cara"><Segmentado rotulo="Contenido del XLSForm" opciones={CARAS} valor={cara} alElegir={verCara} />{cara === "hojas" && <p className="apagado">XLSForm es el Excel con que Kobo crea el formulario. Se descarga y se sube en Kobo, sin editarlo.</p>}</div>
+    {cara === "cambios" ? <Comparar e={e} hojas={hojas} abrir={abrir} /> : hojas.map((h) => <div key={h.nombre} className="tabla-caja tabla-caja--libre hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><h3><code>{h.nombre}</code></h3><table className="tabla tabla--codigo"><thead><tr>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>)}</div>;
 }
 
-function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo }) {
+function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, hojas, verCambios }) {
   const mias = e.variables.filter((v) => !deOtraBase(e, v)), ajenas = e.variables.filter((v) => v.base), u = usos(e), preguntas = mias.filter((v) => !(v.clase === "codigo" && esAuto(v))), conSitio = preguntas.filter((v) => u.get(v.id).length || v.seccion), fuera = preguntas.filter((v) => !conSitio.includes(v)), { filas, n } = enOrden(e, conSitio), vacio = !filas.some((f) => f.c || f.s || (f.v && f.v.clase !== "codigo" && f.v.id !== e.fecha)); // la fecha viene puesta en todo estudio nuevo
   const [lote, enLote] = useState(null), [compacta, compactar] = useSesion("formulario.compacta", false), [cerradas, cerrar] = useSesion("formulario.cerradas", []), [texto, buscar] = useSesion("formulario.buscar", ""), larga = e.variables.length > 16, k = larga ? clave(texto) : "", todas = (e.secciones ?? []).every((x) => cerradas.includes(x.id));
   const v = sel?.tipo === "v" && variableDe(e, sel.id), s = sel?.tipo === "s" && e.secciones?.find((x) => x.id === sel.id), c = sel?.tipo === "c" && e.control?.find((x) => x.id === sel.id), panel = useRef(null), lienzo = useRef(null);
@@ -92,8 +101,8 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo }) 
     <Lateral e={e} elegir={(id) => anadir(id)} iniciar={iniciar} indice={indice} arrastre={delIndice} mover={(id, paso) => (id.startsWith("s:") ? a.moverSeccion(id.slice(2), paso) : a.mover(id, paso))} />
     <section className="planilla" data-ayuda="planilla" aria-label="Formulario" ref={lienzo} onPointerDown={(x) => { if (x.target.matches(".planilla, .planilla__lista, .planilla__cabeza")) a.elegir(null); }}>
       <div className="planilla__cabeza"><input type="text" className="planilla__nombre" aria-label="Nombre del formulario" placeholder="Nombre del formulario" value={e.nombre} onChange={(x) => cambiarEstudio({ nombre: x.target.value }, "", "estudio:nombre")} />
-        <div className="planilla__barra">{!vacio && <span className="apagado">{contar(n.size, "pregunta", "preguntas")}</span>}{larga && <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar pregunta u opción" value={texto} onChange={(x) => buscar(x.target.value)} /></label>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "coincide", "coinciden") : "Ninguna coincide"}</span>}
-          {larga && !k && !lote && (e.secciones?.length ?? 0) > 1 && <Boton className="boton--compacto" onClick={() => cerrar(todas ? [] : e.secciones.map((x) => x.id))}>{todas ? "Expandir secciones" : "Contraer secciones"}</Boton>}
+        <div className="planilla__barra">{!vacio && <span className="apagado">{contar(n.size, "pregunta", "preguntas")}</span>}{larga && <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar" value={texto} onChange={(x) => buscar(x.target.value)} /></label>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "coincide", "coinciden") : "Ninguna coincide"}</span>}
+          {larga && !k && !lote && (e.secciones?.length ?? 0) > 1 && <Boton className="boton--compacto" onClick={() => cerrar(todas ? [] : e.secciones.map((x) => x.id))} title={todas ? "Expandir secciones" : "Contraer secciones"}>{todas ? "Expandir" : "Contraer"}</Boton>}
           {mias.length > 3 && !lote && <Boton className="boton--compacto" icono={ListChecks} onClick={() => { a.elegir(null); enLote("todas"); }}>Elegir varias</Boton>}{mias.length > 3 && !lote && <Boton className="boton--compacto" icono={Rows2} aria-pressed={compacta} onClick={() => compactar(!compacta)}>Compacta</Boton>}</div></div>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={cerrarArchivo} />}
       {lote ? <EnLote e={e} soloSueltas={lote === "sueltas"} cerrar={() => enLote(null)} /> : k ? <ol className="planilla__lista">{halladas.map((x) => tarjeta(x, true))}</ol> : <>
@@ -104,7 +113,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo }) 
     </section>
     <aside ref={panel} data-ayuda="ajustes" className={cx("detalle", sel && "detalle--abierto")} aria-label={v ? "Ajustes de la pregunta" : s ? "Ajustes de la sección" : c ? "Ajustes del dato" : "Ajustes del formulario"}>
       {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar los ajustes" title="Cerrar los ajustes" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
-      {v ? <AjustesPregunta key={v.id} e={e} v={v} orden={orden} acciones={a} /> : s ? <AjustesSeccion key={s.id} e={e} s={s} acciones={a} /> : c ? <AjustesControl key={c.id} e={e} c={c} /> : <DelFormulario e={e} orden={orden} errores={errores} elegir={irA} quitar={() => { a.elegir(null); enLote("sueltas"); }} acciones={a} />}
+      {v ? <AjustesPregunta key={v.id} e={e} v={v} orden={orden} acciones={a} /> : s ? <AjustesSeccion key={s.id} e={e} s={s} acciones={a} /> : c ? <AjustesControl key={c.id} e={e} c={c} /> : <DelFormulario hojas={hojas} verCambios={verCambios} e={e} orden={orden} errores={errores} elegir={irA} quitar={() => { a.elegir(null); enLote("sueltas"); }} acciones={a} />}
     </aside>
   </div>;
 }
