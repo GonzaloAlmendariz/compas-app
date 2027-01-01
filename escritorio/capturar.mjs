@@ -18,6 +18,7 @@ for v in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! 
 let id; if (MAC) { writeFileSync("/tmp/ventanas.swift", VENTANA); const l = execFileSync("swift", ["/tmp/ventanas.swift"]).toString(); console.log(l); id = l.split("\n").map((x) => x.split("|")).find(([, n, capa, an]) => /^Comp/.test(n.normalize("NFD")) && capa === "0" && an > 600)[0]; }
 const foto = async (n) => {
   const aviso = p.locator(".emergente button:last-child"); if (await aviso.count()) await aviso.first().click().catch(() => {});
+  const oferta = p.getByRole("button", { name: "Ahora no" }); if (await oferta.count()) await oferta.first().click().catch(() => {}); // el recorrido ya se ofreció
   await p.mouse.move(5, 5); await p.waitForTimeout(900);
   if (!MAC) return p.screenshot({ path: join(carpeta, `${n}.png`) });
   execFileSync("screencapture", ["-x", `-l${id}`, join(carpeta, `${n}.png`)]); execFileSync("screencapture", ["-x", join(carpeta, `${n}-pantalla.png`)]);
