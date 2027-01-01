@@ -20,7 +20,7 @@ import { Lienzo, useUnir } from "../../../ui/lienzo.jsx";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./indicador-editor.jsx";
 import { tipoDePregunta } from "../../../dominio/medicion/armar.js";
-import { enOrden } from "../../../dominio/medicion/en-orden.js";
+import { numerosDe } from "../../../dominio/medicion/en-orden.js";
 import { comoSeResponde, iconoDePregunta } from "./paleta.jsx";
 import { CrearIndicador } from "./crear-indicador.jsx";
 import { VariablesSinUso } from "./usar.jsx";
@@ -96,7 +96,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const diceDe = (l) => { if (l.interna) return `${nombreVariable(variableDe(e, l.de))} decide o calcula`; const i = e.indicadores.find((x) => x.id === l.ind), c = [...(i.cond ?? []), ...i.base].find((x) => x.id === l.a); return c ? `${l.base ? "solo si" : "si"} es ${respuesta(e, c) || "(falta la respuesta)"}` : nombreVariable(variableDe(e, l.de)); };
   /** Qué pasaría al soltar ahí. */
   const destinoDe = (d) => { const [t, id, lugar] = (d ?? "").split(":"), x = t === "i" ? e.indicadores.find((y) => y.id === id) : t === "v" && id !== arrastre.id && variableDe(e, id); return !x ? "Suelta sobre un indicador u otra pregunta" : t === "v" ? `Relacionar con "${nombreVariable(x)}"` : lugar ? `Limitar la base de "${nombreIndicador(x)}"` : `Unir a "${nombreIndicador(x)}"`; };
-  const numeros = enOrden(e, e.variables.filter((v) => !v.base && (u.get(v.id).length || v.seccion))).n;
+  const numeros = numerosDe(e);
   const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso && !v.conserva ? "Fuera del formulario" : [conOpciones(v) ? (tipoDePregunta(v) === "escala" ? comoSeResponde(v) : `${v.opciones.length} opciones`) : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const deBase = (b) => <Fragment key={b.id}><li className="mapa__seccion"><span>{b.nombre}</span><small>base relacionada</small></li>{e.variables.filter((v) => v.base === b.id && ve(v)).map(nodo)}</Fragment>;

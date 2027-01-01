@@ -7,7 +7,7 @@ import { NombreDeSeccion, PieDeSeccion } from "./seccion.jsx";
 import { Opciones, Titulo } from "./tarjeta.jsx";
 
 /** Lo que ocupa la palabra más larga de las respuestas, para que no se parta. Con muchas respuestas hay un tope. */
-const anchoDe = (ops) => Math.min(ops.length > 6 ? 56 : 92, Math.max(36, ...ops.map((o) => Math.max(0, ...o.rotulo.split(/\s+/).map((x) => x.length)) * 6.9 + 4)));
+const anchoDe = (ops) => Math.min(ops.length > 6 ? 56 : 92, Math.max(36, ...ops.map((o) => Math.max(0, ...o.rotulo.split(/\s+/).map((x) => x.length)) * 5.7 + 2)));
 
 /** @param filas sus preguntas @param fila la que está elegida */
 export function Cuadro({ e, s, abierta, elegir, acciones: a, arrastre, clase, n, filas, fila, fallas, compacta, children }) {

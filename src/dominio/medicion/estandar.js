@@ -49,7 +49,7 @@ import { usadasEn } from "./repeticiones.js";
 import { conPuntos } from "./puntos.js";
 import { listaSegun, sinLugar } from "./listas.js";
 import { erroresDeControl } from "./control.js";
-import { enOrden } from "./en-orden.js";
+import { numerosDe } from "./en-orden.js";
 import { erroresDeRepeticion, resumenEnTexto } from "./repeticiones.js";
 import { clave, idDesde, limpio, redondear } from "../util.js";
 import { TIEMPOS, fechaEnTexto } from "./fechas.js";
@@ -328,7 +328,7 @@ export const aDato = (v, valor) => { const c = valor === null || valor === undef
 export function validarEstandar(e) {
   const errores = [], er = (texto, x = {}) => errores.push({ texto, calculo: false, ...x });
   if (!limpio(e.uno) || !limpio(e.varios)) er("Falta decir qué es un registro, en singular y en plural", { calculo: true });
-  const u = usos(e), vistos = new Set(); let orden = null; const enN = () => (orden ??= enOrden(e, e.variables.filter((v) => !deOtraBase(e, v) && (u.get(v.id).length || v.seccion))).n); // el número que se ve en la pantalla
+  const u = usos(e), vistos = new Set(); let orden = null; const enN = () => (orden ??= numerosDe(e)); // el número que se ve en la pantalla
   for (const v of e.variables) {
     const n = `"${nombreVariable(v)}"`, calc = { variable: v.id, calculo: true };
     if (!NOMBRE.test(v.id)) er(`${n} necesita un nombre de variable con minúsculas, números y guion bajo, sin empezar en número`, calc);

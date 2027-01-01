@@ -39,7 +39,7 @@ test("contar registros, con nombre y meta propios", () => {
 test("el promedio de una escala sale de los puntos de sus respuestas", () => {
   const v = S.variables.find((x) => x.nombre === "Satisfacción con la visita"), x = { v: v.id, cuenta: "puntos" }; assert.deepEqual(cuentasPara(S, v.id).map((c) => c.id), ["porcentaje", "conteo", "puntos"]); assert.deepEqual(respuestasAltas(v), ["satisfecho", "muy_satisfecho"]);
   const { e, calculo } = conPuntaje(S, x), i = indicadorCon(e, { ...x, calculo }), w = conIndicador({ ...e, indicadores: [...e.indicadores, i] }, i.id), c = calcular(w, ordenar(w), "registro");
-  assert.equal(c.casos.conDato, 46); assert.ok(Math.abs(c.cifra - 175 / 46) < 1e-9); // 19 × 4 + 13 × 5 + 8 × 3 + 4 × 2 + 2 × 1 = 175 puntos de 46 visitantes
+  assert.equal(c.conDato, 46); assert.ok(Math.abs(c.cifra - 175 / 46) < 1e-9); // 19 × 4 + 13 × 5 + 8 × 3 + 4 × 2 + 2 × 1 = 175 puntos de 46 visitantes
   assert.equal(i.nombre, "Promedio de satisfacción con la visita"); assert.equal(faltaEn(w, i), ""); assert.deepEqual(validarEstandar(w), []);
   const otra = conPuntaje(e, x); assert.equal(otra.calculo, calculo); assert.equal(otra.e, e); // un segundo indicador usa el mismo cálculo
 });

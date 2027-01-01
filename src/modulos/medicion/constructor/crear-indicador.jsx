@@ -11,7 +11,7 @@ import { cambiarEstudio } from "../../../estado/tienda.js";
 import { decimal } from "../../../textos/formatos.js";
 import { Boton, Campo, CampoNumero, Dialogo } from "../../../ui/piezas.jsx";
 import { conUnidad } from "../../../ui/rango.jsx";
-import { enOrden } from "../../../dominio/medicion/en-orden.js";
+import { numerosDe } from "../../../dominio/medicion/en-orden.js";
 import { comoSeResponde, iconoDePregunta } from "./paleta.jsx";
 
 const LARGA = 8;
@@ -22,7 +22,7 @@ export function CrearIndicador({ e, orden, pregunta, cerrar, alCrear }) {
   const { e: con, calculo } = conPuntaje(e, x), i = x.v === null ? null : indicadorCon(con, { ...x, calculo }), propuesto = i ? indicadorCon(con, { ...x, calculo, nombre: "" }).nombre : "", falta = !i ? "Falta elegir una pregunta" : v && conOpciones(v) && usa && !x.vals.length ? "Falta marcar qué respuestas cuentan" : v && usa && esNumero(v) && x.n === null ? "Falta el número del límite" : (x.cuenta === "parte" || x.cuenta === "razon") && !x.den ? "Falta la otra cantidad" : faltaEn(con, i) || (i.nombre ? "" : "Falta el nombre");
   const guardar = () => { cambiarEstudio((y) => ({ variables: conPuntaje(y, x).e.variables, indicadores: [...y.indicadores.filter((z) => !sinContenido(z)), i] }), calculo && con !== e ? "Indicador añadido, con el cálculo de sus puntos" : "Indicador añadido"); cerrar(); alCrear?.(i.id); };
   const m = orden ? medicionesConDatos(e).at(-1) : null, partes = useMemo(() => (v && m && conOpciones(v) ? enDatos(e, orden, m.id, v) : null), [e, orden, v?.id, m?.id]);
-  const { n: numeros } = useMemo(() => enOrden(e, e.variables.filter((y) => !y.base)), [e]), elegir = (id, nombre, detalle, Icono) => <li key={id}><button type="button" aria-pressed={x.v === id} onClick={() => poner(alElegir(e, id))}><Icono size={16} aria-hidden /><span>{numeros.has(id) && `${numeros.get(id)}. `}{nombre}<small>{detalle}</small></span></button></li>;
+  const numeros = useMemo(() => numerosDe(e), [e]), elegir = (id, nombre, detalle, Icono) => <li key={id}><button type="button" aria-pressed={x.v === id} onClick={() => poner(alElegir(e, id))}><Icono size={16} aria-hidden /><span>{numeros.has(id) && `${numeros.get(id)}. `}{nombre}<small>{detalle}</small></span></button></li>;
   return <Dialogo titulo="Indicador nuevo" clase={pregunta ? "crear crear--una" : "crear"} alCerrar={cerrar} acciones={<><Boton onClick={cerrar}>Cancelar</Boton><Boton tipo="principal" motivo={falta} onClick={guardar}>Añadir indicador</Boton></>}>
     {!pregunta && <section className="crear__preguntas" aria-label="Pregunta que se resume"><h3>Pregunta que se resume</h3>
       {todas.length > LARGA && <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar pregunta" placeholder="Buscar pregunta" value={texto} onChange={(y) => buscar(y.target.value)} /></label>}
