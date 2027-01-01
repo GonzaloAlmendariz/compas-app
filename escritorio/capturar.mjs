@@ -30,4 +30,4 @@ await abrir({ ...ESTUDIO_TALLERES, semilla: "capturauno" }, "Talleres de huertos
 await p.getByRole("link", { name: "Resultados" }).first().click(); await p.waitForTimeout(700); await foto("3-resultados");
 await abrir({ ...CUESTIONARIO_LARGO, semilla: "capturados" }, "Encuesta de jóvenes.compas"); await ir("#estandar-formulario"); await p.getByText("Condiciones", { exact: true }).first().click(); await p.waitForTimeout(800); await p.locator("[data-soltar='v:asiste'] button").first().click(); await foto("2-lienzo");
 console.log(await p.evaluate(() => (document.body.innerText.match(/.*navegador.*/gi) ?? []).join("\n")));
-await nav.newBrowserCDPSession().then((c) => c.send("Browser.close")).catch(() => {}); process.exit(0);
+process.exit(0); // el equipo de pruebas se descarta
