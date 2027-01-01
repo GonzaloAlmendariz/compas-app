@@ -75,7 +75,7 @@ export function DesdeArchivo({ e, ir }) {
           <p>Excel (.xlsx o .xls), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). Se leen en este equipo y no se envían a ningún servidor.</p>
         </div></>}
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
-        {p?.integra ? <Integrar e={e} p={p} poner={poner} anadir={(l) => abrir(l, p.tablas)} crear={(s) => { crearIntegrado(e, p, s); poner(null); ir("fuentes"); }} /> : p && <Columnas p={p} poner={poner} crear={crear} integrar={hojasLibres([{ ...p }], p).length ? conSusHojas : null} />}
+        {p?.integra ? <Integrar e={e} p={p} poner={poner} anadir={(l) => abrir(l, p.tablas)} crear={(s) => { crearIntegrado(e, p, s); poner(null); ir("fuentes"); requestAnimationFrame(() => document.querySelector("main")?.scrollTo?.(0, 0)); /* es la misma pantalla: sin esto queda al pie */ }} /> : p && <Columnas p={p} poner={poner} crear={crear} integrar={hojasLibres([{ ...p }], p).length ? conSusHojas : null} />}
       </section>
     </div>
   );
@@ -100,7 +100,7 @@ function Columnas({ p, poner, crear, integrar }) {
   return (
     <div className="previa" role="region" aria-label="Variables propuestas">
       <h3>{p.archivo}</h3><p>{contar(p.hoja.filas.length - 1, "registro", "registros")}. Solo se guardan las columnas marcadas.{integrar && <> El archivo trae otras hojas con columnas distintas. <Boton tipo="enlace" onClick={integrar}>Integrar sus hojas</Boton></>}</p>
-      <div className="rejilla rejilla--justa">
+      <div className="rejilla rejilla--justa rejilla--ancha">
         <Campo rotulo="Registro, en singular"><input type="text" placeholder="hogar" value={p.uno} onChange={(x) => poner({ ...p, uno: x.target.value })} /></Campo>
         <Campo rotulo="En plural"><input type="text" placeholder="hogares" value={p.varios} onChange={(x) => poner({ ...p, varios: x.target.value })} /></Campo>
         <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{[...(p.continuo ? medicionesPara({ continuo: true }) : []), ...medicionesPara({}, p.medicion === CONTINUO ? undefined : p.medicion)].map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>

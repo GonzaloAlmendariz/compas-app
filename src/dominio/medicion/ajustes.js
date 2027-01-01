@@ -2,7 +2,8 @@
 //
 // 1. El dato se guarda como llegó. El ajuste se aplica al leerlo, así que se ve el valor original, el ajuste y el resultado.
 // 2. Una suma con una parte en blanco no se calcula: lo que falta no vale cero. Queda por revisar.
-// 3. Un ajuste vale para una pregunta de una fuente. Lo propone la app o lo elige una persona.
+// 3. "1.500" escrito como texto puede ser mil quinientos o uno y medio. No se convierte ni se suma: queda por revisar.
+// 4. Un ajuste vale para una pregunta de una fuente. Lo propone la app o lo elige una persona.
 import { clave, limpio, numero, redondear } from "../util.js";
 import { codigosSinDato, conMiles } from "./estandar.js";
 
@@ -10,17 +11,18 @@ export const AJUSTES = { factor: "Convertir la unidad", suma: "Sumar otras colum
 /** Los ajustes que admite una variable. */
 export const ajustesDe = (v) => (v.clase === "codigo" ? ["junta", ...(v.cifras ? [] : ["prefijo"])] : v.clase === "entero" && !v.fecha ? ["factor", "suma"] : []);
 const BLANCO = "(en blanco)", ENTRE = { suma: " + ", junta: " / " };
-/** Lo que llegó en varias columnas, en un solo texto que deja ver cada parte. "" si todas están en blanco. */
-export const reunirPartes = (op, celdas) => { const l = celdas.map(limpio); return l.some(Boolean) ? l.map((x) => x || BLANCO).join(ENTRE[op]) : ""; };
+const DOS_LECTURAS = /^[-+]?[1-9]\d{0,2}[.,]\d{3}$/, sinDuda = (x) => (typeof x === "number" || !DOS_LECTURAS.test(limpio(x)) ? numero(x) : null);
+/** Lo que llegó en varias columnas, en un solo texto que deja ver cada parte. "" si todas están en blanco. Un número del Excel con tres decimales lleva un cero más, para que su texto tenga una sola lectura. */
+export const reunirPartes = (op, celdas) => { const l = celdas.map((x) => (op === "suma" && typeof x === "number" && DOS_LECTURAS.test(limpio(x)) ? `${limpio(x)}0` : limpio(x))); return l.some(Boolean) ? l.map((x) => x || BLANCO).join(ENTRE[op]) : ""; };
 
 /** El valor que se lee, o undefined si con ese dato el ajuste no se puede hacer. */
 export function ajustado(a, v, crudo) {
   if (!a || !limpio(crudo)) return crudo;
-  if (a.op === "factor") { const n = numero(crudo); return n === null ? (/\d/.test(limpio(crudo)) ? undefined : crudo) : codigosSinDato(v).includes(n) ? n : redondear(n * a.por, 6); }
+  if (a.op === "factor") { const n = sinDuda(crudo); return n === null ? (/\d/.test(limpio(crudo)) ? undefined : crudo) : codigosSinDato(v).includes(n) ? n : redondear(n * a.por, 6); }
   if (a.op === "prefijo") return `${a.texto}-${limpio(crudo)}`; // dos oficinas que numeran desde 1
   const l = limpio(crudo).split(ENTRE[a.op]); if (l.includes(BLANCO)) return undefined;
   if (a.op === "junta") return l.join("-");
-  const n = l.map(numero); return n.includes(null) ? undefined : redondear(n.reduce((x, y) => x + y, 0), 6);
+  const n = l.map(sinDuda); return n.includes(null) ? undefined : redondear(n.reduce((x, y) => x + y, 0), 6);
 }
 /** "× 1,000, de t a kg", "suma de Hombres y Mujeres". columna: el encabezado de la principal. */
 export function ajusteEnTexto(a, columna) {

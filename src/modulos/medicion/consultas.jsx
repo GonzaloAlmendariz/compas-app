@@ -5,7 +5,7 @@ import { hojasDeConsulta, leerConsulta, porConsultar } from "../../datos/consult
 import { leerArchivo } from "../../datos/kobo.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { nombreVariable, medicionAparte } from "../../dominio/medicion/estandar.js";
-import { mostrar } from "../../dominio/medicion/ordenar.js";
+import { enPantalla } from "../../dominio/medicion/ordenar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, hoyIso } from "../../textos/formatos.js";
@@ -58,7 +58,7 @@ function Respuestas({ r, quedan, cerrar }) {
       <dl className="pares"><div><dt>Fuente</dt><dd>{r.fuente.nombre}</dd></div><div><dt>Respuestas</dt><dd><b>{n}</b></dd></div><div><dt>Sin responder</dt><dd><b>{r.blancas}</b></dd></div>{r.pasadas > 0 && <div><dt>Ya resueltas o con otro dato</dt><dd><b>{r.pasadas}</b></dd></div>}{r.fallas.length > 0 && <div><dt>No se reconocen</dt><dd><b>{r.fallas.length}</b></dd></div>}</dl>
       {r.fallas.length > 0 && <ul className="aviso aviso--medio aviso--lista">{r.fallas.slice(0, 10).map((x) => <li key={x.n}>Fila {x.n}, {nombreVariable(x.lectura.variable)}: "{x.texto}". Sigue por revisar.</li>)}{r.fallas.length > 10 && <li>y {r.fallas.length - 10} más</li>}</ul>}
       {n > 0 && <table className="tabla tabla--apila"><thead><tr><th scope="col">Dato</th><th scope="col">Respuesta</th><th scope="col">Comentario</th></tr></thead><tbody>
-        {r.respuestas.slice(0, 50).map((x) => <tr key={x.lectura.clave}><td><b>{x.lectura.crudo ? `"${x.lectura.crudo}"` : "En blanco"}</b><small>{nombreVariable(x.lectura.variable)}, {x.lectura.registros.length > 1 ? contar(x.lectura.registros.length, "registro", "registros") : x.lectura.registros[0].codigo ?? `registro ${x.lectura.registros[0].fila + 1}`}</small></td><td data-r="Respuesta">{x.valor === null ? "Sin dato" : mostrar(x.lectura.variable, x.valor)}</td><td data-r="Comentario">{x.comentario || <span className="apagado">Sin comentario</span>}</td></tr>)}</tbody></table>}
+        {r.respuestas.slice(0, 50).map((x) => <tr key={x.lectura.clave}><td><b>{x.lectura.crudo ? `"${x.lectura.crudo}"` : "En blanco"}</b><small>{nombreVariable(x.lectura.variable)}, {x.lectura.registros.length > 1 ? contar(x.lectura.registros.length, "registro", "registros") : x.lectura.registros[0].codigo ?? `registro ${x.lectura.registros[0].fila + 1}`}</small></td><td data-r="Respuesta">{x.valor === null ? "Sin dato" : enPantalla(x.lectura.variable, x.valor)}</td><td data-r="Comentario">{x.comentario || <span className="apagado">Sin comentario</span>}</td></tr>)}</tbody></table>}
       {n > 50 && <p className="apagado">y {n - 50} más</p>}
       <div className="rejilla rejilla--justa"><Campo rotulo="Persona que respondió"><input type="text" value={persona} onChange={(x) => poner(x.target.value)} /></Campo></div>
       <div className="botones"><Boton tipo="principal" motivo={!n ? "No hay respuestas para aplicar" : !persona.trim() ? "Falta la persona que respondió" : ""} onClick={aplicar}>Aplicar {contar(n, "respuesta", "respuestas")}</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>

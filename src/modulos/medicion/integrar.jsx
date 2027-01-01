@@ -5,7 +5,7 @@ import { armarFuente } from "../../datos/fuentes.js";
 import { ajusteEnTexto, ajustesDe, faltaEnAjuste } from "../../dominio/medicion/ajustes.js";
 import { CLASE_COLUMNA, faltaEnColumnas, indicadoresDesde } from "../../dominio/medicion/desde-hoja.js";
 import { CONTINUO, medicionesPara } from "../../dominio/medicion/estandar.js";
-import { agrupar, aparte, codigosRepetidos, conColumna, confirmar, estandarDe, sinHoja } from "../../dominio/medicion/integrar.js";
+import { aparte, codigosRepetidos, conColumna, conHojaCambiada, conHojaNueva, confirmar, estandarDe, sinHoja } from "../../dominio/medicion/integrar.js";
 import { limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, hoyIso } from "../../textos/formatos.js";
@@ -21,7 +21,7 @@ const sinUsar = (t, k, grupos) => { const u = usadas(t, k, grupos); return t.col
 export function Integrar({ e, p, poner, anadir, crear }) {
   const { tablas, grupos } = p, s = useMemo(() => estandarDe(tablas, grupos), [tablas, grupos]), entrada = useRef(null), [abierto, abrir] = useState(null);
   const pone = (g) => poner({ ...p, grupos: g }), cambia = (id, c) => pone(grupos.map((g) => (g.id === id ? { ...g, ...c } : g)));
-  const conTablas = (l) => poner({ ...p, tablas: l, grupos: agrupar(l) }), otraTabla = (k, t) => conTablas(tablas.map((x, i) => (i === k ? t : x)));
+  const otraTabla = (k, t) => { const l = tablas.map((x, i) => (i === k ? t : x)); poner({ ...p, tablas: l, grupos: conHojaCambiada(l, grupos, k) }); }, conOtraHoja = (k, t) => { const l = [...tablas.slice(0, k + 1), t, ...tablas.slice(k + 1)]; poner({ ...p, tablas: l, grupos: conHojaNueva(l, grupos, k + 1) }); };
   const comunes = grupos.filter((g) => Object.keys(g.partes).length > 1 || g.nueva), solas = grupos.filter((g) => !comunes.includes(g)), dudas = grupos.flatMap((g) => (g.usar ? Object.keys(s.resumenes[g.id].dudas) : [])), repetidos = useMemo(() => codigosRepetidos(tablas, grupos), [tablas, grupos]);
   const ajenas = tablas.length > 1 ? tablas.filter((t, k) => !comunes.some((g) => g.partes[k])) : [], total = tablas.reduce((n, t) => n + registros(t), 0), propuestos = indicadoresDesde(s.variables, p.varios);
   const mezcla = new Set(tablas.map((t) => t.medicion === CONTINUO)).size > 1, sinFactor = grupos.flatMap((g) => (g.usar ? Object.values(s.resumenes[g.id].ajustes).map((a) => [faltaEnAjuste(a), s.resumenes[g.id].columna.nombre]) : [])).find(([x]) => x);
@@ -36,7 +36,7 @@ export function Integrar({ e, p, poner, anadir, crear }) {
         <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label="Archivos que se integran"><table className="tabla tabla--integrar-archivos"><thead><tr><th scope="col">Archivo</th><th scope="col">Hoja</th><th scope="col">Encabezados</th>{(mezcla || tablas.some((t) => t.medicion !== CONTINUO) || !e.continuo) && <th scope="col">Medición</th>}<th scope="col">Columnas que entran</th><th aria-label="Acciones" /></tr></thead><tbody>
           {tablas.map((t, k) => { const fuera = sinUsar(t, k, grupos), libres = hojasLibres(tablas, t); return <tr key={k}>
             <td><b>{t.archivo}</b><small>{contar(registros(t), "registro", "registros")}</small></td>
-            <td>{t.hojas.length > 1 ? <select aria-label={`Hoja de ${t.archivo}`} value={t.iHoja} onChange={(x) => otraTabla(k, conEsaHoja(t, Number(x.target.value)))}>{t.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}</option>)}</select> : t.hojas[0].nombre}{libres.length > 0 && <Boton tipo="enlace" onClick={() => conTablas([...tablas.slice(0, k + 1), deOtraHoja(t, libres[0]), ...tablas.slice(k + 1)])}>Añadir "{t.hojas[libres[0]].nombre}"</Boton>}</td>
+            <td>{t.hojas.length > 1 ? <select aria-label={`Hoja de ${t.archivo}`} value={t.iHoja} onChange={(x) => otraTabla(k, conEsaHoja(t, Number(x.target.value)))}>{t.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}</option>)}</select> : t.hojas[0].nombre}{libres.length > 0 && <Boton tipo="enlace" onClick={() => conOtraHoja(k, deOtraHoja(t, libres[0]))}>Añadir "{t.hojas[libres[0]].nombre}"</Boton>}</td>
             <td><select aria-label={`Fila con los encabezados de ${t.archivo}`} value={t.fila} onChange={(x) => otraTabla(k, conEsaHoja(t, t.iHoja, Number(x.target.value)))}>{t.hojas[t.iHoja].filas.slice(0, Math.max(20, t.fila + 1)).map((f, i) => <option key={i} value={i}>{`Fila ${i + 1}: ${f.map(limpio).filter(Boolean).slice(0, 3).join(", ").slice(0, 44) || "vacía"}`}</option>)}</select></td>
             {(mezcla || tablas.some((y) => y.medicion !== CONTINUO) || !e.continuo) && <td><select aria-label={`Medición de ${t.archivo}`} value={t.medicion} onChange={(x) => poner({ ...p, tablas: tablas.map((y, i) => (i === k ? { ...y, medicion: x.target.value } : y)) })}>{[...(e.continuo ? medicionesPara({ continuo: true }) : []), ...medicionesPara({}, t.medicion === CONTINUO ? undefined : t.medicion)].map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></td>}
             <td>{usadas(t, k, grupos).size} de {t.cols.length}{fuera.length > 0 && <small title={fuera.map((c) => `${c.columna}${c.aviso ? `: ${c.aviso.toLowerCase()}` : ""}`).join("\n")}>Fuera: {fuera.slice(0, 3).map((c) => c.columna).join(", ")}{fuera.length > 3 && ` y ${fuera.length - 3} más`}</small>}</td>

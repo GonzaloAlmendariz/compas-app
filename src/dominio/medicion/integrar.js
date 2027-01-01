@@ -5,7 +5,7 @@
 // 3. Ninguna columna se descarta sin decirlo: lo que está en una sola hoja también se ofrece.
 // 4. Las respuestas que dicen lo mismo de otra forma ("H" y "Hombre") no se unen solas. Quedan propuestas para Revisión.
 import { clave, limpio } from "../util.js";
-import { factorEntre, unidadEn, unidadEnTexto } from "./ajustes.js";
+import { UNIDAD, factorEntre, unidadEn, unidadEnTexto } from "./ajustes.js";
 import { diceCodigo, opcionesDe, proponerColumnas, sinMayusculas, variablesDesde } from "./desde-hoja.js";
 import { diceSinDato, proponerOpcion } from "./ordenar.js";
 
@@ -43,13 +43,15 @@ const entra = (c) => c.usar || (c.clase === "fecha" && !c.aviso && !/nacim|nacio
 
 /**
  * @param tablas [{ cols: lo que da proponerColumnas }]
+ * @param antes grupos ya decididos. Las tablas que están en ellos no se vuelven a proponer
+ * @param nuevas las tablas por ubicar cuando hay grupos decididos
  * @returns [{ id, usar, partes: { [tabla]: { j, por } } }], primero lo que comparten más hojas
  */
-export function agrupar(tablas) {
-  const todas = tablas.map((t, k) => t.cols.map((c) => ({ k, c, r: rasgos(c) }))), orden = tablas.map((_, k) => k).sort((a, b) => tablas[b].cols.filter(entra).length - tablas[a].cols.filter(entra).length || a - b), grupos = [];
+export function agrupar(tablas, antes = [], nuevas = tablas.map((_, k) => k)) {
+  const todas = tablas.map((t, k) => t.cols.map((c) => ({ k, c, r: rasgos(c) }))), orden = [...nuevas].sort((a, b) => tablas[b].cols.filter(entra).length - tablas[a].cols.filter(entra).length || a - b), grupos = antes.map((g) => ({ antes: g, l: Object.entries(g.partes).flatMap(([k, p]) => todas[k].filter((x) => x.c.j === p.j)), por: {} })).filter((g) => g.l.length || g.antes.nueva);
   for (const k of orden) {
     const suyas = todas[k].filter((x) => x.c.posibles.length && x.c.aviso !== "Posible dato personal" && x.c.aviso !== "Número de fila"), pares = [];
-    for (const x of suyas) for (const g of grupos) { const l = g.l.map((y) => parecido(x, y)).sort((a, b) => b.n - a.n)[0]; if (l.n >= MINIMO && (entra(x.c) || l.n === 1)) pares.push({ x, g, ...l }); }
+    for (const x of suyas) for (const g of grupos) { if (!g.l.length) continue; const l = g.l.map((y) => parecido(x, y)).sort((a, b) => b.n - a.n)[0]; if (l.n >= MINIMO && (entra(x.c) || l.n === 1)) pares.push({ x, g, ...l }); }
     pares.sort((a, b) => b.n - a.n); const puestas = new Set(), llenos = new Set();
     for (const p of pares) {
       if (puestas.has(p.x) || llenos.has(p.g)) continue;
@@ -58,8 +60,10 @@ export function agrupar(tablas) {
     }
     for (const x of suyas) if (!puestas.has(x) && entra(x.c)) grupos.push({ l: [x], por: { [k]: "nombre" } });
   }
+  const partesDe = (g) => Object.fromEntries(g.l.map((x) => [x.k, g.por[x.k] ? { j: x.c.j, por: g.por[x.k] } : g.antes.partes[x.k]])), ultimo = Math.max(0, ...antes.map((g) => Number(g.id.slice(1))));
+  if (antes.length) return grupos.map((g, i) => ({ ...(g.antes ? conUnidad(tablas, g.antes) : { id: `g${ultimo + i + 1}`, usar: true }), partes: partesDe(g) })); // lo decidido queda en su lugar y lo nuevo va al final
   return grupos.map((g, i) => ({ g, i })).sort((a, b) => (b.g.l[0].c.clase === "codigo") - (a.g.l[0].c.clase === "codigo") || b.g.l.length - a.g.l.length || a.i - b.i)
-    .map(({ g }, i) => ({ id: `g${i + 1}`, usar: true, partes: Object.fromEntries(g.l.map((x) => [x.k, { j: x.c.j, por: g.por[x.k] }])) }));
+    .map(({ g }, i) => ({ id: `g${i + 1}`, usar: true, partes: partesDe(g) }));
 }
 
 const SEXO = [[/^(h|hombres?|varon(es)?|masculino|masc)$/, "Hombre"], [/^(mujer(es)?|femenino|fem|f)$/, "Mujer"]];
@@ -108,7 +112,7 @@ export function resumen(tablas, g) {
   } else for (const x of l) { const elegido = g.ajustes?.[x.k]; if (elegido) ajustes[x.k] = elegido; else if (elegido === undefined && clase === "codigo" && ajusteDeMes(tablas[x.k].hoja, x.p.j)) ajustes[x.k] = ajusteDeMes(tablas[x.k].hoja, x.p.j); }
   const u = clase === "opciones" || clase === "multiple" ? unirRespuestas(l.map((x) => valoresDe(tablas[x.k], x.p.j, clase))) : { opciones: [], iguales: [] };
   const conUnidad = unidad && r.get(primero)?.unidad, nombre = g.nombre ?? (conUnidad && /[([]/.test(primero.c.nombre) ? limpio(primero.c.nombre.replace(/\s*[([][^)\]]*[)\]]/, "")) : primero?.c.nombre ?? ""), fechas = l.filter((x) => x.c.desde !== undefined);
-  return { iguales: u.iguales, dudas, ajustes, unidad: unidad && unidadEnTexto(unidad), posibles, columna: { j: g.id, usar: g.usar, clase, nombre, pregunta: primero?.c.pregunta ?? nombre, opciones: u.opciones, forma: Object.keys(ajustes).length ? { prefijo: "", cifras: 0 } : formaComun(l.map((x) => x.c.forma)), maximo, decimales, ...(fechas.length && { desde: Math.min(...fechas.map((x) => x.c.desde)), hasta: Math.max(...fechas.map((x) => x.c.hasta)) }) } };
+  return { iguales: u.iguales, dudas, ajustes, unidad: unidad && unidadEnTexto(unidad), enUnidad: unidad, posibles, columna: { j: g.id, usar: g.usar, clase, nombre, pregunta: primero?.c.pregunta ?? nombre, opciones: u.opciones, forma: Object.keys(ajustes).length ? { prefijo: "", cifras: 0 } : formaComun(l.map((x) => x.c.forma)), maximo, decimales, ...(fechas.length && { desde: Math.min(...fechas.map((x) => x.c.desde)), hasta: Math.max(...fechas.map((x) => x.c.hasta)) }) } };
 }
 const valoresDe = (t, j, clase) => t.hoja.filas.slice(1).map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)).flatMap((x) => (clase === "multiple" ? x.split(/[;,|]/).map(limpio).filter(Boolean) : [x]));
 /** Con una fila por mes, el mismo código vuelve cada mes: el registro es el código en ese mes. */
@@ -137,6 +141,11 @@ export function estandarDe(tablas, grupos) {
   };
 }
 
+/** La unidad que ya tenía la pregunta. Sin fijarla, un archivo más grande en otra unidad cambiaría el sentido de un factor escrito a mano. */
+function conUnidad(tablas, g) {
+  if (g.unidad) return g; const a = Object.values(g.ajustes ?? {}).find((x) => x?.op === "factor" && x.a)?.a, unidad = (a && (Object.keys(UNIDAD).find((u) => UNIDAD[u] === a) ?? a)) ?? (Object.keys(g.partes).length ? resumen(tablas, g).enUnidad : null);
+  return unidad ? { ...g, unidad } : g;
+}
 // Cambios que hace una persona. Una columna está en una sola pregunta
 /** Pone la columna j de una hoja en una pregunta, o la deja sin columna con null. */
 export function conColumna(grupos, id, k, j) {
@@ -145,5 +154,10 @@ export function conColumna(grupos, id, k, j) {
 /** Separa una columna en una pregunta propia. */
 export const aparte = (grupos, id, k) => { const g = grupos.find((x) => x.id === id), p = g?.partes[k]; if (!p || Object.keys(g.partes).length < 2) return grupos; const n = Math.max(0, ...grupos.map((x) => Number(x.id.slice(1)))) + 1; return [...conColumna(grupos, id, k, null), { id: `g${n}`, usar: true, partes: { [k]: { j: p.j, por: "nombre" } } }]; };
 export const confirmar = (grupos, cuales = () => true) => grupos.map((g) => ({ ...g, vistas: { ...g.vistas, ...Object.fromEntries(Object.keys(g.partes).filter((k) => cuales(g, k)).map((k) => [k, true])) } }));
+/** Al añadir una tabla en el lugar k, las siguientes se corren uno y lo elegido se conserva. */
+const conLugar = (grupos, k) => { const sube = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([x, y]) => [Number(x) >= k ? Number(x) + 1 : x, y])); return grupos.map((g) => ({ ...g, partes: sube(g.partes), ajustes: sube(g.ajustes), vistas: sube(g.vistas) })); };
+/** Se añade otra hoja, o se lee de otra forma la que ya estaba: lo decidido en las demás no cambia y solo se ubican sus columnas. */
+export const conHojaNueva = (tablas, grupos, k) => agrupar(tablas, conLugar(grupos, k), [k]);
+export const conHojaCambiada = (tablas, grupos, k) => agrupar(tablas, conLugar(sinHoja(grupos, k), k), [k]);
 /** Al quitar una hoja, las demás conservan lo elegido. */
-export const sinHoja = (grupos, k) => { const baja = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([x]) => Number(x) !== k).map(([x, y]) => [Number(x) > k ? x - 1 : x, y])); return grupos.map((g) => ({ ...g, partes: baja(g.partes), ajustes: baja(g.ajustes), vistas: baja(g.vistas) })).filter((g) => Object.keys(g.partes).length); };
+export const sinHoja = (grupos, k) => { const baja = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([x]) => Number(x) !== k).map(([x, y]) => [Number(x) > k ? x - 1 : x, y])); return grupos.map((g) => ({ ...g, partes: baja(g.partes), ajustes: baja(g.ajustes), vistas: baja(g.vistas) })).filter((g) => Object.keys(g.partes).length || g.nueva); };

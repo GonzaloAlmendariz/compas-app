@@ -435,10 +435,10 @@ Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al p
 Un estudio puede empezar con varios archivos que miden lo mismo con columnas distintas (`medicion/integrar.jsx`, `dominio/medicion/integrar.js`). En la portada se eligen juntos. Un solo archivo con varias hojas distintas también ofrece integrarlas.
 
 1. Dos columnas son la misma pregunta si se llaman igual, si sus nombres se parecen o si traen las mismas respuestas. Solo la primera razón no pide confirmar. Si una columna se parece por igual a dos, no se elige ninguna.
-2. Lo que está en un solo archivo también se ofrece. Las columnas que quedan fuera se nombran, con su motivo.
+2. Lo que está en un solo archivo también se ofrece. Las columnas que quedan fuera se nombran, con su motivo. Al añadir un archivo o cambiar de hoja, lo ya decidido se conserva y solo se ubican las columnas nuevas.
 3. Lo que no se confirmó entra como "Sin confirmar" en su fuente, igual que en una carga normal.
-4. Las respuestas que dicen lo mismo de otra forma, como "H" y "Hombre", no se unen solas: quedan propuestas en Revisión. "M" es mujer junto a "H" y masculino junto a "F".
-5. Un ajuste (`dominio/medicion/ajustes.js`) lleva una columna a la pregunta: convertir la unidad, sumar columnas, completar un código con otra columna o distinguir los códigos de cada oficina. El dato se guarda como llegó y el ajuste se aplica al leerlo. Una suma con una parte en blanco queda por revisar.
+4. Las respuestas que dicen lo mismo de otra forma, como "H" y "Hombre", no se unen solas: quedan propuestas en Revisión. "M" es mujer junto a "H" y masculino junto a "F". Se propone por lo que trae su propia fuente, no por lo decidido en otra, y pide comprobarlo.
+5. Un ajuste (`dominio/medicion/ajustes.js`) lleva una columna a la pregunta: convertir la unidad, sumar columnas, completar un código con otra columna o distinguir los códigos de cada oficina. El dato se guarda como llegó y el ajuste se aplica al leerlo. Una suma con una parte en blanco queda por revisar. También un texto como "1.500", que puede ser mil quinientos o uno y medio.
 6. Entre unidades conocidas, como toneladas y kilos, el factor lo propone la app. Un saco, un quintal, una arroba o un galón cambian según el lugar: el factor lo escribe una persona.
 7. Un archivo nuevo usa lo ya decidido en las demás fuentes: el mismo encabezado va a la misma pregunta y con el mismo ajuste (`por: "fuente"` en `emparejar`).
 8. Una tabla con los meses en columnas se lee con una fila por mes (`datos/por-mes.js`). Hace falta que el año esté en el encabezado, el título, la hoja o el nombre del archivo. Los últimos meses sin datos no entran, y uno en blanco en medio sí, como dato que falta.

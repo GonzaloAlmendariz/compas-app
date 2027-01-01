@@ -39,5 +39,5 @@ export async function leerTablas(e, archivos) {
   for (const f of archivos) { try { tablas.push(await leerTabla(e, f)); } catch (x) { fallas.push(`${f.name}: ${x.message}.`); } }
   return { tablas, fallas };
 }
-/** Lo que se propone al juntar varias tablas. */
-export const alIntegrar = (e, tablas, antes = {}) => ({ uno: "", varios: "", continuo: Boolean(e.continuo), ...antes, integra: true, tablas, grupos: agrupar(tablas) });
+/** Lo que se propone al juntar varias tablas. Si ya se estaban integrando, las nuevas van al final y lo decidido se conserva. */
+export const alIntegrar = (e, tablas, antes = {}) => ({ uno: "", varios: "", continuo: Boolean(e.continuo), ...antes, integra: true, tablas, grupos: antes.grupos?.length ? agrupar(tablas, antes.grupos, tablas.map((_, k) => k).slice(antes.tablas.length)) : agrupar(tablas) });

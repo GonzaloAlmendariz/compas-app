@@ -8,10 +8,10 @@ import { leerArchivo } from "../src/datos/kobo.js";
 import { lugarEnArchivo } from "../src/datos/origen.js";
 import { conColumnasPorMes, mesEn } from "../src/datos/por-mes.js";
 import { escribirXlsx } from "../src/datos/xlsx.js";
-import { ajustado, ajusteEnTexto, factorEntre, unidadEn } from "../src/dominio/medicion/ajustes.js";
+import { ajustado, ajusteEnTexto, factorEntre, reunirPartes, unidadEn } from "../src/dominio/medicion/ajustes.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
-import { agrupar, aparte, codigosRepetidos, conColumna, confirmar, estandarDe, sinHoja, tablaDe, unirRespuestas } from "../src/dominio/medicion/integrar.js";
-import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
+import { agrupar, aparte, codigosRepetidos, conColumna, conHojaCambiada, conHojaNueva, confirmar, estandarDe, sinHoja, tablaDe, unirRespuestas } from "../src/dominio/medicion/integrar.js";
+import { enPantalla, ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { hojasDeBaseIntegrada } from "../src/datos/base-integrada.js";
 import { leerPrevia } from "../src/modulos/medicion/previa.js";
 import { abrirApp } from "./navegador.mjs";
@@ -36,7 +36,10 @@ test("integrar: la cifra suma kilos y toneladas en la misma unidad, y el dato qu
   // 1200 + 800 + 500 + 300 = 2800. 1.5 + 0.7 + 2 + 0.25 = 4.45 t = 4450 kg
   assert.equal(o.registros.reduce((n, r) => n + r.valores[kilos], 0), 7250); assert.equal(fuentes[1].filas[0][kilos], 1.5);
   // "H" y "M" no se deciden solas: quedan propuestas
-  const p = revision(e, o).pendientes; assert.deepEqual(p.map((l) => [l.crudo, l.propuesta?.valor]).sort(), [["H", "hombre"], ["M", "mujer"]]); assert.equal(p[0].propuesta.motivo, "Otro de los archivos lo escribe así");
+  const p = revision(e, o).pendientes; assert.deepEqual(p.map((l) => [l.crudo, l.propuesta?.valor]).sort(), [["H", "hombre"], ["M", "mujer"]]); assert.equal(p.find((l) => l.crudo === "H").propuesta.motivo, "Otro de los archivos lo escribe así"); assert.equal(p.find((l) => l.crudo === "M").propuesta.motivo, 'La fuente también trae "H". Comprueba que "M" no sea masculino'); assert.equal(p.find((l) => l.crudo === "M").registros.length, 2); // una decisión para toda la fuente
+  // Ya resuelta "M" como mujer en una fuente, la siguiente trae "F" y "M": ahí es hombre. Con solo "M" no se propone nada
+  const sexo = s.variables.find((v) => v.nombre === "Sexo").id, mas = (id, l) => ({ ...fuentes[1], id, filas: fuentes[1].filas.map((f, i) => ({ ...f, [sexo]: l[i % l.length] })) }), con = { ...e, valores: { [p.find((l) => l.crudo === "M").clave]: { valor: "mujer", autor: "A", motivo: "x", fecha: "2026-01-01" } } }, propone = (l) => { const y = { ...con, fuentes: [...fuentes, mas("otra", l)] }; return revision(y, ordenar(y)).pendientes.find((x) => x.fuente.id === "otra" && x.crudo === "M").propuesta; };
+  assert.equal(propone(["F", "M"]).valor, "hombre"); assert.equal(propone(["H", "M"]).valor, "mujer"); assert.equal(propone(["M"]), null);
 });
 test("integrar: una hoja sin código no impide las demás, y mover una columna la quita de donde estaba", () => {
   const ESTE = tabla([["Comunidad", "Hombres", "Mujeres"], ["Quilla", 3, 4], ["Quilla", 5, 6], ["Los Molles", 7, 9], ["Los Molles", 8, 2]]), t = [NORTE, ESTE], g = agrupar(t), s = estandarDe(t, g); assert.equal(s.variables[0].auto, true); assert.equal(s.variables[0].cifras, 0);
@@ -55,6 +58,22 @@ test("ajustes: unidades, sumas y códigos en dos partes. Lo que falta no vale ce
   assert.equal(ajustado({ op: "suma", con: ["b"] }, n, "3 + 4"), 7); assert.equal(ajustado({ op: "suma", con: ["b"] }, n, "3 + (en blanco)"), undefined); assert.equal(ajustado({ op: "junta", con: ["b"] }, { clase: "codigo" }, "Quilla / 7"), "Quilla-7");
   assert.equal(ajusteEnTexto({ op: "suma", con: ["Mujeres"] }, "Hombres"), "suma de Hombres y Mujeres"); assert.equal(factorEntre("t", "kg"), 1000); assert.equal(factorEntre("saco", "kg"), null);
   assert.deepEqual(["Producción (t)", "Cosecha en kg", "Kilos cosechados", "Días de riego", "Tiempo (min)", "Cosecha qq", "Edad", "Nombre"].map((x) => unidadEn(x)?.unidad ?? null), ["t", "kg", "kg", null, "min", "qq", null, null]);
+});
+test("ajustes: un texto con dos lecturas no se convierte ni se suma, y un número del Excel sí", () => {
+  const n = { clase: "entero" }, t = { op: "factor", por: 1000 }, s = { op: "suma", con: ["b"] };
+  for (const x of ["1.500", "1,500", "12.345"]) { assert.equal(ajustado(t, n, x), undefined); assert.equal(ajustado(s, n, `${x} + 2`), undefined); }
+  assert.equal(ajustado(t, n, 1.125), 1125); assert.equal(ajustado(t, n, "0.500"), 500); assert.equal(ajustado(t, n, "1500"), 1500000); // 1.125 t = 1125 kg
+  assert.equal(ajustado(s, n, reunirPartes("suma", [1.125, 2])), 3.125); assert.equal(ajustado(s, n, reunirPartes("suma", ["1.125", 2])), undefined);
+  assert.equal(enPantalla({ clase: "entero", nombre: "Cosecha" }, 1012), "1,012"); assert.equal(enPantalla({ clase: "entero", nombre: "Año de siembra" }, 2024), "2024"); assert.equal(enPantalla({ clase: "entero", nombre: "Cosecha" }, null), "");
+});
+test("integrar: añadir un archivo, otra hoja o cambiar la hoja de uno conserva lo ya decidido", () => {
+  const ESTE = tabla([["Código", "Comunidad", "Sacos cosechados", "Cosecha extra"], ["P-21", "Quilla", 4, 1], ["P-22", "Quilla", 5, 2], ["P-23", "Los Molles", 6, 3]]), OTRA = tabla([["Código", "Comunidad", "Cosecha (t)"], ...Array.from({ length: 12 }, (_, i) => [`P-${i + 31}`, i % 2 ? "Quilla" : "Los Molles", (i % 5) + 1.5])]);
+  const antes = confirmar(agrupar([NORTE, ESTE])), kg = antes.find((g) => g.partes[0]?.j === 3), sexo = antes.find((g) => g.partes[0]?.j === 2), mia = { op: "factor", por: 46, de: "sacos", a: "kg" };
+  const decididos = conColumna(antes, kg.id, 1, 2).map((g) => (g.id === kg.id ? { ...g, nombre: "Producción", ajustes: { 1: mia } } : g.id === sexo.id ? { ...g, usar: false } : g));
+  const comprueba = (t, g, k) => { const c = g.find((x) => x.id === kg.id), r = estandarDe(t, g).resumenes[c.id]; assert.equal(c.nombre, "Producción"); assert.deepEqual(c.ajustes[k], mia); assert.equal(r.unidad, "kg"); assert.equal(g.find((x) => x.id === sexo.id).usar, false); return r; }; // la tercera trae más filas y en toneladas: la pregunta sigue en kg
+  let t = [NORTE, ESTE, OTRA], g = agrupar(t, decididos, [2]), r = comprueba(t, g, 1); assert.equal(r.ajustes[2].por, 1000); assert.equal(Object.keys(r.dudas).join(), "2"); assert.equal(new Set(g.map((x) => x.id)).size, g.length);
+  t = [NORTE, OTRA, ESTE]; r = comprueba(t, conHojaNueva(t, decididos, 1), 2); assert.equal(r.ajustes[1].por, 1000);
+  t = [OTRA, ESTE]; g = conHojaCambiada(t, decididos.map((x) => (x === decididos.find((y) => y.id === sexo.id) ? { ...x, nueva: true } : x)), 0); r = comprueba(t, g, 1); assert.equal(r.ajustes[0].por, 1000);
 });
 test("ajustes: una suma de dos columnas guarda las dos partes, y se conserva al actualizar la fuente", () => {
   const v = [{ id: "codigo", uso: "identificacion", clase: "codigo", nombre: "Código", prefijo: "", cifras: 0 }, { id: "personas", clase: "entero", nombre: "Personas", minimo: 0, maximo: 100, conserva: true }], e = { variables: v, indicadores: [], fuentes: [], valores: {}, repetidos: {}, padron: [] };

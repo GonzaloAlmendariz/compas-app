@@ -16,7 +16,7 @@ import { ajustado } from "./ajustes.js";
 import { proponerCantidad } from "./cantidades.js";
 import { esOtraCorta, nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, enIdiomas, limpio } from "../util.js";
-import { codigosSinDato, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { codigosSinDato, conMiles, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { deSerie, fechaEnTexto, fechaSinAnio, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
@@ -316,12 +316,21 @@ export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = p
   });
 }
 
+const DE_HOMBRE = /^(h|hombres?|varon(es)?|masculino|masc)$/, DE_MUJER = /^(f|mujer(es)?|femenino|fem)$/;
+/** Una "M" suelta es mujer junto a "H" y masculino junto a "F", así que no se hereda de otra fuente: se propone por lo que trae la suya. undefined si no es una "M" de sexo, null si no hay cómo saberlo. */
+function proponerM(l) {
+  if (clave(l.crudo) !== "m" || l.variable.clase !== "opciones") return undefined;
+  const o = (r) => l.variable.opciones.find((x) => r.test(clave(x.rotulo))), hombre = o(DE_HOMBRE), mujer = o(DE_MUJER); if (!hombre || !mujer) return undefined;
+  const trae = [...new Set(l.fuente.filas.map((f) => limpio(f[l.variable.id])))], h = trae.find((x) => DE_HOMBRE.test(clave(x))), f = trae.find((x) => DE_MUJER.test(clave(x))); if (Boolean(h) === Boolean(f)) return null;
+  return h ? { valor: mujer.valor, motivo: `La fuente también trae "${h}". Comprueba que "M" no sea masculino` } : { valor: hombre.valor, motivo: `La fuente también trae "${f}". Comprueba que "M" no sea mujer` };
+}
 /** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. También las que vinieron con el estándar de otro estudio (e.equivalencias), si aquí no hay una. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
 function proponerDesdeOtras(lecturas, deOtro = []) {
   const antes = new Map(), traidas = new Map(deOtro.map((x) => [`${x.v}|${x.crudo}`, x]));
   for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
   for (const l of lecturas.values()) {
     if (l.decision || !conOpciones(l.variable)) continue;
+    const m = proponerM(l); if (m !== undefined) { l.propuesta = m; continue; }
     const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
     if (a) { l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` }; continue; }
     const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: t.motivo ?? `Resuelto antes en el estudio "${t.de}"` };
@@ -358,6 +367,8 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 }
 
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
+/** Igual que mostrar, con separador de miles en las cantidades. Un año se escribe sin él. */
+export const enPantalla = (v, valor, union) => (v.clase === "entero" && !esFecha(v) && !/(^|[^a-z])ano([^a-z]|$)/.test(clave(v.nombre)) ? conMiles(mostrar(v, valor)) : mostrar(v, valor, union));
 export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : esFecha(v) ? fechaEnTexto(valor) : String(valor));
 /** Un dato que espera a una persona deja el registro por revisar, lo use o no un indicador: así lo cuenta también Revisión. */
 export const estadoRegistro = (r) => (r.apartado ? (r.unido ? "unido" : "apartado") : !r.codigo || r.porRevisar.length || r.abiertas?.size || r.conflicto || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
