@@ -52,11 +52,12 @@ export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmac
       c.dispatchEvent(new w.Event(c.localName === "select" ? "change" : "input", { bubbles: true }));
       await espera();
     },
-    async archivo(etiqueta, nombre, bytes) {
+    async archivo(etiqueta, nombre, bytes) { await this.archivos(etiqueta, [[nombre, bytes]]); },
+    async archivos(etiqueta, lista) {
       const c = [...d.querySelectorAll("input[type=file]")].find((x) => x.getAttribute("aria-label") === etiqueta);
       const antes = d.querySelector(".emergente")?.textContent, nuevo = () => d.querySelector(".previa, [role=alert]") || (d.querySelector(".emergente") && d.querySelector(".emergente").textContent !== antes);
-      const f = { name: nombre, arrayBuffer: async () => Uint8Array.from(bytes).buffer, text: async () => new TextDecoder().decode(bytes) };
-      Object.defineProperty(c, "files", { value: [f], configurable: true });
+      const l = lista.map(([nombre, bytes]) => ({ name: nombre, arrayBuffer: async () => Uint8Array.from(bytes).buffer, text: async () => new TextDecoder().decode(bytes) }));
+      Object.defineProperty(c, "files", { value: l, configurable: true });
       c.dispatchEvent(new w.Event("change", { bubbles: true }));
       for (let i = 0; i < 50 && !nuevo(); i++) await espera(20);
       await espera();

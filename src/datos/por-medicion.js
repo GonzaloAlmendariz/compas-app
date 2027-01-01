@@ -3,6 +3,7 @@ import { clave, limpio } from "../dominio/util.js";
 import { TOTAL, ajenas, nombraUna } from "./hojas.js";
 import { esDelCodigo } from "./largas.js";
 import { momentoEn } from "./momentos.js";
+import { hereda } from "./origen.js";
 
 export const POR_MEDICION = ", con una fila por medición", MOMENTO = "Medición";
 /** "Peso inicial" y "Peso final" pueden ser dos variables de la misma medición: si el estándar las tiene, no se separan. */
@@ -24,7 +25,7 @@ export function conColumnasPorMedicion(e, hojas, reconoce = { nombra: nombraUna(
     const x = leer(reconoce, h.filas); if (!x) return [];
     const { i, id, columnas, momentos } = x, suyas = new Set(columnas.map((c) => c.j)), comunes = h.filas[i].map((t, j) => j).filter((j) => limpio(h.filas[i][j]) && !suyas.has(j)), restos = [...new Map(columnas.map((c) => [clave(c.resto), c.resto]))], con = new Map(columnas.map((c) => [`${c.momento} ${clave(c.resto)}`, c.j]));
     const cuerpo = h.filas.slice(i + 1), sobran = ajenas(cuerpo), suyos = cuerpo.filter((f) => !sobran.has(f) && !TOTAL.test(clave(f.find((y) => limpio(y)))));
-    const filas = momentos.flatMap((m) => suyos.flatMap((f) => { const l = restos.map(([r]) => f[con.get(`${m} ${r}`)] ?? ""); return l.some((y) => limpio(y)) || !columnas.some((c) => limpio(f[c.j])) && m === momentos[0] && limpio(f[id]) ? [[...comunes.map((j) => f[j] ?? ""), ...l, m]] : []; }));
+    const filas = momentos.flatMap((m) => suyos.flatMap((f) => { const l = restos.map(([r]) => f[con.get(`${m} ${r}`)] ?? ""); return l.some((y) => limpio(y)) || !columnas.some((c) => limpio(f[c.j])) && m === momentos[0] && limpio(f[id]) ? [hereda([...comunes.map((j) => f[j] ?? ""), ...l, m], f)] : []; }));
     return [{ nombre: `${h.nombre}${POR_MEDICION}`, deHojas: h.deHojas ?? [h.nombre], filas: [...h.filas.slice(0, i).filter((f) => f.filter((y) => limpio(y)).length === 1 && !momentoEn(f.find((y) => limpio(y)))), [...comunes.map((j) => h.filas[i][j]), ...restos.map(([, t]) => t), MOMENTO], ...filas] }];
   }), ...hojas];
 }

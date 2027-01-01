@@ -3,6 +3,7 @@
 // 1. La columna junta va antes de la primera de sus opciones, donde la pone Kobo cuando exporta de las dos formas.
 // 2. Si alguna celda no dice si la opción se marcó, no se junta nada: la persona elige qué hacer.
 // 3. Sin ninguna marca, la respuesta queda en blanco: no se sabe si no eligió ninguna o no respondió.
+import { hereda } from "./origen.js";
 import { columnasDeControl } from "../dominio/medicion/control.js";
 import { clave, enIdiomas, limpio } from "../dominio/util.js";
 
@@ -10,7 +11,7 @@ const MARCA = /^(1|1\.0|true|verdadero|si|yes|x|✓|marcado)$/, SIN_MARCA = /^(|
 const conColumnas = (hoja, nuevas, quitar = new Set()) => { // nuevas: Map(índice donde va → [encabezado, fila => valor])
   const ancho = hoja.filas[0].length, armar = (fila, da) => { const f = Array.from({ length: ancho }, (_, j) => fila[j] ?? ""); return f.flatMap((x, j) => { const n = nuevas.get(j); return [...(n ? [da(n, f)] : []), ...(quitar.has(j) ? [] : [x])]; }); };
   // La fila de títulos que va sobre el encabezado se mueve con sus columnas
-  return { ...hoja, ...(hoja.arriba && { arriba: armar(hoja.arriba, () => "") }), filas: hoja.filas.map((f, k) => armar(f, (n, x) => (k ? n[1](x) : n[0]))) };
+  return { ...hoja, ...(hoja.arriba && { arriba: armar(hoja.arriba, () => "") }), filas: hoja.filas.map((f, k) => hereda(armar(f, (n, x) => (k ? n[1](x) : n[0])), f)) };
 };
 
 /** Junta las columnas de cada pregunta de varias opciones del estándar que el archivo no trae en una sola. El valor lleva los nombres en Kobo, separados por espacio. */

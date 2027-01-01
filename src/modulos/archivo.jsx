@@ -1,3 +1,4 @@
+import { FORMATOS } from "./medicion/tablas.js";
 import { ESTE } from "../textos/lugar.js";
 import { useSoltados } from "../ui/soltados.jsx";
 import { Download, FileUp, FolderOpen, LockKeyhole } from "lucide-react";
@@ -85,7 +86,7 @@ export function Archivo({ calculo, ir }) {
       <Encabezado titulo="Archivo" />
       <section className="bloque principal">
                 <div className={cx("soltar principal__cabeza", encima && "es-encima")} onDragOver={(e) => { e.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(e) => { e.preventDefault(); ponerEncima(false); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Archivo exportado de Kobo" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
+          <input ref={entrada} type="file" accept={FORMATOS} hidden aria-label="Archivo exportado de Kobo" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <div>{trabajo.registros.length > 0 ? <><p className="gran-cifra"><b>{calculo.productores.length}</b>{" "}<span>{calculo.productores.length === 1 ? "evaluación" : "evaluaciones"} en {contar(trabajo.registros.length, "registro", "registros")}</span></p><p className="principal__nota">{a.nombre}, {fecha(a.cargado)}</p></> : <><h2>Registros de la evaluación</h2><p className="principal__nota">No hay registros cargados. Sirve un archivo de Kobo, Excel, CSV, LibreOffice, SPSS o Stata, que se lee en este equipo.</p></>}</div>
           <div className="botones"><Boton tipo={previa ? "borde" : "principal"} icono={FileUp} title="Kobo, Excel, CSV, LibreOffice, SPSS o Stata" onClick={() => entrada.current.click()}>Elegir archivo</Boton></div>
         </div>

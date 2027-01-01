@@ -3,10 +3,8 @@ import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, medicionDelTexto, nombreDeArchivo, nombreDeEstudio } from "../../datos/fuentes.js";
-import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
+import { corteDeMedicion, filaDeEncabezado, tablaDesde } from "../../datos/hojas.js";
 import { medicionDicha } from "../../datos/momentos.js";
-import { POR_MEDICION, conColumnasPorMedicionSinEstandar } from "../../datos/por-medicion.js";
-import { leerArchivo } from "../../datos/kobo.js";
 import { juntarSinEstandar } from "../../datos/separadas.js";
 import { CLASE_COLUMNA, conListas, faltaEnColumnas, indicadoresDesde, listasDesde, tiemposDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
 import { CONTINUO, MEDICIONES, esFecha, medicionesPara, primeraMedicion } from "../../dominio/medicion/estandar.js";
@@ -15,23 +13,29 @@ import { estudioVacio } from "../../ejemplo/estudio.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
+import { ajusteDeMes } from "../../dominio/medicion/integrar.js";
+import { Integrar, crearIntegrado } from "./integrar.jsx";
+import { FORMATOS, alIntegrar, conEsaHoja, deOtraHoja, hojaInicial, hojasDelArchivo, hojasLibres, leerTablas } from "./tablas.js";
 
 export function conHoja(p, iHoja, fila, corte = null) {
-  const hoja = juntarSinEstandar(tablaDesde(p.hojas[iHoja], fila, { corte })), cols = proponerColumnas(hoja), fechas = cols.filter((c) => c.clase === "fecha");
+  const hoja = { ...juntarSinEstandar(tablaDesde(p.hojas[iHoja], fila, { corte })), ...(p.hojas[iHoja].porMes && { porMes: true }) }, cols = proponerColumnas(hoja), fechas = cols.filter((c) => c.clase === "fecha");
   // Una sola fecha no da ninguna cuenta, pero ubica cada registro en su semana o en su mes
   return { ...p, iHoja, fila, corte, hoja, cols: p.continuo && fechas.length === 1 && !fechas[0].aviso && !/nacim|nacio/i.test(fechas[0].columna) ? cols.map((c) => (c === fechas[0] ? { ...c, usar: true } : c)) : cols };
 }
 /** Lo que se propone a partir de un archivo, antes de crear nada. */
 export async function leerPrevia(e, f) {
-  const hojas = conColumnasPorMedicionSinEstandar(conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())))));
-  if (!hojas.length) throw new Error("El archivo no tiene registros");
-  const i = hojas[0]?.nombre.endsWith(POR_MEDICION) ? 0 : hojaDelEstandar({ ...e, variables: [] }, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || primeraMedicion(e), continuo: Boolean(e.continuo), uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
+  const hojas = await hojasDelArchivo(e, f), i = hojaInicial(e, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || primeraMedicion(e), continuo: Boolean(e.continuo), uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
   if (corte) p.medicion = medicionDicha(corte.valor) ?? p.medicion;
   return corte ? conHoja(p, i, p.fila, corte) : p;
 }
 
 /** Un indicador propuesto se reconoce por lo que cuenta, que no cambia al editar los nombres. El primero viene marcado. */
-const huella = (i) => i.num ?? i.cond[0].v, elegido = (p, i, k) => p.indicadores?.[huella(i)] ?? k === 0;
+export const huella = (i) => i.num ?? i.cond[0].v, elegido = (p, i, k) => p.indicadores?.[huella(i)] ?? k === 0;
+/** Si no se elige ninguno de los propuestos, el estudio empieza con uno por completar. */
+export function primerIndicador(variables) {
+  const nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero" && !esFecha(v));
+  return con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
+}
 
 /** Las listas que dependen de otra vienen marcadas solo si todos los registros coinciden. */
 const conLista = (p, l) => p.listas?.[`${l.id} ${l.segun}`] ?? !l.fuera;
@@ -45,28 +49,33 @@ function armado(p) {
 /** Un estudio nuevo puede partir de una hoja que ya existe: propone las variables y carga sus registros. */
 export function DesdeArchivo({ e, ir }) {
   const [p, poner] = useSesion("desde.previa", null, false), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), entrada = useRef(null);
-  const abrir = async (f) => { if (!f) return; ponerError(""); try { poner(await leerPrevia(e, f)); } catch (x) { poner(null); ponerError(`${f.name}: ${x.message}.`); } };
-  useSoltados(([f]) => { abrir(f); });
+  const abrir = async (l, mas) => {
+    const [f] = l; if (!f) return; ponerError("");
+    if (l.length > 1 || mas) { const { tablas, fallas } = await leerTablas(e, l), todas = [...(mas ?? []), ...tablas]; ponerError(fallas.join(" ")); if (todas.length) poner(alIntegrar(e, todas, p?.integra ? p : p && { uno: p.uno, varios: p.varios })); return; }
+    try { poner(await leerPrevia(e, f)); } catch (x) { poner(null); ponerError(`${f.name}: ${x.message}.`); }
+  };
+  const suTabla = () => conEsaHoja({ archivo: p.archivo, nombre: nombreDeArchivo(p.archivo), hojas: p.hojas, medicion: p.medicion }, p.iHoja, p.fila, p.corte), yaEstan = () => (p?.integra ? p.tablas : p ? [suTabla()] : undefined);
+  const conSusHojas = () => { let l = [suTabla()]; for (let libres = hojasLibres(l, l[0]); libres.length; libres = hojasLibres(l, l[0])) l = [...l, deOtraHoja(l[0], libres[0])]; poner(alIntegrar(e, l, { uno: p.uno, varios: p.varios })); };
+  useSoltados((l) => { abrir(l, yaEstan()); });
   const crear = () => {
-    const { variables, columnas } = armado(p), base = { ...e, variables, fuentes: [], uno: limpio(p.uno), varios: limpio(p.varios) };
-    const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
-    const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero" && !esFecha(v));
-    const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
-    cambiarEstudio({ ...(e.continuo && { continuo: p.medicion === CONTINUO || undefined }), ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
+    const { variables: todas, columnas } = armado(p), codigo = todas.find((v) => v.clase === "codigo" && columnas[v.id] !== undefined), deMes = codigo && ajusteDeMes(p.hoja, columnas[codigo.id]), variables = (deMes ? todas.map((v) => (v === codigo ? { ...v, prefijo: "", cifras: 0 } : v)) : todas).map((v) => (v.clase === "codigo" ? v : { ...v, conserva: true })), base = { ...e, variables, fuentes: [], uno: limpio(p.uno), varios: limpio(p.varios) };
+    const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte, ajustes: deMes ? { [codigo.id]: deMes } : {} });
+    const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k));
+    cambiarEstudio({ ...(e.continuo && { continuo: p.medicion === CONTINUO || undefined }), ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primerIndicador(variables)], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
     poner(null); ir("estandar");
   };
   return (
     <div className="vista">
       <Encabezado titulo="Fuentes" />
-      <section className="bloque" aria-label="Crear el estándar desde una hoja">
-        <div className="bloque__titulo"><h2>Estándar desde una hoja</h2><p>Propone las variables, sus respuestas y sus rangos a partir de un archivo que ya tienes, y carga sus registros. Si prefieres empezar por los indicadores, ve a <Boton tipo="enlace" onClick={() => ir("estandar")}>Indicadores</Boton>.</p></div>
-        <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir(x.dataTransfer.files[0]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Hoja para el estándar" onChange={(x) => { abrir(x.target.files[0]); x.target.value = ""; }} />
-          <Boton tipo={p ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>Elegir archivo</Boton>
-          <p>Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor.</p>
-        </div>
+      <section className="bloque" aria-label="Crear el estándar desde archivos">
+        {p?.integra ? <div className="bloque__titulo"><h2>Integrar archivos</h2><p>Compás propone qué columnas responden la misma pregunta y tú lo confirmas. Los archivos no se modifican.</p></div> : <><div className="bloque__titulo"><h2>Estándar desde tus archivos</h2><p>Propone las variables, sus respuestas y sus rangos a partir de los archivos que ya tienes, y carga sus registros. Si son varios con columnas distintas, elígelos juntos. Si prefieres empezar por los indicadores, ve a <Boton tipo="enlace" onClick={() => ir("estandar")}>Indicadores</Boton>.</p></div>
+        <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files], yaEstan()); }}>
+          <input ref={entrada} type="file" accept={FORMATOS} multiple hidden aria-label="Hoja para el estándar" onChange={(x) => { abrir([...x.target.files]); x.target.value = ""; }} />
+          <Boton tipo={p ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>{p ? "Elegir otros archivos" : "Elegir archivos"}</Boton>
+          <p>Excel (.xlsx o .xls), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). Se leen en este equipo y no se envían a ningún servidor.</p>
+        </div></>}
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
-        {p && <Columnas p={p} poner={poner} crear={crear} />}
+        {p?.integra ? <Integrar e={e} p={p} poner={poner} anadir={(l) => abrir(l, p.tablas)} crear={(s) => { crearIntegrado(e, p, s); poner(null); ir("fuentes"); requestAnimationFrame(() => document.querySelector("main")?.scrollTo?.(0, 0)); /* es la misma pantalla: sin esto queda al pie */ }} /> : p && <Columnas p={p} poner={poner} crear={crear} integrar={hojasLibres([{ ...p }], p).length ? conSusHojas : null} />}
       </section>
     </div>
   );
@@ -85,13 +94,13 @@ export function TablaColumnas({ cols, poneC }) {
   );
 }
 
-function Columnas({ p, poner, crear }) {
+function Columnas({ p, poner, crear, integrar }) {
   const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols, p.continuo), hoja = p.hojas[p.iHoja], { variables, listas, tiempos } = armado(p), n = variables.length, propuestos = indicadoresDesde(variables, p.varios), nombre = (id) => variables.find((v) => v.id === id).nombre;
   const poneC = (j, c) => poner({ ...p, cols: p.cols.map((x) => (x.j === j ? { ...x, ...c } : c.clase === "codigo" && x.clase === "codigo" ? { ...x, clase: x.posibles.find((y) => y !== "codigo") ?? null, usar: false } : x)) });
   return (
     <div className="previa" role="region" aria-label="Variables propuestas">
-      <h3>{p.archivo}</h3><p>{contar(p.hoja.filas.length - 1, "registro", "registros")}. Solo se guardan las columnas marcadas.</p>
-      <div className="rejilla rejilla--justa">
+      <h3>{p.archivo}</h3><p>{contar(p.hoja.filas.length - 1, "registro", "registros")}. Solo se guardan las columnas marcadas.{integrar && <> El archivo trae otras hojas con columnas distintas. <Boton tipo="enlace" onClick={integrar}>Integrar sus hojas</Boton></>}</p>
+      <div className="rejilla rejilla--justa rejilla--ancha">
         <Campo rotulo="Registro, en singular"><input type="text" placeholder="hogar" value={p.uno} onChange={(x) => poner({ ...p, uno: x.target.value })} /></Campo>
         <Campo rotulo="En plural"><input type="text" placeholder="hogares" value={p.varios} onChange={(x) => poner({ ...p, varios: x.target.value })} /></Campo>
         <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{[...(p.continuo ? medicionesPara({ continuo: true }) : []), ...medicionesPara({}, p.medicion === CONTINUO ? undefined : p.medicion)].map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>

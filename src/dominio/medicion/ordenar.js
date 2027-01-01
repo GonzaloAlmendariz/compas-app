@@ -4,7 +4,7 @@
 // 1. Se resuelve solo lo que coincide con una opción salvo mayúsculas, tildes y espacios, y el código que solo difiere en su escritura.
 // 2. Lo demás espera la decisión de una persona. La app propone y dice por qué.
 // 3. Una decisión vale para el mismo valor en la misma fuente. En otra fuente se propone, no se aplica sola.
-// 4. El valor que llegó no se modifica. La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
+// 4. El valor que llegó no se modifica. Si la fuente lo trae en otra unidad o en varias columnas, se lee con su ajuste (ajustes.js). La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
@@ -12,10 +12,11 @@
 // 10. Si dos fuentes se complementan, un caso que solo está en una tiene un dato que falta, no un dato que no se preguntó (evaluar.js, sinPareja).
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { PESO } from "./pesos.js";
+import { ajustado } from "./ajustes.js";
 import { proponerCantidad } from "./cantidades.js";
 import { esOtraCorta, nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, enIdiomas, limpio } from "../util.js";
-import { codigosSinDato, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { codigosSinDato, conMiles, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { deSerie, fechaEnTexto, fechaSinAnio, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
@@ -216,9 +217,9 @@ export function ordenar(e) {
       }
       const fijo = f.fijos?.[v.id];
       if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? aDato(v, fijo) : null; continue; } // lo indicó quien cargó la fuente
-      const c = r.crudo[v.id], escrita = v.fecha ? ordenEn(f, v) : "", m = `${v.id}|${escrita}|${typeof c}|${c}`;
+      const c = r.crudo[v.id], a = f.ajustes?.[v.id], x0 = a ? ajustado(a, v, c) : c, escrita = v.fecha ? ordenEn(f, v) : "", m = `${v.id}|${escrita}|${typeof x0}|${x0}`;
       let l = memoria.get(m);
-      if (!l) memoria.set(m, (l = leer(v, c, escrita)));
+      if (!l) memoria.set(m, (l = x0 === undefined ? { falta: "noReconocido" } : leer(v, x0, escrita)));
       if (!l.falta) { r.valores[v.id] = l.valor; continue; }
       if (!f.columnas[v.id] && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae esa pregunta: no hay nada que decidir fila por fila
       const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
@@ -315,15 +316,24 @@ export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = p
   });
 }
 
+const DE_HOMBRE = /^(h|hombres?|varon(es)?|masculino|masc)$/, DE_MUJER = /^(f|mujer(es)?|femenino|fem)$/;
+/** Una "M" suelta es mujer junto a "H" y masculino junto a "F", así que no se hereda de otra fuente: se propone por lo que trae la suya. undefined si no es una "M" de sexo, null si no hay cómo saberlo. */
+function proponerM(l) {
+  if (clave(l.crudo) !== "m" || l.variable.clase !== "opciones") return undefined;
+  const o = (r) => l.variable.opciones.find((x) => r.test(clave(x.rotulo))), hombre = o(DE_HOMBRE), mujer = o(DE_MUJER); if (!hombre || !mujer) return undefined;
+  const trae = [...new Set(l.fuente.filas.map((f) => limpio(f[l.variable.id])))], h = trae.find((x) => DE_HOMBRE.test(clave(x))), f = trae.find((x) => DE_MUJER.test(clave(x))); if (Boolean(h) === Boolean(f)) return null;
+  return h ? { valor: mujer.valor, motivo: `La fuente también trae "${h}". Comprueba que "M" no sea masculino` } : { valor: hombre.valor, motivo: `La fuente también trae "${f}". Comprueba que "M" no sea mujer` };
+}
 /** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. También las que vinieron con el estándar de otro estudio (e.equivalencias), si aquí no hay una. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
 function proponerDesdeOtras(lecturas, deOtro = []) {
   const antes = new Map(), traidas = new Map(deOtro.map((x) => [`${x.v}|${x.crudo}`, x]));
   for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
   for (const l of lecturas.values()) {
     if (l.decision || !conOpciones(l.variable)) continue;
+    const m = proponerM(l); if (m !== undefined) { l.propuesta = m; continue; }
     const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
     if (a) { l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` }; continue; }
-    const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: `Resuelto antes en el estudio "${t.de}"` };
+    const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: t.motivo ?? `Resuelto antes en el estudio "${t.de}"` };
   }
 }
 
@@ -357,6 +367,8 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 }
 
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
+/** Igual que mostrar, con separador de miles en las cantidades. Un año se escribe sin él. */
+export const enPantalla = (v, valor, union) => (v.clase === "entero" && !esFecha(v) && !/(^|[^a-z])ano([^a-z]|$)/.test(clave(v.nombre)) ? conMiles(mostrar(v, valor)) : mostrar(v, valor, union));
 export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : esFecha(v) ? fechaEnTexto(valor) : String(valor));
 /** Un dato que espera a una persona deja el registro por revisar, lo use o no un indicador: así lo cuenta también Revisión. */
 export const estadoRegistro = (r) => (r.apartado ? (r.unido ? "unido" : "apartado") : !r.codigo || r.porRevisar.length || r.abiertas?.size || r.conflicto || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");

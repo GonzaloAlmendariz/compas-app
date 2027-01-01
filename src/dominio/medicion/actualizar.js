@@ -5,6 +5,7 @@
 // 3. La elección de un repetido se retira si el registro elegido cambió o si llegó otro con el mismo código.
 // 4. Las respuestas abiertas se reemplazan por las nuevas y no cuentan como cambio: ninguna decisión depende de ellas.
 import { clave, limpio } from "../util.js";
+import { ajustado } from "./ajustes.js";
 import { esAuto, identificacion } from "./estandar.js";
 import { leer } from "./ordenar.js";
 import { PESO } from "./pesos.js";
@@ -13,7 +14,7 @@ import { claveTabla, repeticionDe, repeticionesDe } from "./repeticiones.js";
 const dentroDe = (fila, v, k) => Object.values(fila).some((x) => Array.isArray(x) && x.some((y) => clave(y[v]) === k)); // lo que contestó un integrante
 const texto = (x) => (Array.isArray(x) ? JSON.stringify(x) : limpio(x));
 export function actualizarFuente(e, f, nueva) {
-  const id = identificacion(e), codigo = (fila) => { const l = leer(id, fila[id.id]); return l.falta ? clave(fila[id.id]) : l.valor; };
+  const id = identificacion(e), codigo = (fila) => { const l = leer(id, ajustado(nueva.ajustes?.[id.id], id, fila[id.id])); return l.falta ? clave(fila[id.id]) : l.valor; };
   const vars = [...new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas), ...repeticionesDe(e).map(claveTabla), PESO])], tablaDe = (v) => { const r = repeticionDe(e, e.variables.find((x) => x.id === v)?.resume?.grupo); return r && claveTabla(r); }, huella = (x) => JSON.stringify(vars.map((v) => texto(x[v])));
   const mapa = new Map(), usadas = new Set();
   const unir = (clavede) => {
@@ -61,7 +62,7 @@ export function actualizarFuente(e, f, nueva) {
   }
   const propias = (o) => Object.keys(o).filter((k) => k.split("|")[1] === f.id).length;
   return {
-    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, escritas: nueva.escritas, filas: nueva.filas } : x)), valores, repetidos, mantenidos,
+    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, ajustes: nueva.ajustes, lugar: nueva.lugar, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, escritas: nueva.escritas, filas: nueva.filas } : x)), valores, repetidos, mantenidos,
     resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length + Object.keys(mantenidos).filter((k) => k.split("|")[1].startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i) => codigo(f.filas[i])).filter(Boolean) },
   };
 }

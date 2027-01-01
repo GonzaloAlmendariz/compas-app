@@ -25,5 +25,5 @@ export function leerCsv(bytes) {
   }
   if (campo !== "" || fila.length) { fila.push(campo); filas.push(fila); }
   const llena = (f) => f.some((x) => x !== ""), primera = filas.findIndex(llena); // las filas en blanco del medio se conservan: separan la tabla de lo que sigue
-  return [{ nombre: "Datos", filas: primera < 0 ? [] : filas.slice(primera, filas.findLastIndex(llena) + 1) }];
+  return [{ nombre: "Datos", filas: primera < 0 ? [] : filas.slice(primera, filas.findLastIndex(llena) + 1), ...(primera > 0 && { desde: primera }) }];
 }

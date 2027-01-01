@@ -430,6 +430,25 @@ Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al p
 - `dominio/medicion/duracion.js` estima cuánto tarda el formulario con 60 registros simulados, que siguen las condiciones. Muestra desde el décimo más breve hasta el más largo. Los tiempos de `RITMO` son supuestos de Compás, sin contrastar con entrevistas reales.
 - `dominio/medicion/banco-de-listas.js` trae listas de respuestas. Las que guarda la persona quedan en el equipo (`compas.listas`), no en el estudio, y sirven para otros. Usar una lista copia sus opciones: cambiarla después no altera las preguntas.
 
+## Integración de archivos de Excel
+
+Un estudio puede empezar con varios archivos que miden lo mismo con columnas distintas (`medicion/integrar.jsx`, `dominio/medicion/integrar.js`). En la portada se eligen juntos. Un solo archivo con varias hojas distintas también ofrece integrarlas.
+
+1. Dos columnas son la misma pregunta si se llaman igual, si sus nombres se parecen o si traen las mismas respuestas. Solo la primera razón no pide confirmar. Si una columna se parece por igual a dos, no se elige ninguna.
+2. Lo que está en un solo archivo también se ofrece. Las columnas que quedan fuera se nombran, con su motivo. Al añadir un archivo o cambiar de hoja, lo ya decidido se conserva y solo se ubican las columnas nuevas.
+3. Lo que no se confirmó entra como "Sin confirmar" en su fuente, igual que en una carga normal.
+4. Las respuestas que dicen lo mismo de otra forma, como "H" y "Hombre", no se unen solas: quedan propuestas en Revisión. "M" es mujer junto a "H" y masculino junto a "F". Se propone por lo que trae su propia fuente, no por lo decidido en otra, y pide comprobarlo.
+5. Un ajuste (`dominio/medicion/ajustes.js`) lleva una columna a la pregunta: convertir la unidad, sumar columnas, completar un código con otra columna o distinguir los códigos de cada oficina. El dato se guarda como llegó y el ajuste se aplica al leerlo. Una suma con una parte en blanco queda por revisar. También un texto como "1.500", que puede ser mil quinientos o uno y medio.
+6. Entre unidades conocidas, como toneladas y kilos, el factor lo propone la app. Un saco, un quintal, una arroba o un galón cambian según el lugar: el factor lo escribe una persona.
+7. Un archivo nuevo usa lo ya decidido en las demás fuentes: el mismo encabezado va a la misma pregunta y con el mismo ajuste (`por: "fuente"` en `emparejar`).
+8. Una tabla con los meses en columnas se lee con una fila por mes (`datos/por-mes.js`). Hace falta que el año esté en el encabezado, el título, la hoja o el nombre del archivo. Los últimos meses sin datos no entran, y uno en blanco en medio sí, como dato que falta.
+9. Cada registro recuerda su archivo, su hoja y su fila (`datos/origen.js`). Se ven en Registros y en la base integrada. No van al expediente, porque el orden de las filas puede identificar un caso.
+10. La base integrada (`datos/base-integrada.js`) se descarga en Fuentes cuando hay dos o más: los registros con su procedencia, la columna de cada fuente, lo que falta revisar y los repetidos que no suman.
+
+Formatos: `.xls` de Excel 97 a 2003 (`datos/xls.js`), y los que otros sistemas descargan con ese nombre y son una página web, un XML de Excel 2003 o un texto. Un `.xlsb`, un archivo con contraseña y uno anterior a 1997 dicen cómo guardarlos para poder leerlos. Una celda combinada hacia abajo repite su valor en cada fila.
+
+Límites: los indicadores propuestos no incluyen el tiempo entre dos fechas ni las listas que dependen de otra respuesta, que sí se proponen con un solo archivo. El `.xls` se probó con archivos guardados por LibreOffice, no por Excel.
+
 ## Orden de botones y contenedores
 
 Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los botones y contenedores, sin botones en mosaico. Estas reglas valen para toda pantalla, también las nuevas. `npm run revisar` las mide (`scripts/orden.mjs`) en cada vista y en los tres tamaños, y falla con el lugar. `ORDEN=solo npm run revisar` corre solo esa medición.

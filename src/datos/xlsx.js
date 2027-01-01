@@ -1,5 +1,5 @@
 // Lectura y escritura de Excel (.xlsx) en el navegador. Un .xlsx es un ZIP con archivos XML.
-// Cubre lo que usan las exportaciones de Kobo: texto, números, fechas y varias hojas. No lee fórmulas sin valor guardado ni .xls antiguos.
+// Cubre lo que usan las exportaciones de Kobo: texto, números, fechas y varias hojas. No lee fórmulas sin valor guardado. Los .xls antiguos están en xls.js.
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 const xml = (bytes) => new DOMParser().parseFromString(strFromU8(bytes), "application/xml");
@@ -9,15 +9,19 @@ const texto = (nodo) => todos(nodo, "t").filter((t) => t.parentNode.localName !=
 const columna = (ref) => [...ref.match(/^[A-Z]+/)[0]].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1;
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 
-const FECHAS_FIJAS = new Set([14, 15, 16, 17, 22, 27, 30, 36, 50, 57]);
-const esFormatoFecha = (codigo) => /[dy]/i.test(codigo.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, ""));
+export const FECHAS_FIJAS = new Set([14, 15, 16, 17, 22, 27, 30, 36, 50, 57]);
+export const esFormatoFecha = (codigo) => /[dy]/i.test(codigo.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, ""));
 
-function fechaDesdeSerie(serie, base1904) {
+export function fechaDesdeSerie(serie, base1904) {
   const ms = Math.round((serie - (base1904 ? 24107 : 25569)) * 86400000);
   const iso = new Date(ms).toISOString();
   return Number.isInteger(serie) ? iso.slice(0, 10) : iso.slice(0, 19);
 }
 
+/** Repite el valor de cada celda combinada en las filas que abarca. combinadas: [[primera fila, última, columna]] */
+export function bajarCombinadas(filas, combinadas) {
+  for (const [f, g, j] of combinadas) { const v = filas[f]?.[j]; if (v !== undefined && v !== "") for (let i = f + 1; i <= Math.min(g, filas.length - 1); i++) { while (filas[i].length < j) filas[i].push(""); filas[i][j] = v; } }
+}
 /** @param bytes Uint8Array @returns [{ nombre, filas: [[valor]] }] */
 export function leerXlsx(bytes) {
   let zip;
@@ -59,10 +63,7 @@ export function leerXlsx(bytes) {
       filas.push(Array.from(fila, (x) => x ?? ""));
     }
     // Una celda combinada hacia abajo guarda su valor solo en la primera fila. Vale para todas las que abarca
-    if (hoja) for (const m of todos(xml(hoja), "mergeCell")) {
-      const [a, b] = m.getAttribute("ref").split(":"), [f, g] = [a, b ?? a].map((x) => Number(x.replace(/\D/g, "")) - 1), j = columna(a), v = filas[f]?.[j];
-      if (v !== undefined && v !== "") for (let i = f + 1; i <= Math.min(g, filas.length - 1); i++) { while (filas[i].length < j) filas[i].push(""); filas[i][j] = v; }
-    }
+    if (hoja) bajarCombinadas(filas, todos(xml(hoja), "mergeCell").map((m) => { const [a, b] = m.getAttribute("ref").split(":"), [f, g] = [a, b ?? a].map((x) => Number(x.replace(/\D/g, "")) - 1); return [f, g, columna(a)]; }));
     return { nombre: h.getAttribute("name"), filas, ...(escondidas.length && { escondidas }), ...(["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true }) };
   });
 }

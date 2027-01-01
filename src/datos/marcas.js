@@ -2,6 +2,7 @@
 import { conOpciones, nombreVariable, paraCargar } from "../dominio/medicion/estandar.js";
 import { diceSinDato, opcionCon } from "../dominio/medicion/ordenar.js";
 import { emparejar } from "./fuentes.js";
+import { hereda } from "./origen.js";
 import { clave, limpio } from "../dominio/util.js";
 
 const SI = new Set(["1", "si", "x", "true", "verdadero", "✓", "✔"]), NO = new Set(["0", "no", "false", "falso"]), VACIA = /^[-–—.]+$/;
@@ -38,5 +39,5 @@ export function conMarcas(e, hoja, arriba) {
     const x = g.columnas.map((c) => [c, clave(limpio(f[c.j]))]), si = x.filter(([c, t]) => t && c.marca(t)).map(([c]) => (porNombre ? c.opcion.valor : c.opcion.rotulo)), falta = x.find(([, t]) => t && !NO.has(t) && !VACIA.test(t) && diceSinDato(t)); // lo que falta en una columna no se da por no elegido
     return [...si, ...(falta ? [falta[1].toUpperCase()] : [])].join(porNombre ? " " : "; "); };
   const n = hoja.filas[0].length, [cab, ...filas] = hoja.filas;
-  return { ...hoja, filas: [[...cab, ...l.map((g) => g.nombre)], ...filas.map((f) => [...Array.from({ length: n }, (_, j) => f[j] ?? ""), ...l.map((g) => junta(g, f))])], marcas: Object.fromEntries(l.map((g, k) => [g.v.id, { columna: n + k, de: g.columnas.map((c) => c.rotulo) }])) };
+  return { ...hoja, filas: [[...cab, ...l.map((g) => g.nombre)], ...filas.map((f) => hereda([...Array.from({ length: n }, (_, j) => f[j] ?? ""), ...l.map((g) => junta(g, f))], f))], marcas: Object.fromEntries(l.map((g, k) => [g.v.id, { columna: n + k, de: g.columnas.map((c) => c.rotulo) }])) };
 }

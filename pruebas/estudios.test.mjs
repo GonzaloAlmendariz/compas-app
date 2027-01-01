@@ -23,7 +23,7 @@ test("estudios: la copia avisa qué cambió, también en los textos del informe"
 test("archivos: texto Unicode de Excel, y aviso para un Excel antiguo o con contraseña", () => {
   const u = new Uint8Array([0xff, 0xfe, ...new Uint8Array(new Uint16Array([..."ID\tRegión\r\n1\tCuzco"].map((c) => c.charCodeAt(0))).buffer)]);
   assert.deepEqual(leerCsv(u)[0].filas, [["ID", "Región"], ["1", "Cuzco"]]);
-  const cfb = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]); assert.throws(() => leerArchivo("a.xlsx", cfb), /contraseña/); assert.throws(() => leerArchivo("a.xls", cfb), /guárdalo como .xlsx/);
+  const cfb = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]); assert.throws(() => leerArchivo("a.xlsx", cfb), /contraseña/); assert.throws(() => leerArchivo("a.xls", cfb), /no es un Excel .xls válido/);
 });
 test("guardado: los registros van comprimidos en el navegador y vuelven iguales", async () => {
   const { abrirGuardado, guardar, sinAbrir } = await import("../src/datos/almacen.js"), { comprimirFilas, extraerFilas } = await import("../src/datos/paquete.js");

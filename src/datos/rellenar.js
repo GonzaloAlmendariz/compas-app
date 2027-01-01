@@ -4,6 +4,7 @@ import { clave, limpio } from "../dominio/util.js";
 import { DE_TABLA } from "./al-lado.js";
 import { DE_HOJA, LUGAR, TOTAL, ajenas, dentro, esEnvio, palabras } from "./hojas.js";
 import { medicionDicha } from "./momentos.js";
+import { hereda } from "./origen.js";
 
 // Una nota ocupa una celda y un total no es un registro
 const esRegistro = (f) => f.filter((x) => limpio(x)).length > 1 && !TOTAL.test(clave(f.find((x) => limpio(x))));
@@ -21,5 +22,5 @@ export function porRellenar(e, hoja, fila) {
 }
 export function rellenar(hoja, fila, columnas) {
   if (!columnas.length) return hoja;
-  const ultimo = {}, sobran = ajenas(hoja.filas.slice(fila + 1)); return { ...hoja, filas: hoja.filas.map((f, i) => { if (i <= fila || !esRegistro(f) || sobran.has(f)) return f; const g = [...f]; for (const { j } of columnas) { if (limpio(g[j])) ultimo[j] = g[j]; else g[j] = ultimo[j] ?? ""; } return g; }) };
+  const ultimo = {}, sobran = ajenas(hoja.filas.slice(fila + 1)); return { ...hoja, filas: hoja.filas.map((f, i) => { if (i <= fila || !esRegistro(f) || sobran.has(f)) return f; const g = hereda([...f], f); for (const { j } of columnas) { if (limpio(g[j])) ultimo[j] = g[j]; else g[j] = ultimo[j] ?? ""; } return g; }) };
 }

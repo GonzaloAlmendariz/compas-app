@@ -1,6 +1,7 @@
 // Encuentra dónde empieza la tabla en una hoja con títulos encima, celdas de encabezado vacías y filas de totales.
 import { clave, enIdiomas, limpio } from "../dominio/util.js";
 import { medicionDe } from "../dominio/medicion/estandar.js";
+import { hereda } from "./origen.js";
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 const llenas = (f) => f.filter((x) => limpio(x)).length;
@@ -87,7 +88,7 @@ export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombre
   // Un encabezado que se repite más abajo, como al imprimir o al pegar otra tabla debajo, no es un registro
   const rotulos = (hoja.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x, j) => !limpio(x) || clave(x) === rotulos[j]);
   const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x)) && !otroEncabezado(f)), sobran = ajenas(hoja.filas.slice(fila + 1), esEnvio(hoja.filas[fila] ?? [])), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
-  const cuerpo = bloques ? bloques.filas.map(([f, t]) => (llenas(f) > 1 && !sobran.has(f) ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f)) : entero, n = Math.max(hoja.filas[fila]?.length ?? 0, ...cuerpo.slice(0, 500).map((f) => f.length));
+  const cuerpo = bloques ? bloques.filas.map(([f, t]) => (llenas(f) > 1 && !sobran.has(f) ? hereda([...Array.from({ length: m }, (_, j) => f[j] ?? ""), t], f) : f)) : entero, n = Math.max(hoja.filas[fila]?.length ?? 0, ...cuerpo.slice(0, 500).map((f) => f.length));
   const conDatos = (j) => cuerpo.some((f) => limpio(f[j]));
   const propio = (j) => limpio(hoja.filas[fila]?.[j]), arriba = hoja.filas[fila - 1] ?? [], repetidos = new Set((hoja.filas[fila] ?? []).map(limpio).filter((x, j, l) => x && l.indexOf(x) !== j));
   // Con dos niveles de encabezado, "Hombres" bajo "Docentes" y "Hombres" bajo "Alumnos" se distinguen por el de arriba
@@ -133,7 +134,7 @@ export function conHojasUnidas(e, hojas) {
   }
   const unidas = [...grupos.values()].filter((g) => g.length > 1).map((g) => {
     const cab = g[0].t.filas[0].filter(Boolean);
-    return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, deHojas: g.map((x) => x.h.nombre), filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => { const lugar = cab.map((c) => t.filas[0].findIndex((x) => clave(x) === clave(c))); return t.filas.slice(1).map((f) => [...lugar.map((j) => f[j] ?? ""), h.nombre]); })] };
+    return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, deHojas: g.map((x) => x.h.nombre), filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => { const lugar = cab.map((c) => t.filas[0].findIndex((x) => clave(x) === clave(c))); return t.filas.slice(1).map((f) => hereda([...lugar.map((j) => f[j] ?? ""), h.nombre], f)); })] };
   });
   return [...unidas, ...hojas];
 }

@@ -13,6 +13,7 @@ import { clasesEn } from "./personales.js";
 
 export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", multiple: "Varias opciones", entero: "Número", fecha: "Fecha" };
 const MAX_OPCIONES = 15, MAX_LUGARES = 80, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
+export const diceCodigo = (t) => ID.test(t);
 // Un lugar se propone como cruce: casi siempre se pide la cifra por región o distrito
 const LUGAR = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
 const TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
