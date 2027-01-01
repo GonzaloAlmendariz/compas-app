@@ -4,7 +4,7 @@ export const CASOS = [{ id: "medicion", nombre: "Estudio", inicio: "inicio" }, {
 const MEDICION = [
   { id: "inicio", nombre: "Inicio", tarea: "El equipo ve qué falta atender, la cifra de cada indicador y el estudio abierto.", alias: ["pendientes", "estudio", "copia"] },
   { id: "estudios", nombre: "Estudios", tarea: "Una persona comienza un estudio, abre otro o mira un ejemplo.", alias: ["nuevo estudio", "comenzar", "ejemplos", "abrir"] },
-  { id: "tablero", nombre: "Tablero", tarea: "El equipo ve cómo va cada indicador hasta la última actualización.", alias: ["avance", "metas", "por mes", "evolución", "al día"] },
+  { id: "tablero", nombre: "Tablero", tarea: "El equipo ve los resultados hasta la última actualización, en el tablero automático o en los que arma.", alias: ["dashboard", "avance", "metas", "por mes", "evolución", "al día", "gráficos"] },
   { id: "estandar", nombre: "Indicadores", tarea: "El equipo define qué cifras calcula con las respuestas.", alias: ["estándar", "definición", "variables", "catálogo", "metas"] },
   { id: "publicacion", nombre: "Publicación", tarea: "Una persona publica la encuesta y prepara el código QR con que se responde.", alias: ["QR", "código QR", "enlace", "cartel", "afiche", "publicar", "compartir", "Kobo"] },
   { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables.", alias: ["archivos", "cargar", "Kobo", "Excel"] },
@@ -58,6 +58,7 @@ export const ACCIONES = [
   { caso: "medicion", nombre: "Registrar las cifras informadas", ir: ["entregas"], alias: ["cifras ya comunicadas", "por qué cambió una cifra"] },
   { caso: "medicion", nombre: "Pedir información a los responsables", ir: ["fuentes"], alias: ["plantilla de Excel", "página de entrega", "fuentes previstas", "fecha límite"] },
   { caso: "medicion", nombre: "Crear un código QR", ir: ["publicacion"], alias: ["cartel", "compartir la encuesta", "enlace"] },
+  { caso: "medicion", nombre: "Crear un tablero propio", ir: ["tablero"], alias: ["dashboard", "mi tablero", "armar una presentación", "gráficos", "personalizar"] },
   { caso: "medicion", nombre: "Presentar los resultados", ir: ["tablero"], alias: ["pantalla completa", "láminas", "comité"] },
   { caso: "medicion", nombre: "Descargar el XLSForm", ir: ["entregas"], alias: ["formulario de Kobo"] },
   { caso: "medicion", nombre: "Preparar informes", ir: ["entregas", "informes"], alias: ["Word", "PowerPoint", "PDF", "presentación", "resumen", "seguimiento"] },

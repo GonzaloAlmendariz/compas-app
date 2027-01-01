@@ -15,7 +15,8 @@ export const RECORRIDOS = {
   tablero: [
     { en: "corte", fijo: true, titulo: "Última actualización", texto: "Las cifras llegan hasta los últimos archivos cargados. Actualizar datos lleva a Fuentes, donde se carga la versión nueva." },
     { en: "filtros", fijo: true, titulo: "Cómo se ven", texto: "Separa las cifras por mes, por semana o por grupo, y muestra solo una parte de los registros." },
-    { en: "tarjetas", fijo: true, titulo: "Resultados", texto: "Cada tarjeta muestra la cifra de un indicador, con su meta si tiene, o las respuestas de una pregunta." },
+    { en: "tarjetas", fijo: true, titulo: "Resultados", texto: "En los gráficos, la cifra principal va en grande y cambia al pulsar otra de la lista. Más abajo están las respuestas de cada pregunta." },
+    { en: "propio", fijo: true, titulo: "Tablero propio", texto: "Comienza con una copia de este o en blanco. Ahí se elige qué mostrar, cómo y en qué orden, y también se presenta. Este no cambia." },
   ],
   indicador: [
     { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },

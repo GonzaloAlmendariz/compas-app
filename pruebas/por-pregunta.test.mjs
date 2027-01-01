@@ -64,9 +64,9 @@ test("rango de una suma: dice que la cifra es lo registrado y el rango es del to
   assert.equal(rangoEnTexto(T.indicador, c), "Es lo registrado hasta ahora. Con 3 por revisar, el total quedaría entre 1,099 y 1,276"); assert.equal(rangoEnTexto(T.indicador, { ...c, pendientes: 0 }), "");
 });
 test("pantallas: una encuesta de satisfacción sin indicadores se lee completa, y al final se calcula uno", async () => {
-  const a = await abrirApp({ hash: "#tablero", ejemplo: "satisfaccion" }); assert.match(a.texto("main"), /¿Qué tan satisfecho quedó con su visita\?.*46 visitantes con dato.*3\.8 de 5 puntos/); assert.equal(ESTUDIO_SATISFACCION.indicadores.length, 0);
+  const a = await abrirApp({ hash: "#tablero", ejemplo: "satisfaccion" }); assert.match(a.texto("main"), /Satisfacción con la visita ?3\.8 ?de 5 puntos.*Satisfacción con la visita ?46 con dato/); assert.equal(ESTUDIO_SATISFACCION.indicadores.length, 0);
   await a.pulsar("Resultados"); assert.match(a.texto("main"), /¿Volvería a la biblioteca\?/); await a.pulsar("Entregas"); await a.pulsar("Informes"); assert.match(a.texto("main"), /Resultados por pregunta/);
-  await a.pulsar("Tablero"); const t = [...a.d.querySelectorAll(".respuestas")].find((x) => /satisfecho quedó/.test(x.textContent)); await a.pulsar("Calcular un indicador", t);
+  await a.pulsar("Tablero"); await a.pulsar('Calcular un indicador con "Satisfacción con la visita"');
   const casilla = (n) => [...a.d.querySelectorAll("dialog fieldset label")].find((x) => x.textContent.startsWith(n)).querySelector("input"); assert.ok(casilla("Satisfecho").checked && casilla("Muy satisfecho").checked && !casilla("Regular").checked); assert.match(a.texto(".crear__cifra"), /69\.6 %.*32 de 46 visitantes/); await a.pulsar("Añadir indicador");
-  assert.match(a.texto(".tarjeta"), /69\.6 %.*32 de 46/); assert.match(a.texto(".tablero__preguntas"), /Preguntas sin indicador/); assert.doesNotMatch(a.texto(".tablero__preguntas"), /satisfecho quedó/); assert.deepEqual(a.errores, []); a.w.close(); // 19 + 13 = 32 de 46
+  assert.match(a.texto(".principal__cifra"), /69\.6 %.*32 de 46/); assert.match(a.texto(".principal__otras"), /Visitantes ?47/); assert.throws(() => a.boton('Calcular un indicador con "Satisfacción con la visita"')); assert.deepEqual(a.errores, []); a.w.close(); // 19 + 13 = 32 de 46
 });

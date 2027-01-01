@@ -9,6 +9,7 @@ import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { fecha } from "../../textos/formatos.js";
+import { GraficoDeSeries } from "./grafico-series.jsx";
 
 // Cada tono es una variable: así la vista previa toma el color de la organización igual que el archivo
 export const tinte = (h) => `var(--t-${h}, #${h})`;
@@ -26,6 +27,7 @@ const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle"
 export function Grafico({ g, w, h, k = 4 / 3 }) {
   const T = useContext(EnIdioma), [[, ...nombres], ...filas] = g.filas.map((f) => f.map((x) => (typeof x === "string" ? T(x) : x))), t = g.t * k;
   const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} style={{ fontFamily: LETRA }} fontSize={t}>{dentro}</svg>;
+  if (g.clase === "series") return <GraficoDeSeries g={g} w={w} h={h} k={k} />;
   if (g.clase === "periodos") {
     const { minimo, maximo } = g.escala, n = filas.length, x0 = t * 3.2, piso = h - t * (filas.some((f) => f[0].length * t * 0.55 > (w - x0) / n) && n <= 12 ? 2.8 : 1.8), y = (v) => piso - ((v - minimo) / (maximo - minimo)) * (piso - t * 1.6), paso = (w - x0) / n, a = paso * (n < 4 ? 0.4 : n > 12 ? 0.8 : 0.66), centro = (i) => x0 + paso * (i + 0.5), cero = y(Math.max(0, minimo)), salto = Math.ceil(n / 12), f9 = 9 * ((maximo - minimo) / 100);
     const barra = (i, de, hasta, c) => { const [p, q] = [y(de), y(hasta)]; return <rect x={centro(i) - a / 2} y={Math.min(p, q)} width={a} height={Math.abs(p - q)} fill={tinte(c)} />; };
