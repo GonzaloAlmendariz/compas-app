@@ -1360,7 +1360,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .principal__cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--e-4) var(--e-7); } .principal__cabeza > .botones { justify-content: flex-end; } .principal__cabeza .motivo { text-align: right; }
 .app .gran-cifra { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; color: var(--tinta-2); font-size: var(--t-seccion); } .gran-cifra b { font-size: var(--t-portada); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .principal__nota { margin: var(--e-2) 0 0; color: var(--tinta-3); font-size: var(--t-apoyo); } .app .principal h2 { font-size: var(--t-titulo); }
-.app .secundaria { padding: var(--e-5) 0 0; background: none; border: 0; border-top: 1px solid var(--marca-linea); border-radius: 0; gap: var(--e-3); } .app .secundaria h2 { font-size: var(--t-cuerpo); } .app .secundaria .bloque__titulo p { font-size: var(--t-apoyo); } @media (min-width: 1000px) { .secundaria:has(> .botones--iguales) { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: center; column-gap: var(--e-7); } .secundaria > .botones--iguales { grid-column: 2; grid-row: 1 / span 2; } .secundaria:has(> .botones--iguales) > .vigencia { grid-column: 1; } }
+.app .secundaria { padding: var(--e-5) 0 0; background: none; border: 0; border-top: 1px solid var(--marca-linea); border-radius: 0; gap: var(--e-3); } .app .secundaria h2 { font-size: var(--t-cuerpo); } .app .secundaria .bloque__titulo p { font-size: var(--t-apoyo); } @media (min-width: 1000px) { .secundaria:has(> .botones--iguales) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, max-content); align-items: center; column-gap: var(--e-7); } .secundaria > .botones--iguales:not([data-columna]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); } .secundaria > .botones--iguales { grid-column: 2; grid-row: 1 / span 2; } .secundaria:has(> .botones--iguales) > .vigencia { grid-column: 1; } }
 .secundarias { display: grid; gap: var(--e-6) var(--e-7); margin-top: var(--e-3); } @media (min-width: 1000px) { .secundarias { grid-template-columns: repeat(2, minmax(0, 1fr)); } .secundarias > :is(.es-ancha, :has(form), :only-child) { grid-column: 1 / -1; } }
 
 /* Inicio: lo primero por atender va en la franja de marca, y lo demás a su derecha */
@@ -55358,10 +55358,12 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   var GRUPO = ".botones:not(.botones--parejos)";
   var CON_CUERPO = ":scope > .boton:not(.boton--enlace, .boton--plano, .boton--icono), :scope > .con-motivo > .boton";
   var partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs(c.top + c.height / 2 - cajas[0].top - cajas[0].height / 2) > cajas[0].height / 2);
+  var desiguales = (cajas) => cajas.some((c) => Math.abs(c.width - cajas[0].width) > 1);
   function ordenarGrupo(g) {
     const botones = [...g.querySelectorAll(CON_CUERPO)];
     delete g.dataset.columna;
-    if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = "si";
+    const cajas = botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width);
+    if (partido(cajas) || g.matches(".botones--iguales") && desiguales(cajas)) g.dataset.columna = "si";
   }
   function ordenarGrupos(raiz2 = document.body) {
     if (typeof ResizeObserver === "undefined") return;

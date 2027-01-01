@@ -5,10 +5,14 @@ const GRUPO = ".botones:not(.botones--parejos)", CON_CUERPO = ":scope > .boton:n
 /** Las posiciones verticales de los botones dicen si el grupo se partió. */
 export const partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs(c.top + c.height / 2 - cajas[0].top - cajas[0].height / 2) > cajas[0].height / 2);
 
+/** Acciones iguales que no llegan a medir lo mismo: un rótulo pide más que su parte, y eso cambia con la letra de cada sistema. */
+export const desiguales = (cajas) => cajas.some((c) => Math.abs(c.width - cajas[0].width) > 1);
+
 export function ordenarGrupo(g) {
   const botones = [...g.querySelectorAll(CON_CUERPO)];
   delete g.dataset.columna;
-  if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = "si";
+  const cajas = botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width);
+  if (partido(cajas) || (g.matches(".botones--iguales") && desiguales(cajas))) g.dataset.columna = "si";
 }
 
 /** Vigila los grupos que aparecen, cambian o reciben otro ancho. */
