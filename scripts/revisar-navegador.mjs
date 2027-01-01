@@ -214,7 +214,7 @@ const TODAS = [
   "#entregas >> text=Descargar expediente",
   "#base",
   "#base-kobo:0",
-  "#base-kobo:0 >> text=Corregir",
+  "#base-kobo:0 >> [aria-label^=Corregir]",
   "#entregas",
   "#entregas-informes",
   "#entregas-informes >> text=Resumen",
@@ -443,6 +443,8 @@ async function revisarBarra() {
     await pagina.goto("about:blank"); await pagina.goto(base + desde(ruta)); await pagina.waitForSelector("h1");
     for (let width = 330; width <= 1500; width += 10) {
       await pagina.setViewportSize({ width, height: 700 });
+      // La app cambia de composición cuando recibe el aviso del nuevo ancho: medir antes mezcla las dos
+      await pagina.waitForFunction((q) => Boolean(document.querySelector(".lateral")) !== matchMedia(q).matches, "(max-width: 760px)", { timeout: 3000 });
       const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera :is(b, span), .lateral a > span, .inferior span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
       if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
     }

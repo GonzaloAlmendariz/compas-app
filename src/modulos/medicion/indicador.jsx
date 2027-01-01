@@ -62,7 +62,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         {c.total > 0 && sin.length > 0 && <p className="apagado">No entran en esta cifra: {enLista(sin.map((x) => `"${x.fuente.nombre}", que no trae ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}${x.registros < x.de ? `, en ${x.registros} de ${x.de} registros` : ""}`))}.</p>}
         <Pesos e={e} orden={orden} m={m} c={c} />
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, {fijada.cifra === null ? "no habría cifra" : `la cifra sería ${pc(fijada.cifra)}`}.</p></div></div>
-          : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Indicadores</Boton></div></div>}
+          : !e.fijada && <p className="aviso aviso--medio aviso--linea"><span>La definición no está fijada.</span><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Indicadores</Boton></p>}
       </section>
       <section className="bloque" aria-label="Efecto de cada decisión" data-ayuda="efecto">
         <div className="bloque__titulo"><h2>Efecto de cada decisión</h2><p>Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>
