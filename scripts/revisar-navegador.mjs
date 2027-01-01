@@ -445,7 +445,7 @@ async function revisarBarra() {
   for (const ruta of ["#inicio", "#resultados"]) {
     await pagina.goto("about:blank"); await pagina.goto(base + desde(ruta)); await pagina.waitForSelector("h1");
     for (let width = 330; width <= 1500; width += 10) {
-      await pagina.setViewportSize({ width, height: 700 });
+      await pagina.setViewportSize({ width, height: 700 }); await pagina.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)))); // al saltar de 1500 a 330 px, la app necesita un cuadro para pasar a su composición angosta
       const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera :is(b, span), .lateral a > span, .inferior span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
       if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
     }
