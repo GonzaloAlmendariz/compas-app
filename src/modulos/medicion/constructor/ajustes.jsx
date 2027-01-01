@@ -1,20 +1,24 @@
 // Panel derecho del formulario: los ajustes de la pregunta o la sección elegida. Sin nada elegido, los del formulario.
 import { ArrowDown, ArrowUp, Repeat2, Trash2 } from "lucide-react";
+import { useMemo } from "react";
 import { TIPOS_DE_PREGUNTA, motivoDeTipo, sePregunta, tipoDePregunta } from "../../../dominio/medicion/armar.js";
 import { moverSeccion, posiblesSaltos, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
 import { conOpciones, enFormulario, esFecha, esAuto, enCondiciones, nombreSeccion, nombreVariable } from "../../../dominio/medicion/estandar.js";
+import { compararFormularios } from "../../../dominio/medicion/comparar-formulario.js";
+import { RITMO, duracionDe, duracionEnTexto, enMinutos } from "../../../dominio/medicion/duracion.js";
 import { formaDe, formasDe } from "../../../dominio/medicion/formas.js";
 import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { listaSegun } from "../../../dominio/medicion/listas.js";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
 import { enTabla, enUnaPantalla, filasDeTabla, seRepiteEn } from "../../../dominio/medicion/xlsform.js";
+import { contar } from "../../../textos/formatos.js";
 import { Boton, Campo } from "../../../ui/piezas.jsx";
 import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { MasAjustes, NombreEnBase } from "./editor-comun.jsx";
 import { EditorVariable, Puntos, Respuestas, Tramos, Usos } from "./editores.jsx";
 import { AcercaDeKobo } from "../kobo.jsx";
 import { Observaciones } from "./observa.jsx";
-import { Condiciones } from "./ranura.jsx";
+import { Condiciones, Ranura } from "./ranura.jsx";
 import { Reglas } from "./reglas.jsx";
 import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
 import { EnSimulados } from "./simulacro.jsx";
@@ -65,11 +69,14 @@ export function AjustesSeccion({ e, s, acciones: a }) {
 }
 
 /** El formulario completo: lo que falta, lo que conviene revisar y sus reglas. */
-export function DelFormulario({ e, orden, errores, elegir, quitar, acciones: a }) {
+export function DelFormulario({ e, hojas, verCambios, orden, errores, elegir, quitar, acciones: a }) {
   const l = enFormulario(e).filter((v) => sePregunta(v)), datos = (e.control ?? []).filter((c) => !["nota", "consentimiento"].includes(c.clase)), si = l.filter((v) => v.obligatoria).length, auto = e.variables.find((v) => v.clase === "codigo" && esAuto(v)), lugar = (x) => (x.variable ? { tipo: "v", id: x.variable } : x.seccion ? { tipo: "s", id: x.seccion } : x.control ? { tipo: "c", id: x.control } : null);
+  const dura = useMemo(() => (errores.length ? null : duracionDe(e, enFormulario(e))), [e.variables, e.secciones, e.repeticiones, e.control, e.reglas, errores.length]), ultima = e.descargas?.at(-1), cambios = useMemo(() => (hojas && ultima ? compararFormularios(ultima.hojas, hojas).total : null), [hojas, ultima]);
   return <div className="editor"><h2>Formulario</h2>
     <p><AcercaDeKobo /></p>
-    <dl className="datos"><div><dt>Obligatorias</dt><dd>{si + datos.filter((c) => c.obligatorio).length} de {l.length + datos.length}</dd></div>{auto && <div><dt>Código del registro</dt><dd><button type="button" className="boton boton--enlace" title="Cambiar el código" onClick={() => elegir({ tipo: "v", id: auto.id })}>Automático</button></dd></div>}</dl>
+    <dl className="datos"><div><dt>Obligatorias</dt><dd>{si + datos.filter((c) => c.obligatorio).length} de {l.length + datos.length}</dd></div>{auto && <div><dt>Código del registro</dt><dd><button type="button" className="boton boton--enlace" title="Cambiar el código" onClick={() => elegir({ tipo: "v", id: auto.id })}>Automático</button></dd></div>}
+      {dura && <div><dt>Duración estimada</dt><dd><Duracion d={dura} /></dd></div>}
+      {cambios !== null && <div><dt>Desde la última descarga</dt><dd>{cambios ? <button type="button" className="boton boton--enlace" onClick={verCambios}>{contar(cambios, "cambio", "cambios")}</button> : "Sin cambios"}</dd></div>}</dl>
     {l.length > 0 && <div className="botones">{si < l.length && <Boton tipo="enlace" onClick={() => a.obligatorias(true)}>Todas obligatorias</Boton>}{si > 0 && <Boton tipo="enlace" onClick={() => a.obligatorias(false)}>Ninguna obligatoria</Boton>}</div>}
     {errores.length > 0 && <section><h3>Por completar</h3><ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul></section>}
     <Observaciones e={e} abrir={elegir} />
@@ -77,4 +84,10 @@ export function DelFormulario({ e, orden, errores, elegir, quitar, acciones: a }
     <Reglas e={e} dentro={enFormulario(e)} acciones={a} />
     <details className="mas-ajustes"><summary>Atajos del teclado</summary><div><dl className="atajos">{[["Enter", "Siguiente opción"], ["Ctrl Enter", "Otra pregunta del mismo tipo"], ["Alt ↑ ↓", "Mover la pregunta o la opción"], ["Esc", "Cerrar la pregunta"]].map(([t, q]) => <div key={t}><dt>{/Mac/.test(navigator.platform ?? "") ? t.replace("Ctrl", "⌘").replace("Alt", "⌥") : t}</dt><dd>{q}</dd></div>)}</dl></div></details>
   </div>;
+}
+
+/** La estimación, con el tiempo de cada sección y sus supuestos. */
+function Duracion({ d }) {
+  return <Ranura rotulo="Duración estimada" texto={duracionEnTexto(d)} clase="boton boton--enlace">{() => <div className="duracion">{d.partes.length > 1 && <dl>{d.partes.map((p) => <div key={p.id}><dt>{p.nombre}</dt><dd>{enMinutos(p.segundos)}</dd></div>)}</dl>}
+    <p>Se calcula con registros simulados, que siguen las condiciones. Supone {RITMO.palabrasPorMinuto} palabras leídas por minuto y entre {RITMO.opciones} y {RITMO.texto} segundos para contestar, según el tipo de pregunta. No incluye la presentación ni las pausas.</p></div>}</Ranura>;
 }
