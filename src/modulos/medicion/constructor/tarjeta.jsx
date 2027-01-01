@@ -33,13 +33,15 @@ export function Vista({ v }) {
   return null;
 }
 
-/** Las opciones se escriben una debajo de otra. Enter añade la siguiente y un texto de varias líneas se reparte. */
+/** Al terminar una lista, el foco pasa al botón que añade la pregunta siguiente. */
+const terminar = (campo) => { const li = campo.closest("[data-fila]"), b = li?.nextElementSibling?.querySelector(".entre__mas") ?? campo.closest(".seccion")?.querySelector(":scope > .boton--plano") ?? document.querySelector(".planilla__fin button"); b?.focus(); };
+/** Las opciones se escriben una debajo de otra. Enter añade la siguiente, en la última vacía termina la lista, y un texto de varias líneas se reparte. */
 export function Opciones({ e, v, acciones: a, fila = false }) {
   const caja = useRef(null), foco = useRef(null), l = v.opciones, escala = tipoDePregunta(v) === "escala", { donde, iniciar } = useArrastre(() => ({}), (id, d, lado) => a.moverOpcion(v.id, id, d, lado), "opcion");
   useEffect(() => { if (foco.current === null) return; caja.current?.querySelectorAll("input[type=text]")[foco.current]?.focus(); foco.current = null; });
   const seguir = (k) => { foco.current = k; }, nombre = nombreVariable(v);
   const teclas = (x, o, k) => {
-    if (x.key === "Enter" && !x.ctrlKey && !x.metaKey) { x.preventDefault(); seguir(k + 1); if (l[k + 1] && !l[k + 1].rotulo) caja.current.querySelectorAll("input[type=text]")[k + 1].focus(); else a.anadirOpciones(v.id, [""], o.valor); }
+    if (x.key === "Enter" && !x.ctrlKey && !x.metaKey) { x.preventDefault(); if (!o.rotulo && k === l.length - 1 && l.length > 2) { a.quitarOpcion(v.id, o.valor, true); return terminar(x.currentTarget); } seguir(k + 1); if (l[k + 1] && !l[k + 1].rotulo) caja.current.querySelectorAll("input[type=text]")[k + 1].focus(); else a.anadirOpciones(v.id, [""], o.valor); }
     else if (x.key === "Backspace" && !o.rotulo && l.length > 2) { x.preventDefault(); seguir(Math.max(0, k - 1)); a.quitarOpcion(v.id, o.valor, true); }
     else if ((x.key === "ArrowDown" || x.key === "ArrowUp") && x.altKey) { x.preventDefault(); x.stopPropagation(); const d = l[k + (x.key === "ArrowDown" ? 1 : -1)]; if (d) { seguir(l.indexOf(d)); a.moverOpcion(v.id, o.valor, d.valor, x.key === "ArrowDown" ? "despues" : "antes"); } }
     else if (x.key === "ArrowDown" || x.key === "ArrowUp") { const d = caja.current.querySelectorAll("input[type=text]")[k + (x.key === "ArrowDown" ? 1 : -1)]; if (d) { x.preventDefault(); d.focus(); } }

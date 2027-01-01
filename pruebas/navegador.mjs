@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { JSDOM, VirtualConsole } from "jsdom";
 
-/** html: el contenido de otra página, como la de entrega. Sin él se abre la app construida. */
-export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmacen = false, html = null, ejemplo = "agua" } = {}) {
+/** equipo: el nombre de quien usa este equipo. html: el contenido de otra página, como la de entrega. Sin él se abre la app construida. */
+export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmacen = false, html = null, ejemplo = "agua", equipo = "" } = {}) {
   const errores = [], descargas = [];
   const consola = new VirtualConsole();
   consola.on("jsdomError", (e) => { if (!/Not implemented/.test(e.message)) errores.push(e.message + (e.detail?.stack ?? "")); });
@@ -20,6 +20,7 @@ export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmac
       w.URL.revokeObjectURL = () => {};
       const pulsar = w.HTMLElement.prototype.click;
       w.HTMLAnchorElement.prototype.click = function () { if (this.download) descargas.at(-1).nombre = this.download; else pulsar.call(this); };
+      if (equipo) w.localStorage.setItem("compas.persona", equipo);
       if (sinAlmacen) Object.defineProperty(w, "localStorage", { get() { throw new Error("sin acceso"); } });
       else if (guardado) w.localStorage.setItem("compas.trabajo", guardado);
     },

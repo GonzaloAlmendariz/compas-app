@@ -13,9 +13,12 @@ import { POR_ALCANZAR } from "./tablero.jsx";
 
 const TONO = { alto: "critico", medio: "medio", bajo: "incompleto" }, META = { Alcanzada: "bien", "No alcanzada": "bajo", "Por confirmar": "medio" };
 
+/** En una tabla el rango va en corto: la frase completa está en el tablero y en Resultados. */
+const entre = (i, c) => <span title={rangoEnTexto(i, c) || undefined}>{loQueFalta(c)}{rangoEnTexto(i, c) && c.minimo !== null && c.maximo !== null && <><br />{cifraEnTexto(i, c.minimo)} a {cifraEnTexto(i, c.maximo)}</>}</span>;
+
 /** Lo que falta atender, la cifra de cada indicador y el estudio abierto. Funciona también con el estándar incompleto. */
 export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador }) {
-  const hoy = hoyIso(), empieza = !e.fuentes.length && !errores.length, l = useMemo(() => asuntos(e, { orden, rev, errores, hoy }).filter((x) => !(empieza && x.id === "sin-fuentes")), [e, orden, rev, errores, hoy]), p = useMemo(() => cifrasPorMedicion(e, orden), [e, orden]);
+  const hoy = hoyIso(), empieza = !e.fuentes.length && !errores.length, l = useMemo(() => asuntos(e, { orden, rev, errores, hoy }).filter((x) => x.id !== "copia" && !(empieza && x.id === "sin-fuentes")) /* la copia tiene su propio panel */, [e, orden, rev, errores, hoy]), p = useMemo(() => cifrasPorMedicion(e, orden), [e, orden]);
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", p.mediciones.at(-1)?.id); };
   return (
     <div className="vista vista--dos">
@@ -32,7 +35,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
         <table className="tabla tabla--inicio"><thead><tr><th scope="col">Indicador</th>{p.mediciones.map((m) => <th key={m.id} scope="col" className="num">{m.id === CONTINUO ? "Cifra" : m.nombre}</th>)}<th scope="col">Meta</th></tr></thead>
           <tbody>{p.filas.map(({ indicador: i, falta, vista, valores, meta }) => <tr key={i.id}>
             <td>{falta ? <>{nombreIndicador(i)}<small>{falta}</small></> : <button type="button" className="fila__nombre" onClick={() => abrir(i)}>{nombreIndicador(i)}</button>}</td>
-            {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].id === CONTINUO ? "Cifra" : p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "conteo" && !i.cond.length ? "" : casosEnTexto(e, i, c)}</small>{c.pendientes > 0 && <small>{rangoEnTexto(vista.indicador, c) || `Con ${loQueFalta(c)}`}</small>}</>}</td>)}
+            {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].id === CONTINUO ? "Cifra" : p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "conteo" && !i.cond.length ? "" : casosEnTexto(e, i, c)}</small>{c.pendientes > 0 && <small>{entre(vista.indicador, c)}</small>}</>}</td>)}
             <td data-r="Meta">{meta ? <><Resultado r={e.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META[meta], nombre: meta }} /><small>{metaEnTexto(vista, vista.indicador)}</small></> : <span className="apagado">{!falta && hayMeta(i) ? metaEnTexto(e, i) : "Sin meta"}</span>}</td></tr>)}</tbody></table>
       </section>}
       {orden && e.fuentes.length > 0 && !e.indicadores.length && <section className="bloque" aria-label="Indicadores"><div className="bloque__titulo"><h2>Indicadores</h2><p>Ninguno todavía. Con las respuestas cargadas se puede calcular, por ejemplo, un porcentaje o un promedio.</p></div><div className="botones"><Boton tipo="principal" onClick={() => ir("estandar")}>Definir indicador</Boton><Boton onClick={() => ir("tablero")}>Ver respuestas</Boton></div></section>}
