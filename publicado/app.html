@@ -1285,7 +1285,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .superficie__mundo { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; } .superficie__mundo--suave { transition: transform var(--m-panel) var(--curva-entra); }
 /* Los controles van en su propia franja, así que no tapan nada de lo dibujado */
 .superficie__pie { position: absolute; inset: auto 0 0; z-index: 6; display: flex; align-items: center; justify-content: flex-end; height: 44px; padding: 0 var(--e-3); background: var(--superficie); border-top: 1px solid var(--linea); cursor: default; }
-.superficie__zoom { display: flex; align-items: center; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); overflow: hidden; } .superficie__zoom button { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--tinta-2); font: inherit; font-size: var(--t-nota); font-variant-numeric: tabular-nums; } .superficie__zoom .superficie__valor { min-width: 48px; } .superficie__zoom button:hover { background: var(--superficie-2); } .superficie__zoom button:focus-visible { outline-offset: -2px; }
+.superficie__nota { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--tinta-2); font-size: var(--t-nota); text-overflow: ellipsis; white-space: nowrap; } .superficie__zoom { display: flex; align-items: center; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); overflow: hidden; } .superficie__zoom button { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--tinta-2); font: inherit; font-size: var(--t-nota); font-variant-numeric: tabular-nums; } .superficie__zoom .superficie__valor { min-width: 48px; } .superficie__zoom button:hover { background: var(--superficie-2); } .superficie__zoom button:focus-visible { outline-offset: -2px; }
 .superficie__pequeno { position: absolute; bottom: calc(100% + var(--e-2)); width: 168px; height: 104px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); cursor: pointer; } .superficie__pequeno rect { fill: var(--linea-control); opacity: .5; } .superficie__pequeno .es-grupo { fill: var(--superficie-2); opacity: 1; } .superficie__pequeno .es-foco { fill: var(--marca); opacity: 1; } .superficie__pequeno .es-vista { fill: var(--velo-marca); stroke: var(--marca); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 1; }
 
 .marco-l { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - var(--alto-cabecera) - var(--alto-barra) - var(--alto-pie) - 2 * var(--e-4)); min-height: 360px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); overflow: hidden; }
@@ -1293,7 +1293,6 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .marco-l--libre { display: block; height: auto; min-height: 0; } .marco-l > .inicio-mapa { margin: 0; padding: var(--e-4); } .marco-l:not(.marco-l--libre) > .inicio-mapa { padding-block: var(--e-2) 0; border-bottom: 1px solid var(--linea); }
 .marco-l:has(> .inicio-mapa):not(.marco-l--libre) { grid-template-rows: auto auto minmax(0, 1fr); }
 .marco-l__barra { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-2) var(--e-4); min-height: 44px; padding: 6px var(--e-3); border-bottom: 1px solid var(--linea); font-size: var(--t-apoyo); } .marco-l__barra .buscar { flex: 0 1 200px; } .marco-l__barra .casilla { min-height: var(--alto-compacto); padding: 0; } .marco-l__fin { display: flex; gap: var(--e-2); margin-left: auto; }
-.marco-l__pie { margin: 0; padding: 6px var(--e-3); border-top: 1px solid var(--linea); font-size: var(--t-nota); }
 .clases-l { display: flex; flex-wrap: wrap; gap: var(--e-1); } .clases-l button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--alto-compacto); padding: 0 10px; border: 1px solid var(--linea-control); border-radius: var(--r-capsula); background: var(--superficie); color: var(--tinta); font: inherit; font-size: var(--t-nota); } .clases-l button svg { width: 26px; height: 8px; } .clases-l button[aria-pressed=false] { border-color: var(--linea); color: var(--tinta-3); } .clases-l button[aria-pressed=false] svg { opacity: .35; } .clases-l button:hover { background: var(--superficie-2); }
 
 .flecha { fill: none; stroke: var(--hilo, var(--tinta-2)); stroke-width: 1.75; stroke-linejoin: round; transition: stroke-width var(--m-pulsar); } .flecha--lista { stroke-dasharray: 7 4; } .flecha--calculo { stroke-dasharray: 2 4; stroke-linecap: round; } .flecha--regla { stroke-dasharray: 10 3 2 3; } .flecha__punta { fill: var(--hilo, var(--tinta-2)); }
@@ -1361,7 +1360,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .principal__cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--e-4) var(--e-7); } .principal__cabeza > .botones { justify-content: flex-end; } .principal__cabeza .motivo { text-align: right; }
 .app .gran-cifra { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; color: var(--tinta-2); font-size: var(--t-seccion); } .gran-cifra b { font-size: var(--t-portada); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .principal__nota { margin: var(--e-2) 0 0; color: var(--tinta-3); font-size: var(--t-apoyo); } .app .principal h2 { font-size: var(--t-titulo); }
-.app .secundaria { padding: var(--e-5) 0 0; background: none; border: 0; border-top: 1px solid var(--marca-linea); border-radius: 0; gap: var(--e-3); } .app .secundaria h2 { font-size: var(--t-cuerpo); } .app .secundaria .bloque__titulo p { font-size: var(--t-apoyo); } @media (min-width: 1000px) { .secundaria:has(> .botones--iguales) { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: center; column-gap: var(--e-7); } .secundaria > .botones--iguales { grid-column: 2; grid-row: 1 / span 2; } .secundaria:has(> .botones--iguales) > .vigencia { grid-column: 1; } }
+.app .secundaria { padding: var(--e-5) 0 0; background: none; border: 0; border-top: 1px solid var(--marca-linea); border-radius: 0; gap: var(--e-3); } .app .secundaria h2 { font-size: var(--t-cuerpo); } .app .secundaria .bloque__titulo p { font-size: var(--t-apoyo); } @media (min-width: 1000px) { .secundaria:has(> .botones--iguales) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, max-content); align-items: center; column-gap: var(--e-7); } .secundaria > .botones--iguales:not([data-columna]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); } .secundaria > .botones--iguales { grid-column: 2; grid-row: 1 / span 2; } .secundaria:has(> .botones--iguales) > .vigencia { grid-column: 1; } }
 .secundarias { display: grid; gap: var(--e-6) var(--e-7); margin-top: var(--e-3); } @media (min-width: 1000px) { .secundarias { grid-template-columns: repeat(2, minmax(0, 1fr)); } .secundarias > :is(.es-ancha, :has(form), :only-child) { grid-column: 1 / -1; } }
 
 /* Inicio: lo primero por atender va en la franja de marca, y lo demás a su derecha */
@@ -27109,7 +27108,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "botones botones--iguales", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: Download, onClick: () => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json"), children: "Descargar copia" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: Download, onClick: () => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json"), children: "Guardar copia" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", "aria-label": "Descargar con contraseña", onClick: () => conClave({}), children: "Con contraseña" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: copia, type: "file", accept: ".json,.compas", hidden: true, "aria-label": "Copia del trabajo", onChange: (e3) => {
               if (e3.target.files[0]) abrirCopia(e3.target.files[0]);
@@ -45819,7 +45818,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var FIJO2 = "button, a, input, select, textarea, label, summary, [data-fijo]";
   var suave = () => !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   var PIE = 44;
-  var Lienzo = (0, import_react71.forwardRef)(function Lienzo2({ rotulo: rotulo2, caja, cajas = [], memoria: memoria3, margen = 32, tapado = 0, sinPequeno, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
+  var Lienzo = (0, import_react71.forwardRef)(function Lienzo2({ rotulo: rotulo2, caja, cajas = [], memoria: memoria3, margen = 32, tapado = 0, sinPequeno, nota: nota2, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
     const raiz2 = (0, import_react71.useRef)(null), [guardada2, guardar3] = useSesion(`${memoria3}.camara`, null), [ventana, medir] = (0, import_react71.useState)(null), [camara, poner7] = (0, import_react71.useState)(guardada2), [mueve, mover2] = (0, import_react71.useState)(false), vivo = (0, import_react71.useRef)({}), [agarra, agarrar] = (0, import_react71.useState)(false);
     const c = camara ?? { x: 32, y: 32, z: 1 };
     vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada2) };
@@ -45945,7 +45944,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("div", { className: cx("superficie__mundo", mueve && "superficie__mundo--suave"), style: { transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})` }, onTransitionEnd: (x2) => {
         if (x2.target === x2.currentTarget) mover2(false);
       }, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "superficie__pie", "data-fijo": true, style: { paddingRight: tapado ? tapado + 12 : void 0 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "superficie__pie", "data-fijo": true, children: [
+        nota2,
         !cabe && vista && /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Pequeno, { tapado, caja, cajas, vista, irA: (px2, py) => cambiar3((a, v) => ({ ...a, x: (v.w - tapado) / 2 - px2 * a.z, y: v.h / 2 - py * a.z })) }),
         /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "superficie__zoom", role: "group", "aria-label": "Tamaño", children: [
           /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("button", { type: "button", "aria-label": "Alejar", title: "Alejar (-)", onClick: () => paso4(0.8), children: /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Minus, { size: 16, "aria-hidden": true }) }),
@@ -46253,6 +46253,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         {
           ref: lienzo2,
           rotulo: "Condiciones del formulario",
+          nota: !g.aristas.length ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("p", { className: "superficie__nota", children: "Todas las preguntas se hacen siempre. Arrastra una pregunta hasta otra para que dependa de su respuesta." }) : (g.aparte.calculos > 0 || g.aparte.automaticos > 0) && /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("p", { className: "superficie__nota", children: [
+            [g.aparte.calculos && `${contar2(g.aparte.calculos, "cálculo que no decide", "cálculos que no deciden")} ninguna pregunta`, g.aparte.automaticos && `${g.aparte.calculos ? "el" : "El"} código automático`].filter(Boolean).join(" y "),
+            " no ",
+            g.aparte.calculos + g.aparte.automaticos > 1 ? "aparecen" : "aparece",
+            " en el mapa."
+          ] }),
           caja: { x: t.caja.x - 8, y: Math.min(t.caja.y, ...[...t.rutas.values()].flat().map((p2) => p2[1])) - 8, w: t.caja.w + 48, h: t.caja.h + 60 },
           memoria: "logica",
           tapado: panel ? PANEL + 12 : 0,
@@ -46267,7 +46273,6 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
               /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("button", { type: "button", className: "boton boton--icono detalle__cerrar", "aria-label": "Cerrar el panel", title: "Cerrar el panel", onClick: () => elegir(null), children: /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(X, { size: 18, "aria-hidden": true }) }),
               arista ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(PanelFlecha, { e: e3, x: arista, acciones: a, irA: irA2, quitar: quitar2, abrirEnArmar }, arista.id) : /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(PanelNodo, { e: e3, g, id: elegido3, acciones: a, irA: irA2, abrirEnArmar }, elegido3)
             ] }),
-            !g.aristas.length && !union && !nueva && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("p", { className: "nota-l", "data-fijo": true, children: "Todas las preguntas se hacen siempre. Arrastra una pregunta hasta otra para que dependa de su respuesta." }),
             union && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { className: "cursor-l", style: { left: union.cx, top: union.cy }, children: union.sobre && union.sobre !== union.id ? motivos.get(union.sobre) || `Abrir "${nombreDe7(e3, union.sobre)}"` : "Suelta sobre otra pregunta o una sección" })
           ] }),
           children: [
@@ -46296,13 +46301,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       nueva && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(CrearCondicion, { e: e3, ...nueva, cancelar: () => {
         conectar2(null);
         lienzo2.current?.raiz()?.focus({ preventScroll: true });
-      }, crear }, `${nueva.de}>${nueva.a}`),
-      (g.aparte.calculos > 0 || g.aparte.automaticos > 0) && /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("p", { className: "marco-l__pie apagado", children: [
-        [g.aparte.calculos && `${contar2(g.aparte.calculos, "cálculo que no decide", "cálculos que no deciden")} ninguna pregunta`, g.aparte.automaticos && `${g.aparte.calculos ? "el" : "El"} código automático`].filter(Boolean).join(" y "),
-        " no ",
-        g.aparte.calculos + g.aparte.automaticos > 1 ? "aparecen" : "aparece",
-        " en el mapa."
-      ] })
+      }, crear }, `${nueva.de}>${nueva.a}`)
     ] });
   }
   var motivoDeUnionPropia = (v) => v.clase === "codigo" || v.fecha;
@@ -46415,20 +46414,19 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         ] })
       ] }),
       grupo("Abre", salen.filter((y) => y.clase === "condicion"), (y) => y.texto ? `si es ${y.texto}` : "falta la respuesta"),
-      puede3 && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("p", { children: /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Ranura, { rotulo: "Abrir según esta respuesta", vacio: /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(import_jsx_runtime77.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(GitBranch, { size: 16, "aria-hidden": true }),
-        "Abrir otra pregunta"
-      ] }), clase: "boton boton--borde boton--compacto", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Menu, { e: e3, rotulo: "Pregunta o sección", opciones: [...g.grupos.flatMap((y) => [...y.seccion ? [y.id] : [], ...y.nodos])].filter(abre2).map((n4) => ({ id: n4, nombre: nombreDe7(e3, n4), detalle: n4.startsWith("s:") ? "Sección" : "" })), alElegir: (n4) => {
-        cerrar();
-        a.condiciones(n4, conSaltos(objetoDe(e3, n4), [...saltosDe(objetoDe(e3, n4)), saltoNuevo(x2)]), `"${nombreDe7(e3, n4)}" depende de "${nombreDe7(e3, id)}". Falta elegir la respuesta`, null);
-        irA2(n4);
-      } }) }) }),
       grupo("Da la lista de", salen.filter((y) => y.clase === "lista"), () => ""),
       grupo("Entra en el cálculo de", salen.filter((y) => y.clase === "calculo"), () => ""),
       grupo("Su lista sale de", entran.filter((y) => y.clase === "lista"), () => ""),
       grupo("Se calcula con", entran.filter((y) => y.clase === "calculo"), () => ""),
       grupo("Se compara con", [...salen, ...entran].filter((y) => y.clase === "regla"), (y) => y.texto),
-      /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Boton, { className: "boton--compacto", onClick: () => abrirEnArmar(aSel(id)), children: "Editar en Armar" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "botones botones--iguales", children: [
+        puede3 && /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Ranura, { rotulo: "Abrir según esta respuesta", vacio: "Abrir otra pregunta", clase: "boton boton--borde boton--compacto", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Menu, { e: e3, rotulo: "Pregunta o sección", opciones: [...g.grupos.flatMap((y) => [...y.seccion ? [y.id] : [], ...y.nodos])].filter(abre2).map((n4) => ({ id: n4, nombre: nombreDe7(e3, n4), detalle: n4.startsWith("s:") ? "Sección" : "" })), alElegir: (n4) => {
+          cerrar();
+          a.condiciones(n4, conSaltos(objetoDe(e3, n4), [...saltosDe(objetoDe(e3, n4)), saltoNuevo(x2)]), `"${nombreDe7(e3, n4)}" depende de "${nombreDe7(e3, id)}". Falta elegir la respuesta`, null);
+          irA2(n4);
+        } }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Boton, { className: "boton--compacto", onClick: () => abrirEnArmar(aSel(id)), children: "Editar en Armar" })
+      ] })
     ] });
   }
   function PanelFlecha({ e: e3, x: x2, acciones: a, irA: irA2, quitar: quitar2, abrirEnArmar }) {
@@ -55360,10 +55358,12 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   var GRUPO = ".botones:not(.botones--parejos)";
   var CON_CUERPO = ":scope > .boton:not(.boton--enlace, .boton--plano, .boton--icono), :scope > .con-motivo > .boton";
   var partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs(c.top + c.height / 2 - cajas[0].top - cajas[0].height / 2) > cajas[0].height / 2);
+  var desiguales = (cajas) => cajas.some((c) => Math.abs(c.width - cajas[0].width) > 1);
   function ordenarGrupo(g) {
     const botones = [...g.querySelectorAll(CON_CUERPO)];
     delete g.dataset.columna;
-    if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = "si";
+    const cajas = botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width);
+    if (partido(cajas) || g.matches(".botones--iguales") && desiguales(cajas)) g.dataset.columna = "si";
   }
   function ordenarGrupos(raiz2 = document.body) {
     if (typeof ResizeObserver === "undefined") return;

@@ -112,7 +112,7 @@ export function Archivo({ calculo, ir }) {
       <section className="bloque secundaria es-ancha">
         <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>El trabajo está únicamente en {ESTE}. La copia lo respalda completo en un archivo, junto con el estudio abierto.</p></div>
         <div className="botones botones--iguales">
-          <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Descargar copia</Boton>
+          <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Guardar copia</Boton>
           <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} aria-label="Descargar con contraseña" onClick={() => conClave({})}>Con contraseña</Boton>
           <input ref={copia} type="file" accept=".json,.compas" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => copia.current.click()}>Abrir copia</Boton>
