@@ -17,7 +17,8 @@ export function Lote({ e, lote, poner, cargar, revisar, cerrar }) {
     <div className="previa" role="region" aria-label="Archivos elegidos">
       <h3>{contar(lote.length, "archivo", "archivos")}</h3><p>{listos.length ? `${contar(listos.length, "archivo listo", "archivos listos")}, con ${contar(filas, "registro", "registros")}.` : "Ningún archivo se puede cargar sin revisarlo."}{lote.length > listos.length && ` ${contar(lote.length - listos.length, "archivo necesita", "archivos necesitan")} revisión.`}</p>
       {iguales.map((g) => <section key={g.cuales.join()} className="misma-plantilla" aria-label="Columnas por confirmar"><div><h4>{contar(g.cuales.length, "archivo tiene", "archivos tienen")} las mismas columnas</h4>
-        <ul>{g.dudosas.map(({ v, columna, valores }) => <li key={v.id}>"{columna}" se usa para <b>{nombreVariable(v)}</b>.{valores.length > 0 && <small>Trae {valores.join(", ")}</small>}</li>)}</ul></div>
+        <ul>{g.dudosas.map(({ v, columna, valores }) => <li key={v.id}>"{columna}" se usa para <b>{nombreVariable(v)}</b>.{valores.length > 0 && <small>Trae {valores.join(", ")}</small>}</li>)}
+          {g.faltan && <li>Sin columna: <b>{g.faltan.preguntas.map(nombreVariable).join(", ")}</b>.<small>Columnas sin usar: {g.faltan.columnas.join(", ")}. Si alguna corresponde, ábrela en "Revisar" y lo elegido pasa a los demás.</small></li>}</ul></div>
         <Boton tipo="principal" icono={Check} onClick={() => confirmar(g)}>Confirmar en {g.cuales.length} archivos</Boton></section>)}
       <table className="tabla tabla--apila tabla--lote"><thead><tr><th scope="col">Archivo</th>{conMedicion && <th scope="col">Medición</th>}<th scope="col" className="num">Registros</th><th scope="col" className="num">Por revisar</th><th scope="col">Estado</th><th scope="col"><span className="oculto">Acciones</span></th></tr></thead><tbody>
         {lote.map((x, k) => { const p = x.previa; return <tr key={`${x.archivo}|${k}`}>

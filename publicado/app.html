@@ -21371,11 +21371,11 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
     if (corta2) return { valor: corta2, motivo: dice ? `Empieza con "${rotuloDe(v, corta2)}"` : `Es la inicial de "${rotuloDe(v, corta2)}"` };
     if (nombraVarias(v, k)) return null;
     const c = consonantes(k), matiza = (o3) => (k.match(new RegExp(MATIZ, "g")) ?? []).some((x2) => !clave(o3.rotulo).split(/\s+/).includes(x2));
-    const raiz = c.length >= 3 ? unica((o3) => {
+    const raiz2 = c.length >= 3 ? unica((o3) => {
       const x2 = consonantes(o3.rotulo);
       return x2.length >= 3 && (x2.startsWith(c) || c.startsWith(x2)) && !matiza(o3);
     }) : null;
-    return raiz && !esOtraCorta(rotuloDe(v, raiz), k) ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : opcionParecida(v, crudo);
+    return raiz2 && !esOtraCorta(rotuloDe(v, raiz2), k) ? { valor: raiz2, motivo: "Comparte la raíz con una sola opción" } : opcionParecida(v, crudo);
   }
   var SIN_DATO = /^([-–—.*?]+|s\.?\s*[/-]?\s*d\.?|s\/i|n\.?\s*[/-]?\s*d\.?|sin (dato|datos|informacion|registro)|no (registra|registrado|disponible)|null|nan)$/;
   var diceSinDato = (t) => SIN_DATO.test(clave(t));
@@ -23476,6 +23476,16 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
     return h;
   }
   var NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
+  var raiz = (p2) => p2.slice(0, 5);
+  var DE_PREGUNTA = /^(cuant[oa]|cual|como|donde|cuando|quien|tiene|hay|que|este|esta|fue|son|estan)$/;
+  function resumeA(w, pregunta3) {
+    const q = [...palabras(pregunta3), .../\bcuantos anos\b.*\b(tiene|cumpl)/.test(clave(pregunta3)) ? ["edad"] : []].filter((x2) => !DE_PREGUNTA.test(x2)), r2 = new Set(q.map(raiz)), suyas3 = w.filter((x2) => !DE_PREGUNTA.test(x2));
+    return suyas3.length > 0 && suyas3.every((x2) => x2.length > 3 && r2.has(raiz(x2))) && (suyas3.length > 1 || raiz(suyas3[0]) === raiz(q[0]) || suyas3[0] === "edad");
+  }
+  function columnasSinUso(e3, hoja2, columnas) {
+    const cab = hoja2.filas[0].map(limpio), usadas2 = new Set([...Object.values(columnas), ...columnasDeControl(e3, cab).keys(), ...columnasQueEspecifican(e3, cab).values(), cab.indexOf(columnaDePesos(hoja2) || null)].map(Number));
+    return cab.filter((t, j) => t && !usadas2.has(j) && !t.startsWith("_") && !NUMERO_DE_FILA.test(clave(t)) && !/^(start|end|today|username|deviceid|phonenumber|audit)$|^meta\/|\//.test(clave(t)) && hoja2.filas.slice(1, 201).some((f) => limpio(f[j])));
+  }
   function emparejar(e3, hoja2) {
     const cab = hoja2.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas2 = hoja2.filas.slice(1, 201), out = {}, usadas2 = /* @__PURE__ */ new Set([...columnasDeControl(e3, cab).keys(), ...columnasQueEspecifican(e3, cab).values()]), preguntas2 = paraCargar(e3);
     const tomar = (v, columna3, por2) => {
@@ -23500,6 +23510,8 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
     const suyas3 = preguntas2.filter((v) => !out[v.id] && v.clase !== "codigo").map((v) => [v, palabras(v.nombre)]), hay = k.map((x2) => palabras(x2.split("/").at(-1)));
     const cerca = suyas3.map(([v, w]) => [v, hay.map((_, j) => j).filter((j) => !usadas2.has(j) && dentro(hay[j], w))]).filter(([, l2]) => l2.length === 1);
     for (const [v, [j]] of cerca) if (cerca.filter(([, [x2]]) => x2 === j).length === 1 && (parte3(v, j) >= 0.4 || palabras(v.nombre).every((x2) => hay[j].includes(x2)))) tomar(v, j, "parecido");
+    const libres = (j) => !usadas2.has(j) && cab[j] && !cab[j].startsWith("_") && !NUMERO_DE_FILA.test(k[j]), preguntan = preguntas2.filter((v) => !out[v.id] && v.clase !== "codigo" && limpio(v.pregunta)).map((v) => [v, hay.map((_, j) => j).filter((j) => libres(j) && resumeA(hay[j], v.pregunta))]).filter(([, l2]) => l2.length === 1);
+    for (const [v, [j]] of preguntan) if (preguntan.filter(([, [x2]]) => x2 === j).length === 1 && parte3(v, j) >= 0.4) tomar(v, j, "parecido");
     const columna2 = (j) => filas2.map((f) => limpio(f[j])).filter(Boolean);
     const deCodigo = (v) => {
       const uno2 = clave(e3.uno), pre = clave(v.prefijo);
@@ -26320,13 +26332,13 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
   }
   var relaciones = (lista2) => `${CAB}<Relationships xmlns="${NS}/package/2006/relationships">${lista2.map(([id, tipo, destino]) => `<Relationship Id="${id}" Type="${tipo.includes("/") ? tipo : `${REL}/${tipo}`}" Target="${destino}"/>`).join("")}</Relationships>`;
   var propiedades = (titulo) => `${CAB}<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc2(titulo)}</dc:title><dc:language>es-PE</dc:language></cp:coreProperties>`;
-  function ponerGraficos(raiz, graficos, partes6, tipos) {
+  function ponerGraficos(raiz2, graficos, partes6, tipos) {
     graficos.forEach((g, i2) => {
       const n4 = i2 + 1;
-      partes6[`${raiz}/charts/chart${n4}.xml`] = g.xml;
-      partes6[`${raiz}/charts/_rels/chart${n4}.xml.rels`] = relaciones([["rId1", "package", `../embeddings/datos${n4}.xlsx`]]);
-      partes6[`${raiz}/embeddings/datos${n4}.xlsx`] = escribirXlsx([{ nombre: "datos", filas: g.filas }]);
-      tipos[`/${raiz}/charts/chart${n4}.xml`] = "officedocument.drawingml.chart";
+      partes6[`${raiz2}/charts/chart${n4}.xml`] = g.xml;
+      partes6[`${raiz2}/charts/_rels/chart${n4}.xml.rels`] = relaciones([["rId1", "package", `../embeddings/datos${n4}.xlsx`]]);
+      partes6[`${raiz2}/embeddings/datos${n4}.xlsx`] = escribirXlsx([{ nombre: "datos", filas: g.filas }]);
+      tipos[`/${raiz2}/charts/chart${n4}.xml`] = "officedocument.drawingml.chart";
     });
   }
   var imagen = (rid, cx2, cy, prefijo) => `<${prefijo}:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></${prefijo}:blipFill><${prefijo}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx2}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${prefijo}:spPr>`;
@@ -27511,8 +27523,8 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     if (grupos.length < 2) return null;
     const peso = pesador(e3), de2 = grupos.map((g) => filas2.filter((r2) => r2.grupo === g));
     return { grupos: grupos.map((nombre2, k) => ({ nombre: nombre2, n: de2[k].length })), filas: rasgos(e3).map(({ valor: valor3, ...x2 }) => {
-      const celdas2 = de2.map((l2) => resumen(l2.map((r2) => [valor3(r2), peso(r2)]).filter(([y, w]) => y !== null && w !== null), x2.pct)), [a, b] = celdas2, hay = celdas2.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
-      return { ...x2, celdas: celdas2, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x2.pct ? 100 : 1) / raiz : null };
+      const celdas2 = de2.map((l2) => resumen(l2.map((r2) => [valor3(r2), peso(r2)]).filter(([y, w]) => y !== null && w !== null), x2.pct)), [a, b] = celdas2, hay = celdas2.length === 2 && a.n && b.n, raiz2 = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
+      return { ...x2, celdas: celdas2, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz2 ? (a.cifra - b.cifra) / (x2.pct ? 100 : 1) / raiz2 : null };
     }).filter((x2) => x2.celdas.some((c) => x2.categoria ? c.cifra : c.n)) };
   }
   function perdidos(e3, orden, a, b) {
@@ -27864,7 +27876,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     poner6([C("Periodo", "cabeza"), C("Total", "cabezaNumero"), ...columnas((j) => F(en2(j, nombre2(`${L3(j)}$2`, `&" "&YEAR(${L3(j)}$2)`)), uno2.periodos[j].nombre.replace("semana del ", ""), "cabezaNumero"))]);
     poner6([C("Desde", "texto"), { ...F(extremo("MIN"), alcance2.desde, "fecha"), matriz: true }, ...columnas((j) => F(j ? `IF(${L3(j - 1)}2="","",IF(${sigue(`${L3(j - 1)}2`)}>$B$3,"",${sigue(`${L3(j - 1)}2`)}))` : inicio("$B$2"), D2[j], "fecha"))]);
     poner6([C("Hasta", "texto"), { ...F(extremo("MAX"), alcance2.hasta, "fecha"), matriz: true }, ...columnas((j) => F(en2(j, `${sigue(`${L3(j)}2`)}-1`), siguiente(paso4, D2[j]) - 1, "fecha"))]);
-    const R = poner6([C(`${mayuscula(e3.varios)} registrados`, "texto"), F(`COUNTIFS(${med},${vale})`, suyos.filter((r2) => !r2.apartado).length, "cuenta"), ...columnas((j) => F(en2(j, `COUNTIFS(${med},${vale},${cuando},">="&${L3(j)}$2,${cuando},"<="&${L3(j)}$3)`), fechas.filter((x2) => x2 >= D2[j] && x2 < siguiente(paso4, D2[j])).length, "cuenta"))]);
+    const R = poner6([C(`Registros: ${e3.varios}`, "texto"), F(`COUNTIFS(${med},${vale})`, suyos.filter((r2) => !r2.apartado).length, "cuenta"), ...columnas((j) => F(en2(j, `COUNTIFS(${med},${vale},${cuando},">="&${L3(j)}$2,${cuando},"<="&${L3(j)}$3)`), fechas.filter((x2) => x2 >= D2[j] && x2 < siguiente(paso4, D2[j])).length, "cuenta"))]);
     poner6([C("Sin fecha, solo en el total", "texto"), F(`B${R}-SUM(C${R}:${ult}${R})`, uno2.sinFecha, "cuenta")]);
     const rotulos = poner6([C("Rótulo en los gráficos", "texto"), "", ...columnas((j) => F(en2(j, nombre2(`${L3(j)}$2`, j ? `&IF(YEAR(${L3(j)}$2)=YEAR(${L3(j - 1)}$2),""," "&YEAR(${L3(j)}$2))` : `&" "&YEAR(${L3(j)}$2)`)), corto2(j), "texto"))]);
     const lugar3 = /* @__PURE__ */ new Map(), rango2 = (r2) => `periodos!$C$${r2}:$${ult}$${r2}`;
@@ -28072,7 +28084,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     if (q.clase === "numero") {
       const [prom, med, min, max2] = q.filas.map((f) => f.valores[0]);
       if (prom === null) return { cifra: null, lineas: ["Sin dato"], oraciones: [] };
-      return { cifra: { valor: decimal(prom), de: "", rotulo: q.unidad ? `${q.unidad}, en promedio` : "En promedio" }, promedio: prom, lineas: [`${decimal(prom)}${unidad} en promedio`, `Mediana: ${decimal(med)}`], oraciones: [inicio(`el promedio es ${decimal(prom)}${unidad} y la mediana, ${decimal(med)}, entre ${base}.`), `Los valores van de ${corto(min)} a ${corto(max2)}.`] };
+      return { cifra: { valor: decimal(prom), de: "", rotulo: q.unidad ? `${q.unidad}, en promedio` : "En promedio" }, promedio: prom, lineas: [`${decimal(prom)}${unidad} en promedio`, `Mediana: ${corto(med, 1)}`], oraciones: [inicio(`el promedio es ${decimal(prom)}${unidad} y la mediana, ${corto(med, 1)}, entre ${base}.`), `Los valores van de ${corto(min)} a ${corto(max2)}.`] };
     }
     const altas = primeras(q.filas), p2 = q.puntos?.valores[0] ?? null, una2 = altas.length === 1 ? altas[0] : null, nombres = altas.map((f) => `"${f.nombre}"`);
     const deUna2 = una2 ? inicio(`la respuesta más frecuente es ${nombres[0]}, con ${pct2(una2.valores[0])}: ${pesada ? `la base es de ${base}` : `${una2.casos[0]} de ${base}`}.`) : altas.length && altas.length <= 3 ? inicio(`las respuestas más frecuentes son ${enLista(nombres)}, con ${pct2(altas[0].valores[0])} cada una, entre ${base}.`) : "";
@@ -31464,8 +31476,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     });
     if (puesto) {
       let n4 = Math.max(0, ...f.filas.map((x2) => Number(/-(\d+)$/.exec(limpio(x2[id.id]))?.[1] ?? 0)));
-      const de2 = new Map([...mapa2].map(([i2, j]) => [j, limpio(f.filas[i2][id.id])])), raiz = f.id.toUpperCase().replace(/_/g, "-");
-      nueva = { ...nueva, filas: nueva.filas.map((x2, j) => ({ ...x2, [id.id]: de2.get(j) || `${raiz}-${++n4}` })) };
+      const de2 = new Map([...mapa2].map(([i2, j]) => [j, limpio(f.filas[i2][id.id])])), raiz2 = f.id.toUpperCase().replace(/_/g, "-");
+      nueva = { ...nueva, filas: nueva.filas.map((x2, j) => ({ ...x2, [id.id]: de2.get(j) || `${raiz2}-${++n4}` })) };
     }
     const cambio3 = (i2, v) => texto6(f.filas[i2][v]) !== texto6(nueva.filas[mapa2.get(i2)][v]);
     const cambiadas = [...mapa2.keys()].filter((i2) => vars.some((v) => cambio3(i2, v))), nuevas = nueva.filas.map((_, i2) => i2).filter((i2) => !usadas2.has(i2)), retiradas = f.filas.map((_, i2) => i2).filter((i2) => !mapa2.has(i2));
@@ -34122,7 +34134,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     const T4 = (t) => poner3(traducir2(leer4(t))), partes6 = html.split(/(<style[\s>].*?<\/style>|<script[\s>].*?<\/script>)/s);
     return partes6.map((p2) => p2.startsWith("<style") ? p2 : p2.startsWith("<script") ? p2.replace(/setAttribute\("aria-label","([^"]+)"\)/g, (_, t) => `setAttribute("aria-label",${JSON.stringify(traducir2(t))})`) : p2.replace(/(^|>)([^<>]+)(?=<|$)/g, (_, a, t) => a + T4(t)).replace(new RegExp(`( (?:${VISIBLES})=")([^"]*)(")`, "g"), (_, a, t, z) => a + T4(t) + z).replace('<html lang="es"', '<html lang="en"')).join("");
   }
-  function vistaEnIngles(raiz, traducir2, hechos3 = /* @__PURE__ */ new WeakMap()) {
+  function vistaEnIngles(raiz2, traducir2, hechos3 = /* @__PURE__ */ new WeakMap()) {
     const pasar = (dueno, campo, actual, poner6) => {
       const h = hechos3.get(dueno) ?? {};
       hechos3.set(dueno, h);
@@ -34130,8 +34142,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       h[campo] = { de: de2, a };
       if (a !== actual) poner6(a);
     };
-    const w = raiz.ownerDocument.createTreeWalker(
-      raiz,
+    const w = raiz2.ownerDocument.createTreeWalker(
+      raiz2,
       4
       /* textos */
     );
@@ -34139,7 +34151,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     while (n4 = w.nextNode()) if (n4.parentNode.localName !== "style") pasar(n4, "texto", n4.nodeValue, (t) => {
       n4.nodeValue = t;
     });
-    for (const x2 of raiz.querySelectorAll(EN_VISTA.map((a) => `[${a}]`).join())) for (const a of EN_VISTA) if (x2.hasAttribute(a)) pasar(x2, a, x2.getAttribute(a), (t) => x2.setAttribute(a, t));
+    for (const x2 of raiz2.querySelectorAll(EN_VISTA.map((a) => `[${a}]`).join())) for (const a of EN_VISTA) if (x2.hasAttribute(a)) pasar(x2, a, x2.getAttribute(a), (t) => x2.setAttribute(a, t));
   }
 
   // src/dominio/medicion/idiomas-informe.js
@@ -35174,12 +35186,12 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   // src/modulos/medicion/ingles.jsx
   var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
   function EnIngles({ traducir: traducir2, children }) {
-    const raiz = (0, import_react33.useRef)(null), hechos3 = (0, import_react33.useRef)(/* @__PURE__ */ new WeakMap()), pasar = () => {
-      if (traducir2) vistaEnIngles(raiz.current, traducir2, hechos3.current);
+    const raiz2 = (0, import_react33.useRef)(null), hechos3 = (0, import_react33.useRef)(/* @__PURE__ */ new WeakMap()), pasar = () => {
+      if (traducir2) vistaEnIngles(raiz2.current, traducir2, hechos3.current);
     };
     (0, import_react33.useLayoutEffect)(pasar);
     (0, import_react33.useEffect)(pasar);
-    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { ref: raiz, className: "en-ingles", lang: traducir2 ? "en" : void 0, children: traducir2 ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(EnIdioma.Provider, { value: traducir2, children }) : children });
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { ref: raiz2, className: "en-ingles", lang: traducir2 ? "en" : void 0, children: traducir2 ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(EnIdioma.Provider, { value: traducir2, children }) : children });
   }
   var cuantos = (n4, que) => `${n4} ${n4 === 1 ? "texto" : "textos"} ${que}`;
   function FaltaIngles({ estudio: e3, archivo, ir }) {
@@ -35334,9 +35346,9 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     while (n4?.tagName === "FIGURE") n4 = n4.nextElementSibling;
     return n4?.matches("p.nota") ? texto8(n4) : "";
   }
-  function figurasDe(raiz) {
-    return [...raiz.querySelectorAll("figure svg")].map((svg, i2) => {
-      const figura = svg.closest("figure"), seccion = figura.closest("section"), h3 = texto8(seccion?.querySelector("h3")), parte3 = h3 === "Resumen ejecutivo" ? texto8(raiz.querySelector(".impreso__portada h2")) : h3, titulo = tituloDe(figura, seccion) || parte3;
+  function figurasDe(raiz2) {
+    return [...raiz2.querySelectorAll("figure svg")].map((svg, i2) => {
+      const figura = svg.closest("figure"), seccion = figura.closest("section"), h3 = texto8(seccion?.querySelector("h3")), parte3 = h3 === "Resumen ejecutivo" ? texto8(raiz2.querySelector(".impreso__portada h2")) : h3, titulo = tituloDe(figura, seccion) || parte3;
       const leyenda2 = figura.closest(".impreso__cruces") ? [...seccion.querySelector(".impreso__leyenda")?.children ?? []].map((x2) => [x2.querySelector("i")?.style.background ?? "", texto8(x2), Boolean(x2.querySelector(".discontinua"))]) : [];
       return { nombre: `${String(i2 + 1).padStart(2, "0")}-${[titulo, parte3 === titulo ? "" : parte3].filter(Boolean).map((t) => idDesde(t)).join("-")}.png`, titulo, de: parte3 === titulo ? "" : parte3, leyenda: leyenda2, nota: notaDe(figura), svg };
     });
@@ -35444,9 +35456,9 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     const blob = await new Promise((si2) => lienzo2.toBlob(si2, "image/png"));
     return new Uint8Array(await blob.arrayBuffer());
   }
-  async function imagenesDe2(raiz, aviso = "", escala2 = 3) {
+  async function imagenesDe2(raiz2, aviso = "", escala2 = 3) {
     const out = [];
-    for (const f of figurasDe(raiz)) out.push([f.nombre, await pintar2({ ...f, nota: [f.nota, aviso].filter(Boolean).join(" ") }, escala2)]);
+    for (const f of figurasDe(raiz2)) out.push([f.nombre, await pintar2({ ...f, nota: [f.nota, aviso].filter(Boolean).join(" ") }, escala2)]);
     return out;
   }
 
@@ -45238,7 +45250,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var suave = () => !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   var PIE = 48;
   var Lienzo = (0, import_react70.forwardRef)(function Lienzo2({ rotulo: rotulo2, caja, cajas = [], memoria: memoria3, margen = 32, tapado = 0, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
-    const raiz = (0, import_react70.useRef)(null), [guardada2, guardar3] = useSesion(`${memoria3}.camara`, null), [ventana, medir] = (0, import_react70.useState)(null), [camara, poner6] = (0, import_react70.useState)(guardada2), [mueve, mover2] = (0, import_react70.useState)(false), vivo = (0, import_react70.useRef)({}), [agarra, agarrar] = (0, import_react70.useState)(false);
+    const raiz2 = (0, import_react70.useRef)(null), [guardada2, guardar3] = useSesion(`${memoria3}.camara`, null), [ventana, medir] = (0, import_react70.useState)(null), [camara, poner6] = (0, import_react70.useState)(guardada2), [mueve, mover2] = (0, import_react70.useState)(false), vivo = (0, import_react70.useRef)({}), [agarra, agarrar] = (0, import_react70.useState)(false);
     const c = camara ?? { x: 32, y: 32, z: 1 };
     vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada2) };
     const cambiar3 = (0, import_react70.useCallback)((f, lento) => {
@@ -45254,7 +45266,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     }, []);
     (0, import_react70.useEffect)(() => () => clearTimeout(vivo.current.reloj), []);
     (0, import_react70.useLayoutEffect)(() => {
-      const r2 = raiz.current, f = () => medir((a) => {
+      const r2 = raiz2.current, f = () => medir((a) => {
         const w = r2.clientWidth, h = r2.clientHeight;
         return a?.w === w && a.h === h ? a : { w, h };
       });
@@ -45268,15 +45280,15 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       if (ventana?.w && !vivo.current.tocada) poner6(inicial(ventana, caja, { margen }));
     }, [ventana, caja.x, caja.y, caja.w, caja.h]);
     (0, import_react70.useLayoutEffect)(() => {
-      if (document.querySelector(".globo")) raiz.current.dispatchEvent(new Event("scroll"));
+      if (document.querySelector(".globo")) raiz2.current.dispatchEvent(new Event("scroll"));
     }, [c.x, c.y, c.z]);
     const local = (x2, y) => {
-      const r2 = raiz.current.getBoundingClientRect();
+      const r2 = raiz2.current.getBoundingClientRect();
       return [x2 - r2.left, y - r2.top];
     }, centro = () => [((ventana?.w ?? 0) - tapado) / 2, (ventana?.h ?? 0) / 2];
     const paso4 = (k) => cambiar3((a) => acercar(a, k, ...centro()), true), entero3 = () => cambiar3((a, v) => ajustar(v, vivo.current.caja, { tapado: vivo.current.tapado }), true);
     (0, import_react70.useImperativeHandle)(ref, () => ({
-      raiz: () => raiz.current,
+      raiz: () => raiz2.current,
       escala: () => vivo.current.camara.z,
       ajustar: entero3,
       visible: () => aLaVista2(vivo.current.camara, { w: (vivo.current.ventana?.w ?? 0) - vivo.current.tapado, h: vivo.current.ventana?.h ?? 0 }),
@@ -45294,7 +45306,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       }
     }));
     (0, import_react70.useEffect)(() => {
-      const r2 = raiz.current, f = (x2) => {
+      const r2 = raiz2.current, f = (x2) => {
         if (x2.target.closest("[data-quieto]")) return;
         x2.preventDefault();
         const p2 = deRueda(x2);
@@ -45335,7 +45347,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       if (escribiendo(x2) || x2.ctrlKey || x2.metaKey || x2.altKey || x2.defaultPrevented) return;
       if (alTeclear?.(x2)) return x2.preventDefault();
       const flecha = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[x2.key];
-      if (flecha && x2.target === raiz.current) cambiar3((a) => ({ ...a, x: a.x + flecha[0], y: a.y + flecha[1] }), true);
+      if (flecha && x2.target === raiz2.current) cambiar3((a) => ({ ...a, x: a.x + flecha[0], y: a.y + flecha[1] }), true);
       else if (x2.key === "+" || x2.key === "=") paso4(1.25);
       else if (x2.key === "-") paso4(0.8);
       else if (x2.key === "0") cambiar3((a) => acercar(a, 1 / a.z, ...centro()), true);
@@ -45344,14 +45356,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       x2.preventDefault();
     };
     const aSuSitio = () => {
-      const r2 = raiz.current;
+      const r2 = raiz2.current;
       if (r2.scrollLeft || r2.scrollTop) {
         r2.scrollLeft = 0;
         r2.scrollTop = 0;
       }
     };
     const enfoca = (x2) => {
-      const r2 = raiz.current;
+      const r2 = raiz2.current;
       aSuSitio();
       if (x2.target === r2 || x2.target.closest("[data-fijo]") || !x2.target.matches(":focus-visible")) return;
       const b = x2.target.getBoundingClientRect(), p2 = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z;
@@ -45359,7 +45371,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       if (n4 !== vivo.current.camara) cambiar3(() => n4, true);
     };
     const vista = ventana && aLaVista2(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y;
-    return /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("div", { ref: raiz, className: cx("superficie", agarra && "superficie--agarra", clase), role: "group", "aria-label": rotulo2, "data-ayuda": ayuda, tabIndex: 0, style: { "--z": c.z, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }, onPointerDown: bajar2, onKeyDown: teclas, onFocus: enfoca, onScroll: aSuSitio, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("div", { ref: raiz2, className: cx("superficie", agarra && "superficie--agarra", clase), role: "group", "aria-label": rotulo2, "data-ayuda": ayuda, tabIndex: 0, style: { "--z": c.z, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }, onPointerDown: bajar2, onKeyDown: teclas, onFocus: enfoca, onScroll: aSuSitio, children: [
       /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("div", { className: cx("superficie__mundo", mueve && "superficie__mundo--suave"), style: { transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})` }, onTransitionEnd: (x2) => {
         if (x2.target === x2.currentTarget) mover2(false);
       }, children }),
@@ -46081,8 +46093,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         if (varias2) alTramo(tramos[0].id);
       }
     };
-    const registrar = () => {
-      if (faltan.length || dentro4.some((v) => noSeAdmite(v, r2[v.id]))) return revisar(true);
+    const malas = avance3.flatMap((x2) => x2.mal), registrar = () => {
+      if (faltan.length || malas.length) return revisar(true);
       sumar([...filas2, Object.fromEntries(Object.entries(r2).map(([id, x2]) => [id, esFecha(variableDe(e3, id) ?? {}) && typeof x2 === "number" ? deSerie(x2) : x2]))]);
       poner6({});
     };
@@ -46145,6 +46157,18 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
               faltan.length > 6 && /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("li", { children: [
                 "y ",
                 contar2(faltan.length - 6, "más", "más")
+              ] })
+            ] })
+          ] }) : malas.length ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("div", { className: "aviso aviso--medio aviso--lista", role: "status", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("p", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(CircleExclamationPoint, { size: 16, "aria-hidden": true }),
+              malas.length === 1 ? "Kobo no dejaría enviar: una respuesta no se admite." : `Kobo no dejaría enviar: ${malas.length} respuestas no se admiten.`
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("ul", { children: [
+              malas.slice(0, 6).map((id) => /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(Boton, { tipo: "enlace", onClick: () => irA2(id), children: nombreDe9(id) }) }, id)),
+              malas.length > 6 && /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("li", { children: [
+                "y ",
+                contar2(malas.length - 6, "más", "más")
               ] })
             ] })
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("p", { className: "llenado__listo", role: "status", children: [
@@ -48019,9 +48043,9 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     return { ...p2, medicion: dicha || (ya.n > ya.total / 2 ? "" : p2.medicion), porMedicion: Boolean(dicha) };
   }
   function conParte(e3, previa, corte) {
-    const raiz = previa.raiz ?? previa.nombre, p2 = conTabla(e3, { ...previa, raiz }, previa.iHoja, previa.fila, previa.sinTotales, corte);
+    const raiz2 = previa.raiz ?? previa.nombre, p2 = conTabla(e3, { ...previa, raiz: raiz2 }, previa.iHoja, previa.fila, previa.sinTotales, corte);
     const dicha = corte && medicionDicha(corte.valor), porElegir = Boolean(corte && !dicha && corteQueRepite(conTabla(e3, previa, previa.iHoja, previa.fila, previa.sinTotales).hoja, previa.columnas[identificacion(e3).id])?.columna === corte.columna);
-    return previa.reemplaza ? p2 : { ...p2, porElegir, nombre: corte ? `${raiz}, ${corte.valor.toLowerCase()}` : raiz, medicion: dicha || (porElegir && !previa.pedido ? "" : previa.medicion) };
+    return previa.reemplaza ? p2 : { ...p2, porElegir, nombre: corte ? `${raiz2}, ${corte.valor.toLowerCase()}` : raiz2, medicion: dicha || (porElegir && !previa.pedido ? "" : previa.medicion) };
   }
   function alCargar(e3, previa, cargada) {
     const antes = previa.reemplaza && e3.fuentes.find((x2) => x2.id === previa.reemplaza);
@@ -48037,20 +48061,29 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const puestas = paraCargar(e3).filter((v) => previa.columnas[v.id] !== void 0), l2 = previa.vistas ? [] : puestas.filter((v) => previa.por[v.id] && previa.por[v.id].por !== "nombre");
     return l2.length && e3.fuentes.some((f) => puestas.every((v) => f.columnas[v.id] === encabezado2(previa, v.id))) ? [] : l2;
   }
+  function sinSuColumna(e3, previa) {
+    if (previa.vistas || previa.faltantesVistas || previa.reemplaza || previa.pedido) return null;
+    const hay = (v) => previa.columnas[v.id] !== void 0 && previa.columnas[v.id] !== null && previa.columnas[v.id] !== "", preguntas2 = preguntasDe(e3).filter((v) => v.clase !== "codigo" && v.clase !== "calculada" && !v.resume && !hay(v) && previa.fijos?.[v.id] === void 0);
+    if (!preguntas2.length) return null;
+    const puestas = paraCargar(e3).filter(hay);
+    if (e3.fuentes.some((f) => preguntas2.every((v) => !f.columnas[v.id]) && puestas.every((v) => f.columnas[v.id] === encabezado2(previa, v.id)))) return null;
+    const columnas = columnasSinUso(e3, previa.hoja, previa.columnas);
+    return columnas.length ? { preguntas: preguntas2, columnas } : null;
+  }
   var forma2 = (previa) => JSON.stringify(previa.hoja.filas[0].map(limpio));
   function mismasDudas(e3, lote) {
     const grupos = /* @__PURE__ */ new Map();
     lote.forEach(({ previa }, k) => {
       if (!previa || previa.reemplaza) return;
-      const d = columnasDudosas(e3, previa);
-      if (!d.length) return;
+      const d = columnasDudosas(e3, previa), faltan = sinSuColumna(e3, previa);
+      if (!d.length && !faltan) return;
       const c = `${forma2(previa)}|${d.map((v) => `${v.id}=${previa.columnas[v.id]}`)}`;
       if (grupos.has(c)) grupos.get(c).cuales.push(k);
-      else grupos.set(c, { dudosas: d.map((v) => ({ v, columna: encabezado2(previa, v.id) })), cuales: [k] });
+      else grupos.set(c, { dudosas: d.map((v) => ({ v, columna: encabezado2(previa, v.id) })), faltan, cuales: [k] });
     });
     return [...grupos.values()].filter((g) => g.cuales.length > 1).map((g) => ({ ...g, dudosas: g.dudosas.map((d) => ({ ...d, valores: [...new Set(g.cuales.flatMap((k) => lote[k].previa.hoja.filas.slice(1, 20).map((f) => limpio(f[lote[k].previa.columnas[d.v.id]]))).filter(Boolean))].slice(0, 5) })) }));
   }
-  var conLoCorregido = (lote, hecha) => lote.map((x2) => x2.previa && !x2.previa.reemplaza && forma2(x2.previa) === forma2(hecha) ? { ...x2, previa: { ...x2.previa, columnas: hecha.columnas, pregunta: hecha.pregunta } } : x2);
+  var conLoCorregido = (lote, hecha) => lote.map((x2) => x2.previa && !x2.previa.reemplaza && forma2(x2.previa) === forma2(hecha) ? { ...x2, previa: { ...x2.previa, columnas: hecha.columnas, pregunta: hecha.pregunta, faltantesVistas: true } } : x2);
   function dudasDelLote(e3, lote) {
     let y = e3;
     const ids2 = lote.map(({ previa }) => {
@@ -48081,6 +48114,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
     const dudosas = columnasDudosas(e3, previa);
     if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar2(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
+    const sin2 = sinSuColumna(e3, previa);
+    if (sin2) return `Sin columna para ${sin2.preguntas.length === 1 ? `"${nombreVariable(sin2.preguntas[0])}"` : contar2(sin2.preguntas.length, "pregunta", "preguntas")}, y ${contar2(sin2.columnas.length, "columna sin usar", "columnas sin usar")}`;
     if (Object.values(previa.porArchivo ?? {}).some((x2) => x2 !== void 0)) return "Un valor igual para todo el archivo";
     if (previa.ocultas) return `${contar2(previa.ocultas, "fila está oculta", "filas están ocultas")} en el archivo`;
     if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
@@ -48142,17 +48177,29 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             contar2(g.cuales.length, "archivo tiene", "archivos tienen"),
             " las mismas columnas"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("ul", { children: g.dudosas.map(({ v, columna: columna2, valores: valores2 }) => /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("li", { children: [
-            '"',
-            columna2,
-            '" se usa para ',
-            /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("b", { children: nombreVariable(v) }),
-            ".",
-            valores2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("small", { children: [
-              "Trae ",
-              valores2.join(", ")
+          /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("ul", { children: [
+            g.dudosas.map(({ v, columna: columna2, valores: valores2 }) => /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("li", { children: [
+              '"',
+              columna2,
+              '" se usa para ',
+              /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("b", { children: nombreVariable(v) }),
+              ".",
+              valores2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("small", { children: [
+                "Trae ",
+                valores2.join(", ")
+              ] })
+            ] }, v.id)),
+            g.faltan && /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("li", { children: [
+              "Sin columna: ",
+              /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("b", { children: g.faltan.preguntas.map(nombreVariable).join(", ") }),
+              ".",
+              /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("small", { children: [
+                "Columnas sin usar: ",
+                g.faltan.columnas.join(", "),
+                '. Si alguna corresponde, ábrela en "Revisar" y lo elegido pasa a los demás.'
+              ] })
             ] })
-          ] }, v.id)) })
+          ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)(Boton, { tipo: "principal", icono: Check, onClick: () => confirmar(g), children: [
           "Confirmar en ",
@@ -49930,11 +49977,11 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("b", { children: decimal(prom) }),
         q.unidad && ` ${q.unidad}`,
         " en promedio. Mediana ",
-        decimal(med),
+        corto(med, 1),
         ", de ",
-        decimal(min),
+        corto(min, 1),
         " a ",
-        decimal(max2)
+        corto(max2, 1)
       ] }),
       !separa && q.clase === "numero" && q.filas.length === 2 && /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("p", { className: "respuestas__cifra", children: [
         "Del ",
@@ -49982,7 +50029,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const [con3, elegir] = (0, import_react89.useState)(null), propios = (0, import_react89.useMemo)(() => usos(e3, false), [e3]), libre = (v) => !propios.get(v.id)?.some((x2) => x2.tipo === "indicador");
     return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(import_jsx_runtime97.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("ul", { className: "lista-respuestas", children: preguntas2.map((q) => /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Respuestas3, { e: e3, r: r2, q, crear: libre(q.v) ? elegir : null }, q.v.id)) }),
-      con3 && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(CrearIndicador, { e: e3, orden, pregunta: con3, cerrar: () => elegir(null) })
+      con3 && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(CrearIndicador, { e: e3, orden, pregunta: con3, cerrar: () => elegir(null), alCrear: (id) => setTimeout(() => document.getElementById(`cifra-${id}`)?.scrollIntoView({ block: "center" })) })
     ] });
   }
   function PorPregunta({ e: e3, orden, ms, partes: partes6, ir }) {
@@ -50102,7 +50149,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   function Tarjeta2({ e: e3, x: x2, filtrada, abrir: abrir2 }) {
     const { indicador: i2, total: c } = x2, w = { ...e3, indicador: i2 }, meta = hayMeta(i2) && !filtrada, parte3 = meta && parteDeMeta(i2, c.cifra), rango2 = rangoEnTexto(i2, c), cual2 = meta && estadoDeMeta(i2, c), estado2 = cual2 === "falta" && e3.continuo ? POR_ALCANZAR : META[cual2], unidad = i2.tipo === "razon" || esPct(i2) || c.cifra === null ? "" : conUnidad2(w, i2, c.cifra).slice(cifraEnTexto(i2, c.cifra).length);
     const base = seAcumula(i2) && !i2.cond.length && i2.tipo === "conteo" ? "" : casosEnTexto(e3, i2, c);
-    return /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)("li", { className: "tarjeta", onContextMenu: conMenu(() => [{ texto: "Ver de dónde sale", icono: ChartNoAxesColumn, hacer: () => abrir2(i2) }, c.cifra !== null && { texto: "Copiar la cifra", icono: Copy, hacer: () => copiar(`${nombreIndicador(i2)}: ${conUnidad2(w, i2, c.cifra)}${base ? ` (${base})` : ""}`) }]), children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)("li", { className: "tarjeta", id: `cifra-${i2.id}`, onContextMenu: conMenu(() => [{ texto: "Ver de dónde sale", icono: ChartNoAxesColumn, hacer: () => abrir2(i2) }, c.cifra !== null && { texto: "Copiar la cifra", icono: Copy, hacer: () => copiar(`${nombreIndicador(i2)}: ${conUnidad2(w, i2, c.cifra)}${base ? ` (${base})` : ""}`) }]), children: [
       /* @__PURE__ */ (0, import_jsx_runtime98.jsx)("h2", { children: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)("button", { type: "button", onClick: () => abrir2(i2), title: cuenta(w, i2), children: nombreIndicador(i2) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)("p", { className: "tarjeta__cifra", children: [
         /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)("b", { children: [

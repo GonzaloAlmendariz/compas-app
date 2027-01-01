@@ -170,6 +170,7 @@ Una misma plantilla llenada por muchas personas (`previa.js`, `dominio/medicion/
 
 - Si varios archivos tienen las mismas columnas y la misma duda, se confirma una sola vez. Lo que se corrige al revisar uno pasa a los demás del lote. Una fuente ya cargada con las mismas columnas para las mismas preguntas vale como confirmación.
 - Antes de cargar se ve cuántos datos de cada archivo quedarían por revisar.
+- "Kilos cosechados" se propone para "¿Cuántos kilos cosechó este mes?" si es la única columna que se le parece, y una persona lo confirma. Si quedan preguntas sin columna y columnas sin usar, el archivo no figura como listo hasta que alguien lo mire.
 - El mismo archivo otra vez, con el mismo nombre y las mismas columnas, actualiza su fuente. Se hace sin mirarlo solo si no se pierde ningún registro ni decisión.
 - Si el archivo no trae código, una fila corregida sigue siendo la misma cuando está en su lugar y conserva más de la mitad de sus datos.
 - En Revisión, un texto o un espacio en blanco que se repite en varias fuentes de una medición es una sola decisión, que se guarda en cada fuente y se puede separar. Una cifra como 99 se decide por fuente, porque cada cuestionario usa las suyas.

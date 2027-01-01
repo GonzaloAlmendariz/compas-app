@@ -1,6 +1,6 @@
 // Lee un archivo y propone qué hoja, qué columnas y qué medición. No guarda nada.
 import { esConsulta } from "../../datos/consulta.js";
-import { armarFuente, pesosElegidos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
+import { armarFuente, columnasSinUso, pesosElegidos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
 import { conCabecera, conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, filasOcultas, hojaDelEstandar, hojasConDatos, nombresDe, sinOcultas, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
@@ -16,7 +16,7 @@ import { porRellenar, rellenar } from "../../datos/rellenar.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { fijadaEn } from "../../dominio/medicion/fijados.js";
 import { ordenar, porResolver, revision } from "../../dominio/medicion/ordenar.js";
-import { MEDICIONES, medicionEnFrase, primeraMedicion, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionEnFrase, primeraMedicion, identificacion, nombreVariable, paraCargar, preguntasDe } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { clasesEn } from "../../dominio/medicion/personales.js";
 import { enBase } from "../../dominio/medicion/repeticiones.js";
@@ -104,15 +104,22 @@ export function columnasDudosas(e, previa) {
   const puestas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined), l = previa.vistas ? [] : puestas.filter((v) => previa.por[v.id] && previa.por[v.id].por !== "nombre");
   return l.length && e.fuentes.some((f) => puestas.every((v) => f.columnas[v.id] === encabezado(previa, v.id))) ? [] : l;
 }
+/** Preguntas sin columna en un archivo que trae columnas sin usar: puede que la columna se llame de otra forma. { preguntas: [variable], columnas: [encabezado] } o null */
+export function sinSuColumna(e, previa) {
+  if (previa.vistas || previa.faltantesVistas || previa.reemplaza || previa.pedido) return null;
+  const hay = (v) => previa.columnas[v.id] !== undefined && previa.columnas[v.id] !== null && previa.columnas[v.id] !== "", preguntas = preguntasDe(e).filter((v) => v.clase !== "codigo" && v.clase !== "calculada" && !v.resume && !hay(v) && previa.fijos?.[v.id] === undefined); if (!preguntas.length) return null;
+  const puestas = paraCargar(e).filter(hay); if (e.fuentes.some((f) => preguntas.every((v) => !f.columnas[v.id]) && puestas.every((v) => f.columnas[v.id] === encabezado(previa, v.id)))) return null; // la misma plantilla ya se cargó así
+  const columnas = columnasSinUso(e, previa.hoja, previa.columnas); return columnas.length ? { preguntas, columnas } : null;
+}
 const forma = (previa) => JSON.stringify(previa.hoja.filas[0].map(limpio));
-/** Archivos del lote con las mismas columnas y la misma duda, para responderla una sola vez. [{ dudosas: [{ v, columna, valores }], cuales: [posición en el lote] }] */
+/** Archivos del lote con las mismas columnas y la misma duda, para responderla una sola vez. [{ dudosas: [{ v, columna, valores }], faltan: sinSuColumna, cuales: [posición en el lote] }] */
 export function mismasDudas(e, lote) {
   const grupos = new Map();
-  lote.forEach(({ previa }, k) => { if (!previa || previa.reemplaza) return; const d = columnasDudosas(e, previa); if (!d.length) return; const c = `${forma(previa)}|${d.map((v) => `${v.id}=${previa.columnas[v.id]}`)}`; if (grupos.has(c)) grupos.get(c).cuales.push(k); else grupos.set(c, { dudosas: d.map((v) => ({ v, columna: encabezado(previa, v.id) })), cuales: [k] }); });
+  lote.forEach(({ previa }, k) => { if (!previa || previa.reemplaza) return; const d = columnasDudosas(e, previa), faltan = sinSuColumna(e, previa); if (!d.length && !faltan) return; const c = `${forma(previa)}|${d.map((v) => `${v.id}=${previa.columnas[v.id]}`)}`; if (grupos.has(c)) grupos.get(c).cuales.push(k); else grupos.set(c, { dudosas: d.map((v) => ({ v, columna: encabezado(previa, v.id) })), faltan, cuales: [k] }); });
   return [...grupos.values()].filter((g) => g.cuales.length > 1).map((g) => ({ ...g, dudosas: g.dudosas.map((d) => ({ ...d, valores: [...new Set(g.cuales.flatMap((k) => lote[k].previa.hoja.filas.slice(1, 20).map((f) => limpio(f[lote[k].previa.columnas[d.v.id]]))).filter(Boolean))].slice(0, 5) })) }));
 }
 /** Lo que una persona corrigió en un archivo vale para los del lote que tienen las mismas columnas. */
-export const conLoCorregido = (lote, hecha) => lote.map((x) => (x.previa && !x.previa.reemplaza && forma(x.previa) === forma(hecha) ? { ...x, previa: { ...x.previa, columnas: hecha.columnas, pregunta: hecha.pregunta } } : x));
+export const conLoCorregido = (lote, hecha) => lote.map((x) => (x.previa && !x.previa.reemplaza && forma(x.previa) === forma(hecha) ? { ...x, previa: { ...x.previa, columnas: hecha.columnas, pregunta: hecha.pregunta, faltantesVistas: true } } : x));
 /** Cuántos datos de cada archivo quedarían por revisar si se cargaran todos, o null si todavía no se puede saber. */
 export function dudasDelLote(e, lote) {
   let y = e; const ids = lote.map(({ previa }) => { if (!previa?.medicion && !previa?.reemplaza) return null; const l = conIntegrantes(y, previa); if (l.falta || faltaParaCargar({ ...y, fuentes: [] }, l.puestas, previa.nombre, previa.medicion, previa.fijos)) return null; const { f, cambio } = alCargar(y, previa, ""); y = { ...y, ...cambio }; return f.id; });
@@ -133,6 +140,7 @@ export function porMirar(e, previa) {
   if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
   if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
   const dudosas = columnasDudosas(e, previa); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
+  const sin = sinSuColumna(e, previa); if (sin) return `Sin columna para ${sin.preguntas.length === 1 ? `"${nombreVariable(sin.preguntas[0])}"` : contar(sin.preguntas.length, "pregunta", "preguntas")}, y ${contar(sin.columnas.length, "columna sin usar", "columnas sin usar")}`;
   if (Object.values(previa.porArchivo ?? {}).some((x) => x !== undefined)) return "Un valor igual para todo el archivo";
   if (previa.ocultas) return `${contar(previa.ocultas, "fila está oculta", "filas están ocultas")} en el archivo`;
   if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;

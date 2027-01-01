@@ -7,7 +7,7 @@ import { cifrasDe, porFuente, queCambiaron, soloDe } from "../src/dominio/medici
 import { aSerie, fechaSinAnio } from "../src/dominio/medicion/fechas.js";
 import { juntarIguales, leer, ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_TALLERES } from "../src/ejemplo/talleres.js";
-import { alCargar, conLoCorregido, dudasDelLote, leerLote, mismasDudas, motivosDelLote } from "../src/modulos/medicion/previa.js";
+import { alCargar, conLoCorregido, dudasDelLote, leerLote, mismasDudas, motivosDelLote, sinSuColumna } from "../src/modulos/medicion/previa.js";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 
 const E = { ...ESTUDIO_TALLERES, ejemplo: undefined, fuentes: [], valores: {}, pedidos: [] };
@@ -61,4 +61,13 @@ test("una fila corregida sin código sigue siendo la misma y conserva sus otras 
   const e = cargar(E, await leerLote(E, [csv("ana", ["05/08/2026", "Quilla", "Riego", "200", "varias", "Sí"], ANA[1])])), f = e.fuentes[0], firma = { autor: "Ana", fecha: "2027-01-01", motivo: "x" }, con = { ...e, valores: { [`mujeres|${f.id}|#0`]: { valor: 10, ...firma } } };
   const filas = f.filas.map((x, i) => (i ? x : { ...x, asistentes: "20" })), r = actualizarFuente(con, f, { ...f, filas }).resumen; assert.deepEqual([r.nuevas, r.cambiadas, r.iguales, r.retiradas, r.conservadas, r.perdidas], [0, 1, 1, 0, 1, 0]);
   const otra = f.filas.map((x, i) => (i ? x : { ...x, fecha: "01/09/2026", tema: "Cosecha", asistentes: "9", distrito: "Vista Baja" })), s = actualizarFuente(con, f, { ...f, filas: otra }).resumen; assert.deepEqual([s.nuevas, s.retiradas, s.perdidas], [1, 1, 1]); // con casi todo distinto es otro taller
+});
+test("un encabezado corto se propone para la pregunta que resume, y lo que queda sin columna se dice antes de cargar", async () => {
+  const numero = (id, pregunta) => ({ id, nombre: pregunta, pregunta, clase: "entero", conserva: true });
+  const e = { ...E, indicadores: [], indicador: null, variables: [...E.variables.filter((v) => v.clase === "codigo"), numero("p1", "¿Cuántos años tiene quien cuida el huerto?"), numero("cosecha", "¿Cuántos kilos cosechó este mes?"), numero("venta", "¿Cuántos kilos vendió este mes?")] };
+  const huerto = (n, cab, ...filas) => new File([[cab, ...filas].map((f) => f.join(";")).join("\n")], `huertos ${n}.csv`), F = [["30", "40", "20"], ["31", "42", "21"]];
+  const [a, b] = await leerLote(e, [huerto("a", ["Edad", "Kilos cosechados", "Kilos vendidos"], ...F), huerto("b", ["Edad", "Kilos", "Saldo"], ...F)]);
+  assert.deepEqual([a.previa.columnas.p1, a.previa.columnas.cosecha, a.previa.columnas.venta], [0, 1, 2]); assert.ok(["p1", "cosecha", "venta"].every((v) => a.previa.por[v].por === "parecido")); // se propone, no se aplica sola
+  assert.equal(sinSuColumna(e, a.previa), null); const s = sinSuColumna(e, b.previa); assert.deepEqual([s.preguntas.map((v) => v.id), s.columnas], [["cosecha", "venta"], ["Kilos", "Saldo"]]); // "Kilos" vale para dos preguntas: no se elige ninguna
+  const visto = { ...b, previa: { ...b.previa, por: {} } }; assert.equal(motivosDelLote(e, [visto])[0], "Sin columna para 2 preguntas, y 2 columnas sin usar"); assert.equal(motivosDelLote(e, [{ ...b, previa: { ...b.previa, vistas: true } }])[0], "");
 });

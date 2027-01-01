@@ -33,7 +33,7 @@ function lectura(e, q, donde, pesada) {
   if (q.v.fecha || (q.clase === "numero" && q.filas.length === 2)) { const [a, z] = q.filas.map((f) => f.valores[0]); return { cifra: null, lineas: [`Del ${a}`, `al ${z}`], oraciones: [inicio(`las fechas van del ${a} al ${z}.`)] }; }
   if (q.clase === "numero") {
     const [prom, med, min, max] = q.filas.map((f) => f.valores[0]); if (prom === null) return { cifra: null, lineas: ["Sin dato"], oraciones: [] };
-    return { cifra: { valor: decimal(prom), de: "", rotulo: q.unidad ? `${q.unidad}, en promedio` : "En promedio" }, promedio: prom, lineas: [`${decimal(prom)}${unidad} en promedio`, `Mediana: ${decimal(med)}`], oraciones: [inicio(`el promedio es ${decimal(prom)}${unidad} y la mediana, ${decimal(med)}, entre ${base}.`), `Los valores van de ${corto(min)} a ${corto(max)}.`] };
+    return { cifra: { valor: decimal(prom), de: "", rotulo: q.unidad ? `${q.unidad}, en promedio` : "En promedio" }, promedio: prom, lineas: [`${decimal(prom)}${unidad} en promedio`, `Mediana: ${corto(med, 1)}`], oraciones: [inicio(`el promedio es ${decimal(prom)}${unidad} y la mediana, ${corto(med, 1)}, entre ${base}.`), `Los valores van de ${corto(min)} a ${corto(max)}.`] };
   }
   const altas = primeras(q.filas), p = q.puntos?.valores[0] ?? null, una = altas.length === 1 ? altas[0] : null, nombres = altas.map((f) => `"${f.nombre}"`);
   const deUna = una ? inicio(`la respuesta más frecuente es ${nombres[0]}, con ${pct(una.valores[0])}: ${pesada ? `la base es de ${base}` : `${una.casos[0]} de ${base}`}.`) : altas.length && altas.length <= 3 ? inicio(`las respuestas más frecuentes son ${enLista(nombres)}, con ${pct(altas[0].valores[0])} cada una, entre ${base}.`) : "";

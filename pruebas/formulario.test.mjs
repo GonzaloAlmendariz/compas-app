@@ -96,7 +96,7 @@ test("formulario: una meta puede ser subir o bajar", () => {
 });
 test("formulario: una columna de varias respuestas se empareja, también dentro de un grupo", () => {
   const e = huertos(), filas = FILAS.map((f) => [f[0], f[1], f[2]]);
-  assert.equal(emparejar(e, { filas: [["codigo", "parcelas", "s_riego/riego"], ...filas] }).riego.columna, 2); assert.equal(emparejar(e, { filas: [["codigo", "parcelas", "Cómo riega"], ...filas] }).riego.por, "contenido");
+  assert.equal(emparejar(e, { filas: [["codigo", "parcelas", "s_riego/riego"], ...filas] }).riego.columna, 2); assert.equal(emparejar(e, { filas: [["codigo", "parcelas", "Sistema"], ...filas] }).riego.por, "contenido");
 });
 test("formulario: el expediente guarda las varias respuestas y su fórmula", () => {
   const h = expediente(huertos(), ordenar(huertos()), { sinCodigos: false }), b = h.find((x) => x.nombre === "base").filas, k = b[0].indexOf("riego");

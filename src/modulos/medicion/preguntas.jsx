@@ -4,7 +4,7 @@ import { filtrosDe } from "../../dominio/medicion/tablero.js";
 import { porPregunta, tramoEnTexto } from "../../dominio/medicion/por-pregunta.js";
 import { CONTINUO, usos } from "../../dominio/medicion/estandar.js";
 import { useSesion } from "../../estado/sesion.js";
-import { contar, decimal } from "../../textos/formatos.js";
+import { contar, corto, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { RespuestasAbiertas } from "./escritas.jsx";
@@ -21,7 +21,7 @@ export function Respuestas({ e, r, q, crear }) {
     <h3>{q.pregunta === "Se calcula" ? q.nombre : q.pregunta || q.nombre}</h3>
     <p className="apagado">{contar(q.base[0], e.uno, e.varios)} con dato</p>
     {!separa && (q.puntos?.valores[0] ?? null) !== null && <p className="respuestas__cifra"><b>{decimal(q.puntos.valores[0])}</b> de {q.puntos.maximo} puntos, en promedio</p>}
-    {!separa && typeof prom === "number" && <p className="respuestas__cifra"><b>{decimal(prom)}</b>{q.unidad && ` ${q.unidad}`} en promedio. Mediana {decimal(med)}, de {decimal(min)} a {decimal(max)}</p>}
+    {!separa && typeof prom === "number" && <p className="respuestas__cifra"><b>{decimal(prom)}</b>{q.unidad && ` ${q.unidad}`} en promedio. Mediana {corto(med, 1)}, de {corto(min, 1)} a {corto(max, 1)}</p>}
     {!separa && q.clase === "numero" && q.filas.length === 2 && <p className="respuestas__cifra">Del {q.filas[0].valores[0]} al {q.filas[1].valores[0]}</p>}
     {!separa ? barras.length > 0 && <ul className="barras">{barras.map((b) => <li key={b.nombre}><span>{b.nombre}</span><b>{cifra({}, b.pct)} <small>({b.n})</small></b><i aria-hidden><i style={{ width: `${b.pct ?? 0}%` }} /></i></li>)}</ul>
       : <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas de ${q.nombre}`}><table className="tabla"><thead><tr><th scope="col">{q.clase === "numero" ? "Valor" : "Respuesta"}</th>{r.columnas.map((c) => <th key={c.nombre} scope="col" className="num">{c.nombre}</th>)}</tr></thead>
@@ -34,7 +34,7 @@ export function Respuestas({ e, r, q, crear }) {
 /** Varias preguntas, con el diálogo que calcula un indicador con una de ellas. */
 export function ListaDeRespuestas({ e, orden, r, preguntas = r.preguntas }) {
   const [con, elegir] = useState(null), propios = useMemo(() => usos(e, false), [e]), libre = (v) => !propios.get(v.id)?.some((x) => x.tipo === "indicador");
-  return <><ul className="lista-respuestas">{preguntas.map((q) => <Respuestas key={q.v.id} e={e} r={r} q={q} crear={libre(q.v) ? elegir : null} />)}</ul>{con && <CrearIndicador e={e} orden={orden} pregunta={con} cerrar={() => elegir(null)} />}</>;
+  return <><ul className="lista-respuestas">{preguntas.map((q) => <Respuestas key={q.v.id} e={e} r={r} q={q} crear={libre(q.v) ? elegir : null} />)}</ul>{con && <CrearIndicador e={e} orden={orden} pregunta={con} cerrar={() => elegir(null)} alCrear={(id) => setTimeout(() => document.getElementById(`cifra-${id}`)?.scrollIntoView({ block: "center" }))} />}</>;
 }
 
 /** En Resultados: todas las preguntas de una medición. */
