@@ -24,12 +24,12 @@ export function Frase({ i, e, acciones: a }) {
   const tipo = <Ranura rotulo="Tipo de cuenta" texto={{ porcentaje: `Porcentaje de ${e.varios}`, promedio: i.mediana ? "Mediana" : "Promedio", conteo: quienes.length ? "Número" : `Número de ${e.varios}`, suma: "Suma", razon: i.pct ? "Porcentaje que representa" : "Total" }[i.tipo]}>{(cerrar) => <Menu rotulo="Tipo de cuenta" valor={tipoDe(i)} opciones={TIPOS} alElegir={(x) => { a.tipoDeCuenta(i.id, x); cerrar(); }} />}</Ranura>;
   return <div className="definicion"><p className="frase">
     Calcula {tipo}{" "}{que}
-    {i.tipo === "conteo" && !i.cond.length && anadir("cond", "Primera condición", "Contar solo los que cumplen una condición")}{(i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length > 0)) && <>donde {varias && <>se cumplen {union(`al menos ${i.cuantas ?? "?"} de ${n}`)}<span className="oculto">: </span></>}{i.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)}</>}
+    {(i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length > 0)) && <>donde {varias && <>se cumplen {union(`al menos ${i.cuantas ?? "?"} de ${n}`)}<span className="oculto">: </span></>}{i.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)}</>}
     {i.tipo === "promedio" && <>de {numerica("num", i.mediana ? "Variable de la mediana" : "Variable que se promedia")}</>}
     {i.tipo === "suma" && <>de {numerica("num", "Variable que se suma")}</>}
     {i.tipo === "razon" && <>{i.pct ? "" : "de "}{numerica("num", "Variable del total")} {i.pct ? "en" : "entre"} el total de {numerica("den", "Variable del divisor")}</>}
     <span className="oculto">, </span>{i.base.length ? <><span className="frase__resto">solo entre {e.varios} donde</span> {condiciones("base")}<span className="oculto">.</span></> : <span className="frase__resto">{i.mediana ? "en" : seAcumula(i) ? "en todos los registros de" : "entre el total de"} {e.varios} con dato.</span>}
-  </p><p className="definicion__mas">{porCondiciones(i) && i.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición")}{anadir("base", "Limitar la base", "Limitar la base")}</p></div>;
+  </p><p className="definicion__mas">{i.tipo === "conteo" && !i.cond.length && anadir("cond", "Primera condición", "Añadir condición")}{porCondiciones(i) && i.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición")}{anadir("base", "Limitar la base", "Limitar la base")}</p></div>;
 }
 
 /** Cifra corta de un indicador en la última medición con datos. */

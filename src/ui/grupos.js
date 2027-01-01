@@ -8,14 +8,14 @@ export const partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs
 export function ordenarGrupo(g) {
   const botones = [...g.querySelectorAll(CON_CUERPO)];
   delete g.dataset.columna;
-  if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = botones.every((b) => b.querySelector("svg")) ? "iconos" : "si";
+  if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = "si";
 }
 
 /** Vigila los grupos que aparecen, cambian o reciben otro ancho. */
 export function ordenarGrupos(raiz = document.body) {
   if (typeof ResizeObserver === "undefined") return;
-  const anchos = new WeakMap(), tamano = new ResizeObserver((l) => { for (const { target: g, contentRect: r } of l) if (Math.abs((anchos.get(g) ?? -1) - r.width) > 0.5) { anchos.set(g, r.width); ordenarGrupo(g); } });
-  const mirar = () => { for (const g of raiz.querySelectorAll(GRUPO)) { if (!anchos.has(g)) { anchos.set(g, g.clientWidth); tamano.observe(g); } ordenarGrupo(g); } };
+  const anchos = new Map(), tamano = new ResizeObserver((l) => { for (const { target: g, contentRect: r } of l) if (Math.abs((anchos.get(g) ?? -1) - r.width) > 0.5) { anchos.set(g, r.width); ordenarGrupo(g); } });
+  const mirar = () => { for (const g of anchos.keys()) if (!g.isConnected) { tamano.unobserve(g); anchos.delete(g); } for (const g of raiz.querySelectorAll(GRUPO)) { if (!anchos.has(g)) { anchos.set(g, g.clientWidth); tamano.observe(g); } ordenarGrupo(g); } };
   new MutationObserver(mirar).observe(raiz, { childList: true, subtree: true, characterData: true });
   mirar();
 }

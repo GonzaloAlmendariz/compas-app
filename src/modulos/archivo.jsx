@@ -89,7 +89,7 @@ export function Archivo({ calculo, ir }) {
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(e) => { e.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(e) => { e.preventDefault(); ponerEncima(false); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); }}>
           <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Archivo exportado de Kobo" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>Elegir archivo</Boton>
-          <p>La exportación de Kobo o una hoja con los mismos datos, en Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor.</p>
+          <p>Un archivo de Kobo, Excel, CSV, LibreOffice, SPSS o Stata. Se lee en este equipo, sin enviarlo a ningún servidor.</p>
         </div>
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
         {previa && (
@@ -112,7 +112,7 @@ export function Archivo({ calculo, ir }) {
       {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
       <Evaluaciones trabajo={trabajo} />
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en {ESTE}, así que la copia sirve para pasarlo a otro equipo.</p></div>
+        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>El trabajo está únicamente en {ESTE}. La copia lo respalda completo en un archivo, junto con el estudio abierto.</p></div>
         <div className="botones">
           <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Descargar copia</Boton>
           <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({})}>Descargar con contraseña</Boton>

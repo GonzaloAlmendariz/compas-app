@@ -125,7 +125,8 @@ main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow:
 .botones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
 .botones:has(> .boton ~ .boton) > .motivo { order: 1; flex: 1 0 100%; }
 .botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > .boton:not(.boton--enlace), .botones[data-columna] > .con-motivo, .botones[data-columna] > .con-motivo > .boton { width: 100%; }
-.botones[data-columna=iconos] > .boton { justify-content: flex-start; } /* con icono en todos, iconos y palabras forman dos columnas */
+/* Tres o más acciones del mismo peso: partes iguales de la fila */
+.botones--iguales > .boton { flex: 1 1 0; min-width: max-content; } .botones--iguales > .con-motivo { flex: 1 1 0; } .botones--iguales > .con-motivo > .boton { width: 100%; }
 /* Dos contenedores de la misma importancia, lado a lado: mismo ancho y misma altura */
 .par { display: grid; gap: var(--e-4); } @media (min-width: 1000px) { .par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par > :only-child { grid-column: 1 / -1; } }
 /* Lista con una acción por fila: las acciones forman una columna y miden lo mismo */
@@ -304,10 +305,10 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 
 /* Resultados */
 .conteo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); }
-.conteo__dato { flex: 1 1 0; min-width: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--e-2) var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--superficie); text-align: left; }
+.conteo__dato { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--e-2) var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--superficie); text-align: left; }
 .conteo__dato b { font-size: var(--t-titulo); line-height: 1.25; }
 .conteo__dato span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-apoyo); color: var(--tinta-2); }
-.conteo__dato span svg { flex: none; }
+.conteo__dato span svg { flex: none; } .con-panel .conteo__dato { padding-inline: var(--e-2); } .con-panel .conteo__dato span { font-size: var(--t-nota); line-height: 1.3; }
 .conteo__dato:hover { border-color: var(--linea-control); }
 .conteo__dato[aria-pressed=true] { border-color: var(--marca); background: var(--marca-fondo); }
 .col-puntaje { width: 190px; }
@@ -452,7 +453,7 @@ details:not(.plegable):not(.escala-puntos):not(.mas-ajustes) > summary:not(.cuen
 
 @media (max-width: 1180px) { .tabla--resultados .col-3 { display: none; } }
 /* Ventana baja o con el detalle abierto: el conteo ocupa una sola fila para dejar sitio a la lista */
-@media (max-width: 1180px) { .con-panel .conteo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } .con-panel .conteo__dato { flex: 0 0 auto; min-width: 0; } .con-panel .conteo__dato span { white-space: nowrap; } .con-panel .solo-ancho { display: none; } }
+@media (max-width: 1180px) { .con-panel .conteo { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } .con-panel .solo-ancho { display: none; } }
 @media (max-height: 700px) and (min-width: 1281px) { .conteo__dato span { white-space: nowrap; } .conteo__dato { flex-direction: row; align-items: baseline; gap: var(--e-2); min-width: 0; padding: var(--e-1) var(--e-3); } .conteo__dato b { font-size: var(--t-cuerpo); } }
 @media (max-height: 700px) and (max-width: 1280px) { .conteo__dato { min-width: 0; padding: var(--e-1) var(--e-2); } .conteo__dato b { font-size: var(--t-cuerpo); } .conteo__dato span { font-size: var(--t-nota); line-height: 1.3; } }
 @media (max-height: 700px) { .vista__principal { gap: var(--e-3); padding-top: var(--e-3); } }
@@ -682,7 +683,7 @@ p > .boton--enlace { min-height: 24px; }
 .periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
 .parecidos { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .parecidos p + p { margin-top: var(--e-1); } .parecidos b { font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }
-.lista.archivos { border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .archivos > li { align-items: center; gap: 2px var(--e-6); padding-inline: 0; } .archivos > li:last-child { padding-bottom: 0; } .archivos > li > .boton { justify-content: flex-start; } .archivos > li > :is(b, span:not(.motivo)) { grid-column: 1; } .archivos > li > .boton { grid-area: 1 / 2 / span 2; } .archivos > li > .boton:has(+ .motivo) { grid-area: 1 / 2; } .archivos > li > .motivo { grid-area: 2 / 2; align-self: start; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; }
+.lista.archivos { border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .archivos > li { align-items: center; gap: 2px var(--e-6); padding-inline: 0; } .archivos > li:last-child { padding-bottom: 0; } .archivos > li > :is(b, span:not(.motivo)) { grid-column: 1; } .archivos > li > .boton { grid-area: 1 / 2 / span 2; } .archivos > li > .boton:has(+ .motivo) { grid-area: 1 / 2; } .archivos > li > .motivo { grid-area: 2 / 2; align-self: start; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
 @media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }
 
@@ -719,7 +720,7 @@ p > .boton--enlace { min-height: 24px; }
 .ranura { display: inline; padding: 3px 9px; border: 0; border-radius: var(--r-1); background: var(--marca-fondo); color: var(--marca-fuerte); font: inherit; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background var(--m-pulsar); }
 .ranura:hover, .ranura[aria-expanded=true] { background: var(--marca-linea); }
 .ranura--vacia { background: var(--bajo-fondo); color: var(--bajo); } .ranura--vacia:hover, .ranura--vacia[aria-expanded=true] { background: var(--bajo-fondo); box-shadow: inset 0 0 0 1px var(--bajo); }
-.ranura--mas { background: none; box-shadow: inset 0 0 0 1px var(--marca-linea); color: var(--marca); font-weight: 500; font-size: var(--t-apoyo); } .ranura--mas:hover, .ranura--mas[aria-expanded=true] { background: var(--marca-fondo); box-shadow: inset 0 0 0 1px var(--marca-linea); }
+.frase .ranura--mas { text-align: center; } .ranura--mas { background: none; box-shadow: inset 0 0 0 1px var(--marca-linea); color: var(--marca); font-weight: 500; font-size: var(--t-apoyo); } .ranura--mas:hover, .ranura--mas[aria-expanded=true] { background: var(--marca-fondo); box-shadow: inset 0 0 0 1px var(--marca-linea); }
 .ranura--union { background: var(--superficie-2); color: var(--tinta); }
 .ranura.boton { display: inline-flex; background: var(--superficie); color: inherit; border: 1px solid var(--linea-control); border-radius: var(--r-2); padding: 0 var(--e-3); font-weight: 500; box-shadow: none; } .ranura.boton--compacto { padding: 0 var(--e-2); font-size: var(--t-apoyo); } .ranura.boton:hover { background: var(--marca-fondo); } .ranura.boton--enlace { padding: 0; border: 0; background: none; color: var(--marca); font-weight: 600; font-size: var(--t-apoyo); } .ranura.boton--enlace:hover { background: none; }
 .definicion__mas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); margin-top: var(--e-2); } .definicion__mas .ranura { min-height: var(--alto-compacto); text-align: center; }
@@ -735,7 +736,7 @@ p > .boton--enlace { min-height: 24px; }
 
 /* Mapa */
 .lienzo { min-width: 0; }
-.mapa { position: relative; display: grid; width: max-content; grid-template-columns: 260px 366px; column-gap: 90px; padding: 0 1px 0 40px; }
+.mapa { position: relative; display: grid; width: max-content; --libre: calc(var(--ventana) - 74px); grid-template-columns: clamp(184px, .36 * var(--libre), 260px) clamp(260px, .52 * var(--libre), 366px); column-gap: clamp(44px, .12 * var(--libre), 90px); padding: 0 1px 0 40px; }
 .mapa__lineas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .mapa__lineas--encima { z-index: 4; } .mapa__lineas g { transition: opacity var(--m-estado); } .mapa__lineas .apagada { opacity: .13; } .mapa__linea { fill: none; stroke: var(--marca); stroke-width: 1.75; } .mapa__punta { fill: var(--marca); } .base > .mapa__linea { stroke-dasharray: 5 4; } .interna > .mapa__linea { stroke: var(--linea-control); stroke-width: 1.4; } .interna > .mapa__punta { fill: var(--linea-control); } .encendida > .mapa__linea { stroke-width: 2.75; } .encendida.interna > .mapa__linea { stroke: var(--tinta-2); } .encendida.interna > .mapa__punta { fill: var(--tinta-2); }
 :is(.mapa__variables, .mapa__indicadores) { min-width: 0; } :is(.mapa__variables, .mapa__indicadores) ul { display: grid; gap: 10px; margin-top: var(--e-3); } .mapa__indicadores ul { gap: 14px; }
 .nodo { position: relative; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); transition: opacity var(--m-estado), border-color var(--m-pulsar); } .nodo:hover { border-color: var(--marca-linea); } .nodo--tenue > :not(.punta, .puerto) { opacity: .62; } .nodo--tenue { border-color: var(--superficie-2); } .nodo--suelto { background: none; border-style: dashed; border-color: var(--linea-control); } .nodo--elegido { border-color: var(--marca); box-shadow: 0 0 0 1px var(--marca); } .nodo--espera { border-color: var(--marca-3); } .nodo--destino { border-color: var(--marca); background: var(--marca-fondo); }
@@ -1288,9 +1289,10 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .superficie { position: relative; min-width: 0; min-height: 0; overflow: hidden; background-color: var(--fondo); background-image: radial-gradient(circle, var(--reticula) 1px, transparent 1.4px); cursor: grab; touch-action: none; user-select: none; }
 .superficie:focus-visible { outline-offset: -2px; } .superficie--agarra, .superficie--agarra * { cursor: grabbing !important; }
 .superficie__mundo { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; } .superficie__mundo--suave { transition: transform var(--m-panel) var(--curva-entra); }
-.superficie__pie { position: absolute; right: var(--e-3); bottom: var(--e-3); z-index: 6; display: grid; gap: var(--e-2); justify-items: end; cursor: default; }
+/* Los controles van en su propia franja, así que no tapan nada de lo dibujado */
+.superficie__pie { position: absolute; inset: auto 0 0; z-index: 6; display: flex; align-items: center; justify-content: flex-end; height: 44px; padding: 0 var(--e-3); background: var(--superficie); border-top: 1px solid var(--linea); cursor: default; }
 .superficie__zoom { display: flex; align-items: center; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); overflow: hidden; } .superficie__zoom button { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--tinta-2); font: inherit; font-size: var(--t-nota); font-variant-numeric: tabular-nums; } .superficie__zoom .superficie__valor { min-width: 48px; } .superficie__zoom button:hover { background: var(--superficie-2); } .superficie__zoom button:focus-visible { outline-offset: -2px; }
-.superficie__pequeno { width: 168px; height: 104px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); cursor: pointer; } .superficie__pequeno rect { fill: var(--linea-control); opacity: .5; } .superficie__pequeno .es-grupo { fill: var(--superficie-2); opacity: 1; } .superficie__pequeno .es-foco { fill: var(--marca); opacity: 1; } .superficie__pequeno .es-vista { fill: var(--velo-marca); stroke: var(--marca); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 1; }
+.superficie__pequeno { position: absolute; bottom: calc(100% + var(--e-2)); width: 168px; height: 104px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); cursor: pointer; } .superficie__pequeno rect { fill: var(--linea-control); opacity: .5; } .superficie__pequeno .es-grupo { fill: var(--superficie-2); opacity: 1; } .superficie__pequeno .es-foco { fill: var(--marca); opacity: 1; } .superficie__pequeno .es-vista { fill: var(--velo-marca); stroke: var(--marca); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 1; }
 
 .marco-l { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - var(--alto-cabecera) - var(--alto-barra) - var(--alto-pie) - 2 * var(--e-4)); min-height: 360px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); overflow: hidden; }
 .marco-l > .superficie { grid-row: 3; } .marco-l:not(:has(> .inicio-mapa)) > .superficie { grid-row: 2; }
@@ -1318,7 +1320,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .rotulo-l { position: absolute; z-index: 5; max-width: 240px; padding: 2px 8px; overflow: hidden; background: var(--tinta); border-radius: var(--r-1); color: var(--sobre-marca); font-size: var(--t-nota); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; transform-origin: 100% 100%; translate: calc(-100% - 12px) calc(-100% - 6px); scale: clamp(1, calc(1 / var(--z)), 2.4); } .rotulo-l--derecha { transform-origin: 0 100%; translate: 12px calc(-100% - 6px); }
 .cursor-l { position: fixed; z-index: 40; max-width: 280px; padding: 4px 10px; margin: 16px 0 0 14px; background: var(--tinta); border-radius: var(--r-1); color: var(--sobre-marca); font-size: var(--t-nota); pointer-events: none; }
 .nota-l { position: absolute; left: 50%; top: var(--e-4); z-index: 5; max-width: min(460px, calc(100% - 420px)); margin: 0; padding: var(--e-2) var(--e-4); translate: -50% 0; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); color: var(--tinta-2); font-size: var(--t-apoyo); text-align: center; }
-.panel-l { position: absolute; right: var(--e-3); top: var(--e-3); z-index: 7; max-width: calc(100% - 2 * var(--e-3)); max-height: calc(100% - 2 * var(--e-3)); overflow: auto; padding: var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); box-shadow: var(--sombra-flotante); cursor: default; user-select: text; animation: entra-l var(--m-panel) var(--curva-entra); } @keyframes entra-l { from { opacity: 0; translate: 12px 0; } }
+.panel-l { position: absolute; right: var(--e-3); top: var(--e-3); z-index: 7; max-width: calc(100% - 2 * var(--e-3)); max-height: calc(100% - 44px - 2 * var(--e-3)); overflow: auto; padding: var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); box-shadow: var(--sombra-flotante); cursor: default; user-select: text; animation: entra-l var(--m-panel) var(--curva-entra); } @keyframes entra-l { from { opacity: 0; translate: 12px 0; } }
 .panel-l h2 { margin: 0; padding-right: 36px; font-size: var(--t-cuerpo); } .panel-l .panel-l__tipo { margin: 0; color: var(--tinta-3); font-size: var(--t-nota); } .panel-l .panel-l__texto { margin: 0; color: var(--tinta-2); font-size: var(--t-apoyo); } .panel-l ul { display: grid; gap: 2px; margin: var(--e-1) 0 0; padding: 0; list-style: none; } .panel-l .editor { gap: var(--e-3); font-size: var(--t-apoyo); } .panel-l .editor p { margin: 0; }
 .ir-l { display: flex; align-items: center; gap: var(--e-2); width: 100%; min-height: 32px; padding: var(--e-1) var(--e-2); border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; } .ir-l:hover { background: var(--superficie-2); } .ir-l svg { flex: none; color: var(--tinta-3); } .ir-l span { min-width: 0; overflow-wrap: anywhere; } .ir-l small { display: block; color: var(--tinta-2); font-size: var(--t-nota); }
 .globo--condicion { width: 320px; animation: entra-l var(--m-estado) var(--curva-entra); } .globo__titulo--asa { cursor: move; } .condicion-l { margin: 0 var(--e-2) var(--e-2); font-size: var(--t-apoyo); line-height: 1.6; } .condicion-l i { color: var(--bajo); font-style: normal; } .condicion-l strong { color: var(--marca-fuerte); } .condicion-l select { width: auto; min-height: 24px; padding: 0 var(--e-1); font-size: var(--t-apoyo); } .globo--condicion .menu:not(.menu--larga) { max-height: min(280px, 40dvh); overflow: auto; }
@@ -25897,7 +25899,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
           ESTE
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
-          "Cada una lleva su ficha, sus registros y sus decisiones. Abierta: ",
+          "Abierta: ",
           t.ficha.nombre || "Sin nombre",
           ", ",
           contar2(t.registros.length, "registro", "registros"),
@@ -26121,7 +26123,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
     return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "bloque", "aria-label": "Registro a mano", children: [
       /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bloque__titulo", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { children: "Registro a mano" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: "Para una evaluación llenada en papel. Lleva los mismos criterios de la ficha y se mantiene al cargar otro archivo." })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: "Para una evaluación llenada en papel. Se conserva al cargar otro archivo." })
       ] }),
       !d ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Boton, { icono: PencilLine, onClick: () => {
         poner6(nuevo2());
@@ -26967,7 +26969,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
             e3.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { tipo: previa ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: "Elegir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "La exportación de Kobo o una hoja con los mismos datos, en Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Un archivo de Kobo, Excel, CSV, LibreOffice, SPSS o Stata. Se lee en este equipo, sin enviarlo a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "previa", role: "region", "aria-label": "Vista previa de la carga", children: [
@@ -27038,9 +27040,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bloque__titulo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "Copia del trabajo" }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { children: [
-            "Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en ",
+            "El trabajo está únicamente en ",
             ESTE,
-            ", así que la copia sirve para pasarlo a otro equipo."
+            ". La copia lo respalda completo en un archivo, junto con el estudio abierto."
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "botones", children: [
@@ -31351,7 +31353,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de3.Cuenta, de3.Pregunta
             /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "apagado", children: [
               "Versión ",
               trabajo.ficha.version,
-              ficha.ejemplo && ". Los criterios, pesos y mínimos son inventados"
+              ficha.ejemplo && ", con criterios, pesos y mínimos inventados"
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "grupo", "data-ayuda": "partes", children: [
@@ -37855,7 +37857,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_jsx_runtime47 = __toESM(require_jsx_runtime(), 1);
   var WORD = { programa: "Word", ext: "docx", tipo: "vnd.openxmlformats-officedocument.wordprocessingml.document" };
   var ARCHIVOS = {
-    word: { nombre: "Informe", titulo: "Informe de resultados", detalle: 'En Word los gráficos se editan y el índice toma los números de página con clic derecho y "Actualizar campos". Para el PDF, elige "Guardar como PDF" al imprimir.', vista: "Informe completo", archivo: "informe", ...WORD, escribir: escribirInforme },
+    word: { nombre: "Informe", titulo: "Informe de resultados", detalle: "Resultados por indicador y por pregunta, con sus gráficos, la metodología y las limitaciones.", vista: "Informe completo", archivo: "informe", ...WORD, escribir: escribirInforme },
     resumen: { nombre: "Resumen", titulo: "Resumen en Word", detalle: "Primero las cifras y después hallazgos, método y limitaciones, en dos o tres páginas. Los gráficos se editan en Word.", vista: "Primera página", archivo: "resumen", ...WORD, escribir: escribirResumen },
     presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los gráficos se editan en PowerPoint. Las notas de cada lámina dicen cómo se calculó su cifra y qué la limita.", vista: "Todas las láminas", archivo: "presentacion", programa: "PowerPoint", ext: "pptx", tipo: "vnd.openxmlformats-officedocument.presentationml.presentation", escribir: escribirPresentacion },
     lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Quien lo recibe elige el indicador y el cruce. Lleva cifras de conjunto, sin códigos ni registros.", vista: "Página completa", archivo: "resultados", ext: "html", tipo: "", escribir: escribirLectura },
@@ -37979,6 +37981,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
               cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`
             ] })
           ] }, id)),
+          archivo === "word" && e3.informe?.word && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "apagado", children: 'Al abrirlo en Word, el índice muestra los números de página con clic derecho y "Actualizar campos".' }),
           hechos3.length > 0 && !yaInformadas(e3, m) && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Boton, { tipo: "enlace", onClick: () => {
             dejarEnSesion("entregas.informada", { documento: m.tipo, autor: e3.revisor });
             ir("entregas");
@@ -40930,7 +40933,6 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         tipo,
         " ",
         que,
-        i2.tipo === "conteo" && !i2.cond.length && anadir("cond", "Primera condición", "Contar solo los que cumplen una condición"),
         (i2.tipo === "porcentaje" || i2.tipo === "conteo" && i2.cond.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
           "donde ",
           varias2 && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
@@ -40974,6 +40976,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { className: "definicion__mas", children: [
+        i2.tipo === "conteo" && !i2.cond.length && anadir("cond", "Primera condición", "Añadir condición"),
         porCondiciones(i2) && i2.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición"),
         anadir("base", "Limitar la base", "Limitar la base")
       ] })
@@ -45738,8 +45741,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_jsx_runtime76 = __toESM(require_jsx_runtime(), 1);
   var FIJO2 = "button, a, input, select, textarea, label, summary, [data-fijo]";
   var suave = () => !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  var PIE = 48;
-  var Lienzo = (0, import_react71.forwardRef)(function Lienzo2({ rotulo: rotulo2, caja, cajas = [], memoria: memoria3, margen = 32, tapado = 0, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
+  var PIE = 44;
+  var Lienzo = (0, import_react71.forwardRef)(function Lienzo2({ rotulo: rotulo2, caja, cajas = [], memoria: memoria3, margen = 32, tapado = 0, sinPequeno, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
     const raiz2 = (0, import_react71.useRef)(null), [guardada2, guardar3] = useSesion(`${memoria3}.camara`, null), [ventana, medir] = (0, import_react71.useState)(null), [camara, poner6] = (0, import_react71.useState)(guardada2), [mueve, mover2] = (0, import_react71.useState)(false), vivo = (0, import_react71.useRef)({}), [agarra, agarrar] = (0, import_react71.useState)(false);
     const c = camara ?? { x: 32, y: 32, z: 1 };
     vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada2) };
@@ -45757,7 +45760,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     (0, import_react71.useEffect)(() => () => clearTimeout(vivo.current.reloj), []);
     (0, import_react71.useLayoutEffect)(() => {
       const r2 = raiz2.current, f = () => medir((a) => {
-        const w = r2.clientWidth, h = r2.clientHeight;
+        const w = r2.clientWidth, h = Math.max(0, r2.clientHeight - PIE);
         return a?.w === w && a.h === h ? a : { w, h };
       });
       f();
@@ -45785,7 +45788,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       mundo: (x2, y) => aLienzo(vivo.current.camara, ...local(x2, y)),
       ver: (b, lento = true) => {
         const v = vivo.current;
-        if (v.ventana && mostrar3(v.camara, v.ventana, b, { tapado: v.tapado, pie: PIE }) !== v.camara) cambiar3((a, w) => mostrar3(a, w, b, { tapado: v.tapado, pie: PIE }), lento);
+        if (v.ventana && mostrar3(v.camara, v.ventana, b, { tapado: v.tapado }) !== v.camara) cambiar3((a, w) => mostrar3(a, w, b, { tapado: v.tapado }), lento);
       },
       /** Al arrastrar cerca del borde, el lienzo avanza. */
       empujar: (x2, y) => {
@@ -45857,16 +45860,16 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       aSuSitio();
       if (x2.target === r2 || x2.target.closest("[data-fijo]") || !x2.target.matches(":focus-visible")) return;
       const b = x2.target.getBoundingClientRect(), p2 = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z;
-      const n4 = mostrar3(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p2, w: b.width / z, h: b.height / z }, { tapado, pie: PIE });
+      const n4 = mostrar3(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p2, w: b.width / z, h: b.height / z }, { tapado });
       if (n4 !== vivo.current.camara) cambiar3(() => n4, true);
     };
-    const vista = ventana && aLaVista2(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y;
-    return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { ref: raiz2, className: cx("superficie", agarra && "superficie--agarra", clase), role: "group", "aria-label": rotulo2, "data-ayuda": ayuda, tabIndex: 0, style: { "--z": c.z, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }, onPointerDown: bajar2, onKeyDown: teclas, onFocus: enfoca, onScroll: aSuSitio, children: [
+    const vista = ventana && aLaVista2(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || sinPequeno || caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y;
+    return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { ref: raiz2, className: cx("superficie", agarra && "superficie--agarra", clase), role: "group", "aria-label": rotulo2, "data-ayuda": ayuda, tabIndex: 0, style: { "--z": c.z, "--ventana": `${ventana?.w || 800}px`, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }, onPointerDown: bajar2, onKeyDown: teclas, onFocus: enfoca, onScroll: aSuSitio, children: [
       /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("div", { className: cx("superficie__mundo", mueve && "superficie__mundo--suave"), style: { transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})` }, onTransitionEnd: (x2) => {
         if (x2.target === x2.currentTarget) mover2(false);
       }, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "superficie__pie", "data-fijo": true, style: { right: tapado ? tapado + 12 : void 0 }, children: [
-        !cabe && vista && /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Pequeno, { caja, cajas, vista, irA: (px2, py) => cambiar3((a, v) => ({ ...a, x: (v.w - tapado) / 2 - px2 * a.z, y: v.h / 2 - py * a.z })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "superficie__pie", "data-fijo": true, style: { paddingRight: tapado ? tapado + 12 : void 0 }, children: [
+        !cabe && vista && /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Pequeno, { tapado, caja, cajas, vista, irA: (px2, py) => cambiar3((a, v) => ({ ...a, x: (v.w - tapado) / 2 - px2 * a.z, y: v.h / 2 - py * a.z })) }),
         /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "superficie__zoom", role: "group", "aria-label": "Tamaño", children: [
           /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("button", { type: "button", "aria-label": "Alejar", title: "Alejar (-)", onClick: () => paso4(0.8), children: /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Minus, { size: 16, "aria-hidden": true }) }),
           /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("button", { type: "button", className: "superficie__valor", title: "Tamaño real (0)", onClick: () => cambiar3((a) => acercar(a, 1 / a.z, ...centro()), true), children: [
@@ -45880,13 +45883,13 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       encima
     ] });
   });
-  function Pequeno({ caja, cajas, vista, irA: irA2 }) {
+  function Pequeno({ caja, cajas, vista, tapado, irA: irA2 }) {
     const m = 40, x2 = Math.min(caja.x, vista.x) - m, y = Math.min(caja.y, vista.y) - m, w = Math.max(caja.x + caja.w, vista.x + vista.w) + m - x2, h = Math.max(caja.y + caja.h, vista.y + vista.h) + m - y, svg2 = (0, import_react71.useRef)(null);
     const ir = (ev) => {
       const r2 = svg2.current.getBoundingClientRect(), k = Math.min(r2.width / w, r2.height / h);
       irA2(x2 + w / 2 + (ev.clientX - r2.left - r2.width / 2) / k, y + h / 2 + (ev.clientY - r2.top - r2.height / 2) / k);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("svg", { ref: svg2, className: "superficie__pequeno", viewBox: `${x2} ${y} ${w} ${h}`, "aria-hidden": true, onPointerDown: (p2) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("svg", { ref: svg2, className: "superficie__pequeno", style: { right: tapado + 12 }, viewBox: `${x2} ${y} ${w} ${h}`, "aria-hidden": true, onPointerDown: (p2) => {
       if (p2.button) return;
       p2.currentTarget.setPointerCapture(p2.pointerId);
       ir(p2);
@@ -47594,7 +47597,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     }, children: [
       barra3,
       sinPreguntas(e3) && !sinEmpezar(e3) && /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(Inicio, { e: e3, a }),
-      /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(Lienzo, { ref: lienzo2, ayuda: "variables", rotulo: "Variables e indicadores", caja: marco3, cajas, memoria: "indicadores", margen: 16, alFondo: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(Lienzo, { ref: lienzo2, ayuda: "variables", rotulo: "Variables e indicadores", caja: marco3, cajas, memoria: "indicadores", margen: 16, sinPequeno: true, alFondo: () => {
         conectar2(null);
         a.elegir(null);
       }, encima: /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(import_jsx_runtime83.Fragment, { children: [
@@ -47916,7 +47919,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     if (!f) return /* @__PURE__ */ (0, import_jsx_runtime86.jsxs)(import_jsx_runtime86.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime86.jsxs)("p", { children: [
         "La definición no está fijada.",
-        e3.fuentes.length > 0 && " Ya hay datos cargados y la constancia lo dirá."
+        e3.fuentes.length > 0 && " La constancia indicará que los datos se cargaron antes."
       ] }),
       accion
     ] });
@@ -51616,7 +51619,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(Boton, { tipo: previa ? "borde" : "principal", icono: FileUp, onClick: () => elegir(), children: "Elegir archivos" }),
           /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(Boton, { icono: Keyboard, onClick: () => transcribir(true), children: "Transcribir documentos" }),
-          /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("p", { children: "Exportaciones de Kobo, plantillas devueltas, Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). También se pueden soltar en la ventana. Se leen en este equipo y no se envían a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("p", { children: "Archivos de Kobo, Excel, CSV, LibreOffice, SPSS o Stata. Se leen en este equipo, sin enviarlos a ningún servidor." })
         ] }),
         nueva && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(NuevaTranscripcion, { e: e3, libres: pedidos.filter((x2) => x2.estado !== "recibida"), ir, cerrar: () => transcribir(false) }),
         error && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("div", { className: "aviso aviso--critico-suave", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("p", { children: error }) }) }),
@@ -52122,19 +52125,19 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("div", { className: "bloque__titulo", children: [
         /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("h2", { children: "Copia del estudio" }),
         /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("p", { children: [
-          "El trabajo se guarda solo en ",
+          "El estudio está únicamente en ",
           ESTE,
-          ". Un archivo permite llevarlo a otro equipo, con los códigos de los casos."
+          ". La copia lo respalda en un archivo, con los códigos de los casos."
         ] })
       ] }),
       !e3.ejemplo && /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("div", { className: "vigencia", children: [
         /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Resultado, { r: !e3.copia || copia.length ? { tono: "medio", nombre: e3.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" } }),
         /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("p", { children: e3.copia ? `Última copia en un archivo: ${fecha(e3.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("div", { className: "botones", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Boton, { icono: Download, onClick: guardar3, children: "Guardar en un archivo" }),
-        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", onClick: () => conClave({ para: "guardar" }), children: "Guardar con contraseña" }),
-        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(ElegirArchivo, { rotulo: "Copia para unir", icono: Combine, alElegir: (f) => abrir2(f, "unir"), children: "Unir otra copia" })
+      /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("div", { className: "botones botones--iguales", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Boton, { icono: Download, onClick: guardar3, children: "Guardar copia" }),
+        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", "aria-label": "Guardar copia con contraseña", onClick: () => conClave({ para: "guardar" }), children: "Con contraseña" }),
+        /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(ElegirArchivo, { rotulo: "Copia para unir", icono: Combine, alElegir: (f) => abrir2(f, "unir"), children: "Unir copia" })
       ] }),
       avisos,
       ventanas
@@ -52284,7 +52287,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       const d = dias(hoy, p2.limite);
       return `${quien2(p2)}, ${d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`}`;
     }))}.`, "Ver fuentes", "fuentes");
-    if (listos.length && !errores.length && !e3.fijada) poner6("definicion", "bajo", "La definición no está fijada", e3.fuentes.length ? "Ya hay datos cargados y la constancia lo dirá." : "Fijarla antes de cargar datos deja constancia de que no se cambió al ver los resultados.", "Fijar", "estandar");
+    if (listos.length && !errores.length && !e3.fijada) poner6("definicion", "bajo", "La definición no está fijada", e3.fuentes.length ? "La constancia indicará que los datos se cargaron antes." : "Fijarla antes de cargar datos deja constancia de que no se cambió al ver los resultados.", "Fijar", "estandar");
     const vistas = orden ? informadasDe(e3) : [], avisan = [vistas.findLast((x2) => !x2.fija), ...new Set(vistas.filter((x2) => x2.fija && fijadaEn(e3, x2.fija)).map((x2) => vistas.findLast((y) => y.fija === x2.fija)))].filter(Boolean);
     for (const ultima of avisan) {
       const l2 = contraste(e3, orden, ultima).filas.filter(cambio2), t = (c, x2) => cifraEnTexto(e3.indicadores.find((i2) => i2.id === c.indicador), x2);
@@ -54298,7 +54301,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   var import_jsx_runtime111 = __toESM(require_jsx_runtime(), 1);
   var OOXML = "application/vnd.openxmlformats-officedocument.";
   var ARCHIVOS3 = {
-    word: { nombre: "Informe", titulo: "Informe consolidado", detalle: 'Resultados por tipo y lugar, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan y el índice toma los números de página con clic derecho y "Actualizar campos".', vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
+    word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y lugar, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
     presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint. Las notas de las láminas dicen cómo se calcularon las cifras.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
     lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Lleva cifras de conjunto, sin códigos ni nombres.", vista: "Página completa", boton: "Descargar página", archivo: "resultados-evaluacion", ext: "html", tipo: "text/html", escribir: escribirLecturaFicha, textos: ["resumen", "conclusiones", "recomendaciones"] }
   };
@@ -54494,7 +54497,8 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
                 Object.keys(ARCHIVOS3).length,
                 " en un .zip"
               ] })
-            ] })
+            ] }),
+            a.archivo === "informe-consolidado" && /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("p", { className: "apagado", children: 'Al abrirlo en Word, el índice muestra los números de página con clic derecho y "Actualizar campos".' })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime111.jsxs)("section", { className: "bloque informes__textos", "data-ayuda": "textos", children: [
             /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime111.jsx)("h2", { children: "Textos del equipo" }) }),
@@ -55176,17 +55180,21 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   function ordenarGrupo(g) {
     const botones = [...g.querySelectorAll(CON_CUERPO)];
     delete g.dataset.columna;
-    if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = botones.every((b) => b.querySelector("svg")) ? "iconos" : "si";
+    if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = "si";
   }
   function ordenarGrupos(raiz2 = document.body) {
     if (typeof ResizeObserver === "undefined") return;
-    const anchos2 = /* @__PURE__ */ new WeakMap(), tamano = new ResizeObserver((l2) => {
+    const anchos2 = /* @__PURE__ */ new Map(), tamano = new ResizeObserver((l2) => {
       for (const { target: g, contentRect: r2 } of l2) if (Math.abs((anchos2.get(g) ?? -1) - r2.width) > 0.5) {
         anchos2.set(g, r2.width);
         ordenarGrupo(g);
       }
     });
     const mirar = () => {
+      for (const g of anchos2.keys()) if (!g.isConnected) {
+        tamano.unobserve(g);
+        anchos2.delete(g);
+      }
       for (const g of raiz2.querySelectorAll(GRUPO)) {
         if (!anchos2.has(g)) {
           anchos2.set(g, g.clientWidth);

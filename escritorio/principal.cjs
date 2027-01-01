@@ -112,7 +112,7 @@ const NO_VA = /[\\/:*?"<>|\u0000-\u001f]/g, limpio = (n) => n.replace(NO_VA, " "
 ipcMain.handle("guardar-estudio", async (_, { semilla, nombre, texto, como, protegido }) => {
   const e = enlaceDe(semilla); let ruta = !como && e && fs.existsSync(path.dirname(e.ruta)) ? e.ruta : "";
   if (ruta && e.existe && Math.abs(fechaDe(ruta) - e.fecha) > 1) {
-    const { response } = await dialog.showMessageBox(ventana, { type: "warning", message: `"${e.nombre}" cambió desde que lo abriste`, detail: "Otra persona o otro programa lo guardó. Si lo reemplazas, esos cambios se pierden. Para juntar las dos versiones, guarda la tuya con otro nombre y usa \"Unir otra copia\".", buttons: ["Guardar con otro nombre", "Reemplazar", "Cancelar"], defaultId: 0, cancelId: 2, noLink: true });
+    const { response } = await dialog.showMessageBox(ventana, { type: "warning", message: `"${e.nombre}" cambió desde que lo abriste`, detail: "Otra persona o otro programa lo guardó. Si lo reemplazas, esos cambios se pierden. Para juntar las dos versiones, guarda la tuya con otro nombre y usa \"Unir copia\".", buttons: ["Guardar con otro nombre", "Reemplazar", "Cancelar"], defaultId: 0, cancelId: 2, noLink: true });
     if (response === 2) return { estado: "cancelado" }; if (response === 0) ruta = "";
   }
   if (!ruta) {

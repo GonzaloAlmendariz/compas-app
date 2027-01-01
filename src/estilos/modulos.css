@@ -14,10 +14,10 @@
 
 /* Resultados */
 .conteo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); }
-.conteo__dato { flex: 1 1 0; min-width: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--e-2) var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--superficie); text-align: left; }
+.conteo__dato { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--e-2) var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--superficie); text-align: left; }
 .conteo__dato b { font-size: var(--t-titulo); line-height: 1.25; }
 .conteo__dato span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-apoyo); color: var(--tinta-2); }
-.conteo__dato span svg { flex: none; }
+.conteo__dato span svg { flex: none; } .con-panel .conteo__dato { padding-inline: var(--e-2); } .con-panel .conteo__dato span { font-size: var(--t-nota); line-height: 1.3; }
 .conteo__dato:hover { border-color: var(--linea-control); }
 .conteo__dato[aria-pressed=true] { border-color: var(--marca); background: var(--marca-fondo); }
 .col-puntaje { width: 190px; }
@@ -162,7 +162,7 @@ details:not(.plegable):not(.escala-puntos):not(.mas-ajustes) > summary:not(.cuen
 
 @media (max-width: 1180px) { .tabla--resultados .col-3 { display: none; } }
 /* Ventana baja o con el detalle abierto: el conteo ocupa una sola fila para dejar sitio a la lista */
-@media (max-width: 1180px) { .con-panel .conteo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } .con-panel .conteo__dato { flex: 0 0 auto; min-width: 0; } .con-panel .conteo__dato span { white-space: nowrap; } .con-panel .solo-ancho { display: none; } }
+@media (max-width: 1180px) { .con-panel .conteo { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } .con-panel .solo-ancho { display: none; } }
 @media (max-height: 700px) and (min-width: 1281px) { .conteo__dato span { white-space: nowrap; } .conteo__dato { flex-direction: row; align-items: baseline; gap: var(--e-2); min-width: 0; padding: var(--e-1) var(--e-3); } .conteo__dato b { font-size: var(--t-cuerpo); } }
 @media (max-height: 700px) and (max-width: 1280px) { .conteo__dato { min-width: 0; padding: var(--e-1) var(--e-2); } .conteo__dato b { font-size: var(--t-cuerpo); } .conteo__dato span { font-size: var(--t-nota); line-height: 1.3; } }
 @media (max-height: 700px) { .vista__principal { gap: var(--e-3); padding-top: var(--e-3); } }

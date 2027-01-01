@@ -16,7 +16,6 @@ test("un grupo está partido si un botón queda en otra fila", () => {
 test("un grupo partido pasa a columna y vuelve a fila cuando cabe", () => {
   const d = new JSDOM('<div class="botones"><button class="boton"><svg></svg>Uno</button><button class="boton"><svg></svg>Dos</button><button class="boton boton--enlace">Ver</button></div>').window.document;
   const g = d.querySelector(".botones"), poner = (tops) => [...g.children].forEach((b, i) => { b.getBoundingClientRect = () => fila(tops[i]); });
-  poner([0, 40, 0]); ordenarGrupo(g); assert.equal(g.dataset.columna, "iconos");
-  g.querySelector("svg").remove(); ordenarGrupo(g); assert.equal(g.dataset.columna, "si");
+  poner([0, 40, 0]); ordenarGrupo(g); assert.equal(g.dataset.columna, "si");
   poner([0, 0, 40]); ordenarGrupo(g); assert.equal(g.dataset.columna, undefined); // un enlace suelto no parte el grupo
 });

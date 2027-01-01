@@ -81,7 +81,8 @@ main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow:
 .botones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
 .botones:has(> .boton ~ .boton) > .motivo { order: 1; flex: 1 0 100%; }
 .botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > .boton:not(.boton--enlace), .botones[data-columna] > .con-motivo, .botones[data-columna] > .con-motivo > .boton { width: 100%; }
-.botones[data-columna=iconos] > .boton { justify-content: flex-start; } /* con icono en todos, iconos y palabras forman dos columnas */
+/* Tres o más acciones del mismo peso: partes iguales de la fila */
+.botones--iguales > .boton { flex: 1 1 0; min-width: max-content; } .botones--iguales > .con-motivo { flex: 1 1 0; } .botones--iguales > .con-motivo > .boton { width: 100%; }
 /* Dos contenedores de la misma importancia, lado a lado: mismo ancho y misma altura */
 .par { display: grid; gap: var(--e-4); } @media (min-width: 1000px) { .par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par > :only-child { grid-column: 1 / -1; } }
 /* Lista con una acción por fila: las acciones forman una columna y miden lo mismo */

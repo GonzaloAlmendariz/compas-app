@@ -13,11 +13,12 @@ const FIJO = "button, a, input, select, textarea, label, summary, [data-fijo]", 
  * @param memoria nombre con el que se recuerda la cámara
  * @param margen del primer encuadre
  * @param tapado ancho que ocupa un panel sobre la derecha
+ * @param sinPequeno cuando el contenido siempre cabe a lo ancho y basta con bajar
  * @param encima controles y paneles que no se mueven con la cámara
  * La referencia da: mundo(clientX, clientY), escala(), visible(), ver(caja), ajustar(), empujar(clientX, clientY)
  */
-const PIE = 48; // alto de los controles de acercar
-export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], memoria, margen = 32, tapado = 0, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
+const PIE = 44; // alto de la franja de los controles de acercar: lo dibujado termina donde ella empieza
+export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], memoria, margen = 32, tapado = 0, sinPequeno, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
   const raiz = useRef(null), [guardada, guardar] = useSesion(`${memoria}.camara`, null), [ventana, medir] = useState(null), [camara, poner] = useState(guardada), [mueve, mover] = useState(false), vivo = useRef({}), [agarra, agarrar] = useState(false);
   const c = camara ?? { x: 32, y: 32, z: 1 }; vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada) };
   const cambiar = useCallback((f, lento) => {
@@ -26,7 +27,7 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
   }, []);
   useEffect(() => () => clearTimeout(vivo.current.reloj), []);
   useLayoutEffect(() => {
-    const r = raiz.current, f = () => medir((a) => { const w = r.clientWidth, h = r.clientHeight; return a?.w === w && a.h === h ? a : { w, h }; }); f();
+    const r = raiz.current, f = () => medir((a) => { const w = r.clientWidth, h = Math.max(0, r.clientHeight - PIE); return a?.w === w && a.h === h ? a : { w, h }; }); f();
     if (typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(f); ro.observe(r); return () => ro.disconnect();
   }, []);
   // Hasta que la persona mueve la cámara, el encuadre sigue al contenido
@@ -37,7 +38,7 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
   useImperativeHandle(ref, () => ({
     raiz: () => raiz.current, escala: () => vivo.current.camara.z, ajustar: entero, visible: () => aLaVista(vivo.current.camara, { w: (vivo.current.ventana?.w ?? 0) - vivo.current.tapado, h: vivo.current.ventana?.h ?? 0 }),
     mundo: (x, y) => aLienzo(vivo.current.camara, ...local(x, y)),
-    ver: (b, lento = true) => { const v = vivo.current; if (v.ventana && mostrar(v.camara, v.ventana, b, { tapado: v.tapado, pie: PIE }) !== v.camara) cambiar((a, w) => mostrar(a, w, b, { tapado: v.tapado, pie: PIE }), lento); },
+    ver: (b, lento = true) => { const v = vivo.current; if (v.ventana && mostrar(v.camara, v.ventana, b, { tapado: v.tapado }) !== v.camara) cambiar((a, w) => mostrar(a, w, b, { tapado: v.tapado }), lento); },
     /** Al arrastrar cerca del borde, el lienzo avanza. */
     empujar: (x, y) => { const [a, b] = local(x, y), v = vivo.current.ventana, eje = (p, largo) => (p < 36 ? 9 : p > largo - 36 ? -9 : 0), dx = eje(a, v?.w ?? 0), dy = eje(b, v?.h ?? 0); if (!v || (!dx && !dy)) return false; cambiar((k) => ({ ...k, x: k.x + dx, y: k.y + dy })); return true; },
   }));
@@ -61,12 +62,12 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
   };
   // Con Tab se puede llegar a algo que no está a la vista: el lienzo va hasta ahí y no se desplaza por su cuenta
   const aSuSitio = () => { const r = raiz.current; if (r.scrollLeft || r.scrollTop) { r.scrollLeft = 0; r.scrollTop = 0; } };
-  const enfoca = (x) => { const r = raiz.current; aSuSitio(); if (x.target === r || x.target.closest("[data-fijo]") || !x.target.matches(":focus-visible")) return; const b = x.target.getBoundingClientRect(), p = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z; const n = mostrar(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p, w: b.width / z, h: b.height / z }, { tapado, pie: PIE }); if (n !== vivo.current.camara) cambiar(() => n, true); };
-  const vista = ventana && aLaVista(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || (caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y);
-  return <div ref={raiz} className={cx("superficie", agarra && "superficie--agarra", clase)} role="group" aria-label={rotulo} data-ayuda={ayuda} tabIndex={0} style={{ "--z": c.z, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }} onPointerDown={bajar} onKeyDown={teclas} onFocus={enfoca} onScroll={aSuSitio}>
+  const enfoca = (x) => { const r = raiz.current; aSuSitio(); if (x.target === r || x.target.closest("[data-fijo]") || !x.target.matches(":focus-visible")) return; const b = x.target.getBoundingClientRect(), p = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z; const n = mostrar(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p, w: b.width / z, h: b.height / z }, { tapado }); if (n !== vivo.current.camara) cambiar(() => n, true); };
+  const vista = ventana && aLaVista(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || sinPequeno || (caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y);
+  return <div ref={raiz} className={cx("superficie", agarra && "superficie--agarra", clase)} role="group" aria-label={rotulo} data-ayuda={ayuda} tabIndex={0} style={{ "--z": c.z, "--ventana": `${ventana?.w || 800}px`, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }} onPointerDown={bajar} onKeyDown={teclas} onFocus={enfoca} onScroll={aSuSitio}>
     <div className={cx("superficie__mundo", mueve && "superficie__mundo--suave")} style={{ transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})` }} onTransitionEnd={(x) => { if (x.target === x.currentTarget) mover(false); }}>{children}</div>
-    <div className="superficie__pie" data-fijo style={{ right: tapado ? tapado + 12 : undefined }}>
-      {!cabe && vista && <Pequeno caja={caja} cajas={cajas} vista={vista} irA={(px, py) => cambiar((a, v) => ({ ...a, x: (v.w - tapado) / 2 - px * a.z, y: v.h / 2 - py * a.z }))} />}
+    <div className="superficie__pie" data-fijo style={{ paddingRight: tapado ? tapado + 12 : undefined }}>
+      {!cabe && vista && <Pequeno tapado={tapado} caja={caja} cajas={cajas} vista={vista} irA={(px, py) => cambiar((a, v) => ({ ...a, x: (v.w - tapado) / 2 - px * a.z, y: v.h / 2 - py * a.z }))} />}
       <div className="superficie__zoom" role="group" aria-label="Tamaño"><button type="button" aria-label="Alejar" title="Alejar (-)" onClick={() => paso(0.8)}><Minus size={16} aria-hidden /></button><button type="button" className="superficie__valor" title="Tamaño real (0)" onClick={() => cambiar((a) => acercar(a, 1 / a.z, ...centro()), true)}>{Math.round(c.z * 100)} %</button><button type="button" aria-label="Acercar" title="Acercar (+)" onClick={() => paso(1.25)}><Plus size={16} aria-hidden /></button><button type="button" aria-label="Ver todo" title="Ver todo (F)" onClick={entero}><Maximize size={16} aria-hidden /></button></div>
     </div>
     {encima}
@@ -74,10 +75,10 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
 });
 
 /** El mapa pequeño: dónde está lo que se ve. Se pulsa o se arrastra para ir a otra parte. Las teclas del lienzo hacen lo mismo. */
-function Pequeno({ caja, cajas, vista, irA }) {
+function Pequeno({ caja, cajas, vista, tapado, irA }) {
   const m = 40, x = Math.min(caja.x, vista.x) - m, y = Math.min(caja.y, vista.y) - m, w = Math.max(caja.x + caja.w, vista.x + vista.w) + m - x, h = Math.max(caja.y + caja.h, vista.y + vista.h) + m - y, svg = useRef(null);
   const ir = (ev) => { const r = svg.current.getBoundingClientRect(), k = Math.min(r.width / w, r.height / h); irA(x + w / 2 + (ev.clientX - r.left - r.width / 2) / k, y + h / 2 + (ev.clientY - r.top - r.height / 2) / k); };
-  return <svg ref={svg} className="superficie__pequeno" viewBox={`${x} ${y} ${w} ${h}`} aria-hidden onPointerDown={(p) => { if (p.button) return; p.currentTarget.setPointerCapture(p.pointerId); ir(p); }} onPointerMove={(p) => { if (p.buttons === 1) ir(p); }}>
+  return <svg ref={svg} className="superficie__pequeno" style={{ right: tapado + 12 }} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden onPointerDown={(p) => { if (p.button) return; p.currentTarget.setPointerCapture(p.pointerId); ir(p); }} onPointerMove={(p) => { if (p.buttons === 1) ir(p); }}>
     {cajas.map((b) => <rect key={b.id} className={b.clase} x={b.x} y={b.y} width={b.w} height={b.h} rx={w / 60} />)}<rect className="es-vista" x={vista.x} y={vista.y} width={vista.w} height={vista.h} rx={w / 80} /></svg>;
 }
 

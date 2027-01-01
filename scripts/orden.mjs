@@ -20,6 +20,10 @@ export function medirOrden() {
     for (const f of filas) if (f.some((c) => !igual(c.h, f[0].h) || !igual(c.y, f[0].y))) falla("Botones de una fila con distinta altura", f.map((c) => c.e));
     if (filas.length > 1 && filas.slice(1).some((f) => f.some((c, k) => !filas[0][k] || !igual(c.x, filas[0][k].x) || !igual(c.w, filas[0][k].w)))) falla("Botones en mosaico", es, `en ${filas.length} filas`);
   }
+  // El texto de un botón va centrado en toda la app
+  for (const b of raiz.querySelectorAll(".boton:not(.boton--enlace, .boton--plano)")) if (visible(b) && !b.closest(AJENO) && getComputedStyle(b).justifyContent !== "center") falla("Texto de botón sin centrar", [b]);
+  // El mapa de indicadores cabe a lo ancho antes de que la persona lo acerque
+  for (const m of raiz.querySelectorAll(".superficie .mapa")) if (caja(m).d > caja(m.closest(".superficie")).d + 1) falla("Mapa cortado a lo ancho", [m]);
   // Una oración que se edita por partes: todas las partes empiezan y terminan en el mismo borde
   for (const f of raiz.querySelectorAll(".frase")) { const ps = [...f.querySelectorAll(".ranura:not(.ranura--union)")].filter(visible).map(caja); if (ps.some((c) => !igual(c.x, ps[0].x) || !igual(c.w, ps[0].w))) falla("Oración en mosaico", ps.map((c) => c.e)); }
   // En una pregunta abierta, el texto, la respuesta y el pie comparten sus bordes

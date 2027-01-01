@@ -87,12 +87,12 @@ export function CopiaDelEstudio({ e: vista, ir }) {
   const { e, copia, guardar, conClave, abrir, avisos, ventanas } = useEstudios({ e: vista, ir });
   return (
     <section className="bloque" aria-label="Copia del estudio">
-      <div className="bloque__titulo"><h2>Copia del estudio</h2><p>El trabajo se guarda solo en {ESTE}. Un archivo permite llevarlo a otro equipo, con los códigos de los casos.</p></div>
+      <div className="bloque__titulo"><h2>Copia del estudio</h2><p>El estudio está únicamente en {ESTE}. La copia lo respalda en un archivo, con los códigos de los casos.</p></div>
       {!e.ejemplo && <div className="vigencia"><Resultado r={!e.copia || copia.length ? { tono: "medio", nombre: e.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" }} /><p>{e.copia ? `Última copia en un archivo: ${fecha(e.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde."}</p></div>}
-      <div className="botones">
-        <Boton icono={Download} onClick={guardar}>Guardar en un archivo</Boton>
-        <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({ para: "guardar" })}>Guardar con contraseña</Boton>
-        <ElegirArchivo rotulo="Copia para unir" icono={Combine} alElegir={(f) => abrir(f, "unir")}>Unir otra copia</ElegirArchivo>
+      <div className="botones botones--iguales">
+        <Boton icono={Download} onClick={guardar}>Guardar copia</Boton>
+        <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} aria-label="Guardar copia con contraseña" onClick={() => conClave({ para: "guardar" })}>Con contraseña</Boton>
+        <ElegirArchivo rotulo="Copia para unir" icono={Combine} alElegir={(f) => abrir(f, "unir")}>Unir copia</ElegirArchivo>
       </div>
       {avisos}{ventanas}
     </section>

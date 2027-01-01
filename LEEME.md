@@ -182,7 +182,7 @@ Reserva de los casos: el expediente sin códigos lleva un número por caso, asig
 
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.
 
-Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
+Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
 
 Control de cambios y solicitudes (`dominio/medicion/cambios.js` y `modulos/medicion/cambios.jsx`):
 
@@ -434,20 +434,24 @@ Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al p
 
 Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los botones y contenedores, sin botones en mosaico. Estas reglas valen para toda pantalla, también las nuevas. `npm run revisar` las mide (`scripts/orden.mjs`) en cada vista y en los tres tamaños, y falla con el lugar. `ORDEN=solo npm run revisar` corre solo esa medición.
 
-1. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto.
-2. En una fila, los botones, los campos y las tarjetas miden lo mismo de alto.
-3. En una lista, las acciones de las filas forman una columna del mismo ancho, pegada al borde derecho.
-4. Un contenedor tiene el mismo margen a la izquierda y a la derecha, y todo lo que lleva dentro empieza y termina en esos bordes.
-5. La distancia entre las partes de un contenedor es la de su escala, y nunca pasa de 40 px.
-6. Una oración que se edita por partes se lee en dos columnas: la palabra que une y la parte que se elige, con todas las partes del mismo ancho.
-7. En una pregunta abierta, el texto, la ayuda, la respuesta y el pie comparten sus dos bordes.
-8. Los contenedores que se leen juntos forman columnas iguales. Una última fila incompleta deja el espacio libre y no estira sus tarjetas.
+1. El texto de un botón va centrado, con su icono si lo lleva, también en una columna.
+2. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto.
+3. En una fila, los botones, los campos y las tarjetas miden lo mismo de alto.
+4. En una lista, las acciones de las filas forman una columna del mismo ancho, pegada al borde derecho.
+5. Un contenedor tiene el mismo margen a la izquierda y a la derecha, y todo lo que lleva dentro empieza y termina en esos bordes.
+6. La distancia entre las partes de un contenedor es la de su escala, y nunca pasa de 40 px.
+7. Una oración que se edita por partes se lee en dos columnas: la palabra que une y la parte que se elige, con todas las partes del mismo ancho.
+8. En una pregunta abierta, el texto, la ayuda, la respuesta y el pie comparten sus dos bordes.
+9. Los contenedores que se leen juntos forman columnas iguales. Una última fila incompleta deja el espacio libre y no estira sus tarjetas.
+10. Lo que se abre o se controla encima de un lienzo tiene su propia franja y no tapa lo dibujado. El contenido se adapta al ancho antes de cortarse.
+11. Un texto de apoyo dice una sola cosa y solo si hace falta para decidir. No junta datos sin relación ni explica un término que ya se explicó.
 
 Piezas comunes, que se usan antes de escribir una clase nueva:
 
 | Pieza | Uso |
 | --- | --- |
 | `.botones` | Grupo de botones. `src/ui/grupos.js` mide si cabe y lo pasa a columna |
+| `.botones--iguales` | Acciones del mismo peso en partes iguales de la fila |
 | `.botones--parejos` | Los grupos de varias tarjetas vecinas, en las mismas dos columnas iguales |
 | `.par` | Dos contenedores iguales, uno junto al otro. Si queda uno, ocupa todo el ancho |
 | `.con-acciones` | Lista con una columna de acciones del mismo ancho |
