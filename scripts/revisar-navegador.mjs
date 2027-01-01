@@ -78,7 +78,7 @@ const TODAS = [
   "?ejemplo=satisfaccion#inicio",
   "?ejemplo=satisfaccion#tablero",
   "?ejemplo=satisfaccion#tablero >> .filtro:nth-child(1) select => sede",
-  "?ejemplo=satisfaccion#tablero >> [title=\"Calcular un indicador\"]",
+  "?ejemplo=satisfaccion#tablero >> text=Calcular indicador",
   "?ejemplo=satisfaccion#indicador",
   "?ejemplo=satisfaccion#indicador >> text=Ver las 16 respuestas",
   "?ejemplo=satisfaccion#indicador >> .escrita input => espera",

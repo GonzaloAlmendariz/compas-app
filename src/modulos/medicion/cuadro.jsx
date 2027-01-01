@@ -31,7 +31,7 @@ const TablaDeCuadro = ({ x, alta }) => { const [cab, ...filas] = tablaDe(x); ret
  * @param quieto sin globo ni nada que se pulse, para una vista previa @param children lo que va al pie
  */
 export function Cuadro({ e, x, b, aspecto, quieto, grande, children }) {
-  const T = quieto ? "span" : grande ? "h2" : "h3", texto = x.falta ? "" : baseDe(x);
+  const T = quieto ? "span" : grande ? "h2" : "h3", texto = x.falta ? "" : x.total ? baseDe(x) : x.base, notas = x.falta || x.total || x.texto ? "" : baseDe({ notas: x.notas }); // las notas de un reparto van al pie: así sus barras empiezan a la altura de las vecinas
   if (x.texto) return <><T className="celda-t__titulo">{x.titulo}</T><div className="celda-t__texto">{(b.texto ?? "").split(/\n+/).filter((t) => t.trim()).map((t, k) => <p key={k}>{t}</p>)}{!(b.texto ?? "").trim() && <p className="apagado">Sin texto todavía.</p>}</div></>;
   const sola = x.forma === "cifra", i = x.indicador, meta = !x.falta && x.meta !== null && x.meta !== undefined, c = x.total && cifraDe(x), estado = meta && resultadoDeMeta(e, i, x.total), parte = meta && parteDeMeta(i, x.total.cifra);
   return <>
@@ -42,6 +42,7 @@ export function Cuadro({ e, x, b, aspecto, quieto, grande, children }) {
       {meta && <div className="celda-t__meta"><Rango e={x.w} c={x.total} i={i} escala={seAcumula(i) ? { minimo: 0, maximo: Math.max(i.meta, x.total.maximo ?? 0, x.total.cifra ?? 0) } : escalaDe(x.w, i, [x.total.maximo, x.total.cifra, i.meta])} /><p>{typeof parte === "number" ? `${decimal(parte)} % de la meta: ${metaEnTexto(x.w, i)}` : `Meta: ${metaEnTexto(x.w, i)}`}</p></div>}
       {sola ? null : x.forma === "tabla" ? <TablaDeCuadro x={x} alta={x.eje.length > 9} /> : <Dibujo x={x} aspecto={aspecto} quieto={quieto} />}
     </>}
+    {notas && <p className="celda-t__base">{notas}</p>}
     {x.nota && <p className="celda-t__nota">{x.nota}</p>}{children}
   </>;
 }

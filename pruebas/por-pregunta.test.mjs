@@ -66,7 +66,7 @@ test("rango de una suma: dice que la cifra es lo registrado y el rango es del to
 test("pantallas: una encuesta de satisfacción sin indicadores se lee completa, y al final se calcula uno", async () => {
   const a = await abrirApp({ hash: "#tablero", ejemplo: "satisfaccion" }); assert.match(a.texto("main"), /Satisfacción con la visita ?3\.8 ?de 5 puntos.*Satisfacción con la visita ?46 con dato/); assert.equal(ESTUDIO_SATISFACCION.indicadores.length, 0);
   await a.pulsar("Resultados"); assert.match(a.texto("main"), /¿Volvería a la biblioteca\?/); await a.pulsar("Entregas"); await a.pulsar("Informes"); assert.match(a.texto("main"), /Resultados por pregunta/);
-  await a.pulsar("Tablero"); await a.pulsar('Calcular un indicador con "Satisfacción con la visita"');
+  await a.pulsar("Tablero"); await a.pulsar('Calcular indicador con "Satisfacción con la visita"');
   const casilla = (n) => [...a.d.querySelectorAll("dialog fieldset label")].find((x) => x.textContent.startsWith(n)).querySelector("input"); assert.ok(casilla("Satisfecho").checked && casilla("Muy satisfecho").checked && !casilla("Regular").checked); assert.match(a.texto(".crear__cifra"), /69\.6 %.*32 de 46 visitantes/); await a.pulsar("Añadir indicador");
-  assert.match(a.texto(".principal__cifra"), /69\.6 %.*32 de 46/); assert.match(a.texto(".principal__otras"), /Visitantes ?47/); assert.throws(() => a.boton('Calcular un indicador con "Satisfacción con la visita"')); assert.deepEqual(a.errores, []); a.w.close(); // 19 + 13 = 32 de 46
+  assert.match(a.texto(".principal__cifra"), /69\.6 %.*32 de 46/); assert.match(a.texto(".principal__otras"), /Visitantes ?47/); assert.throws(() => a.boton('Calcular indicador con "Satisfacción con la visita"')); assert.deepEqual(a.errores, []); a.w.close(); // 19 + 13 = 32 de 46
 });

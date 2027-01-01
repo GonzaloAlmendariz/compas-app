@@ -1117,7 +1117,7 @@ p > .boton--enlace { min-height: 24px; }
 @container (max-width: 480px) { .celdas-t[data-columnas] { --columnas: 1; } }
 .celda-t { position: relative; scroll-margin: var(--e-6); display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .celda-t__cabeza p, .celda-t__base, .celda-t__nota, .celda-t__meta p { font-size: var(--t-apoyo); color: var(--tinta-2); } .celda-t p { margin: 0; } .celda-t__nota { padding-top: var(--e-2); border-top: 1px solid var(--linea); }
-.celda-t__titulo { display: block; margin: 0; font-size: var(--t-cuerpo); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .celda-t__titulo--grande { font-size: var(--t-seccion); } .celda-t:has(> .celda-t__accion) .celda-t__cabeza { padding-right: var(--e-7); } .celda-t__accion { position: absolute; top: -4px; right: -4px; width: var(--alto-compacto); color: var(--tinta-3); }
+.celda-t__titulo { display: block; margin: 0; font-size: var(--t-cuerpo); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .celda-t__titulo--grande { font-size: var(--t-seccion); }
 .celda-t__cifra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e-1) var(--e-3); } .celda-t__cifra b { font-size: var(--t-dato); line-height: 1.2; letter-spacing: -.01em; } .celda-t__cifra small { font-size: var(--t-cuerpo); font-weight: 500; letter-spacing: 0; color: var(--tinta-2); } .celda-t__cifra--sola b { font-size: var(--t-cifra); } .celda-t__cifra--grande b { font-size: var(--t-portada); line-height: 1.1; letter-spacing: -.03em; }
 .celda-t__meta { display: grid; gap: var(--e-2); } .celda-t__falta { color: var(--tinta-2); font-size: var(--t-apoyo); } .celda-t__texto { display: grid; gap: var(--e-2); max-width: 75ch; } .celda-t__texto p { line-height: 1.5; }
 .celda-t__plano { position: relative; flex: 1 1 auto; margin-top: var(--e-2); } .celda-t__plano > div:first-child { position: absolute; inset: 0; } .celda-t > .boton--enlace { align-self: flex-start; margin: auto 0 calc(-1 * var(--e-2)); }
@@ -1133,7 +1133,7 @@ p > .boton--enlace { min-height: 24px; }
 .en-marca > :not(.celda-t__elegir) { --halo: var(--panel); --marca: var(--sobre-marca); --marca-2: var(--sobre-marca); --marca-fondo: transparent; --superficie-2: var(--sobre-oscuro); --tinta: var(--sobre-marca); --tinta-2: var(--sobre-marca); --tinta-3: var(--sobre-marca); --linea: var(--sobre-oscuro); --t-4347B0: var(--sobre-marca); --t-161926: var(--sobre-marca); --t-46495B: var(--sobre-marca); --t-5D6074: var(--sobre-marca); --t-DFE1EB: var(--sobre-oscuro); }
 .en-marca .celda-t__globo { --tinta: var(--lisa); --tinta-3: var(--lisa-2); color: var(--lisa); }
 .celdas-t--destaca.celdas-t { grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 360px); gap: 0 var(--e-4); padding: 0; border: 0; background: none; }
-.celdas-t--destaca > li { padding: var(--e-4) var(--e-5); border: 1px solid var(--linea); background: var(--superficie); } .celdas-t--destaca > :first-child { grid-row: 1 / span var(--otros); min-height: 380px; padding: var(--e-6) var(--e-7); border-radius: var(--r-4); } .celdas-t--destaca > :nth-child(n + 3) { border-top: 0; } .celdas-t--destaca > :nth-child(2) { border-radius: var(--r-4) var(--r-4) 0 0; } .celdas-t--destaca > :last-child { border-radius: 0 0 var(--r-4) var(--r-4); } .celdas-t--destaca > :nth-child(2):last-child { border-radius: var(--r-4); } .celdas-t--destaca > :not(:first-child) .celda-t__cifra b { font-size: var(--t-dato); }
+.celdas-t--destaca > li { padding: var(--e-4) var(--e-5); border: 1px solid var(--linea); background: var(--superficie); } .celdas-t--destaca > :first-child { grid-row: 1 / span var(--otros); position: sticky; top: 0; min-height: 380px; max-height: 760px; padding: var(--e-6) var(--e-7); border-radius: var(--r-4); } .secciones--edita .celdas-t--destaca > :first-child { max-height: clamp(380px, 100dvh - 180px, 560px); } .celdas-t--destaca > :nth-child(n + 3) { border-top: 0; } .celdas-t--destaca > :nth-child(2) { border-radius: var(--r-4) var(--r-4) 0 0; } .celdas-t--destaca > :last-child { border-radius: 0 0 var(--r-4) var(--r-4); } .celdas-t--destaca > :nth-child(2):last-child { border-radius: var(--r-4); } .celdas-t--destaca > :not(:first-child) .celda-t__cifra b { font-size: var(--t-dato); }
 
 /* Cuál se ve */
 .tablero__cuales { display: flex; align-items: center; gap: var(--e-3); min-width: 0; } .tablero__cuales .segmentado button { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -52857,7 +52857,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       const d = enDatos(e3, { ...orden, registros: suyos }, comun2.medicion, v);
       if (!d.con) return mal("Nadie respondió esta pregunta todavía.");
       const r2 = d.filas.map((f) => ({ nombre: tramoEnTexto(f.rotulo), corto: tramoEnTexto(f.rotulo) })), formas2 = [...r2.length <= EN_COLUMNAS ? ["columnas"] : [], "barras", "tabla"];
-      return { ...comun2, detalle: `Promedio ${corto(d.numero.promedio, 1)}${v.unidad ? ` ${v.unidad}` : ""}, de ${corto(d.numero.minimo, 1)} a ${corto(d.numero.maximo, 1)}`, base: base(d.con), formas: formas2, forma: elegir(formas2, b.forma), eje: r2, primera: "Valor", series: ["Porcentaje"], valores: d.filas.map((f) => [f.pct]), casos: d.filas.map(() => [d.con]), cuantos: d.filas.map((f) => [f.n]), escala: cien2, pct: true, tonos: "serie" };
+      return { ...comun2, detalle: "", notas: [...comun2.notas, `promedio ${corto(d.numero.promedio, 1)}${v.unidad ? ` ${v.unidad}` : ""}, de ${corto(d.numero.minimo, 1)} a ${corto(d.numero.maximo, 1)}`], base: base(d.con), formas: formas2, forma: elegir(formas2, b.forma), eje: r2, primera: "Valor", series: ["Porcentaje"], valores: d.filas.map((f) => [f.pct]), casos: d.filas.map(() => [d.con]), cuantos: d.filas.map((f) => [f.n]), escala: cien2, pct: true, tonos: "serie" };
     }
     const t = repartir3(e3, suyos, v), varias2 = v.clase === "multiple", escala3 = conPuntos(v) && !varias2;
     if (!t.con) return mal("Nadie respondió esta pregunta todavía.");
@@ -52878,10 +52878,10 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   function deCifra(e3, b, { parte: parte3, suyos, s, porTexto, comun: comun2, mal }) {
     const { w, falta: falta3 } = indicadorDe(e3, b);
     if (falta3) return mal(falta3);
-    const i2 = w.indicador, de3 = (l2) => contar(w, l2, i2), total2 = de3(suyos), v = b.clase === "pregunta" ? variableDe(e3, b.de) : null, puntos = b.cuenta === "puntos", limites2 = puntos ? limitesPuntos(v) : ["barra", "estrellas"].includes(v?.forma) && b.cuenta === "promedio" ? [v.minimo, v.maximo] : null;
+    const i2 = w.indicador, de3 = (l2) => contar(w, l2, i2), total2 = de3(suyos), v = b.clase === "pregunta" ? variableDe(e3, b.de) : null, puntos = b.cuenta === "puntos", limites2 = puntos ? limitesPuntos(v) : ["barra", "estrellas"].includes(v?.forma) && ["promedio", "mediana"].includes(b.cuenta) ? [v.minimo, v.maximo] : null;
     if (total2.cifra === null && !b.por) return mal("Sin dato todavía.");
     const respuestas3 = v && conOpciones(v) && b.vals ? v.opciones.filter((o3) => b.vals.includes(o3.valor)).map((o3) => `"${o3.rotulo}"`).join(" o ") : "", que = respuestas3 ? `${b.cuenta === "conteo" ? "Número" : "Porcentaje"} de ${respuestas3}` : b.clase === "pregunta" && b.cuenta === "porcentaje" ? `${b.op === "<=" ? "Hasta" : "Desde"} ${b.n}` : CUENTAS2[b.cuenta] ?? (b.cuenta?.startsWith("sin:") ? cuentasPara(e3, TODOS2).find((c) => c.id === b.cuenta)?.nombre ?? "" : "");
-    const unidad = puntos ? `de ${limites2[1]} puntos` : esPct(i2) || i2.tipo === "razon" ? "" : i2.tipo === "conteo" ? b.clase === "registros" ? "" : unidadDe(w, i2) : unidadDe(w, i2), simple = i2.tipo === "conteo" && !i2.cond.length && !sinRepetir(i2);
+    const unidad = puntos || limites2 && !v.unidad ? `de ${limites2[1]} puntos` : esPct(i2) || i2.tipo === "razon" ? "" : i2.tipo === "conteo" ? b.clase === "registros" ? "" : unidadDe(w, i2) : unidadDe(w, i2), simple = i2.tipo === "conteo" && !i2.cond.length && !sinRepetir(i2);
     const base = simple ? "" : (() => {
       const t = casosEnTexto(e3, i2, total2);
       return t.includes(" de ") ? t : sinRepetir(i2) ? `en ${t}` : `${total2.conDato} con dato`;
@@ -52942,7 +52942,11 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       return x2 && !x2.falta && x2.eje.length > 1 ? y : b;
     };
     const indicadores = t.tarjetas.map(({ indicador: i2, forma: forma3, grupo }) => ({ clase: "indicador", de: i2.id, cuenta: "", por: forma3 === "periodos" ? TIEMPO : forma3 === "mediciones" ? MEDICION2 : forma3 === "grupos" ? grupo : "", ...forma3 === "periodos" && paso4 })), usadas2 = indicadores.length ? usos(e3, false) : /* @__PURE__ */ new Map();
-    const deLaEncuesta = () => [{ ...cambia({ clase: "registros", de: "", cuenta: "registros", por: "" }), acumula: false }, ...preguntas2.filter((v) => !usadas2.get(v.id)?.some((u) => u.tipo === "indicador")).map((v) => resumenDe3(e3, v)).filter((b) => b && pasa(b)).sort((a, b) => (b.cuenta === "puntos") - (a.cuenta === "puntos")).slice(0, 5).map(cambia)];
+    const escala3 = (v) => medidaDe(v)?.medida !== "porcentaje" && medidaDe(v)?.limites && !v.unidad;
+    const deLaEncuesta = () => {
+      const registros = { ...cambia({ clase: "registros", de: "", cuenta: "registros", por: "" }), acumula: false }, lista2 = preguntas2.filter((v) => !usadas2.get(v.id)?.some((u) => u.tipo === "indicador")).map((v) => ({ v, b: resumenDe3(e3, v) })).filter(({ b }) => b && pasa(b)).sort((x2, y) => (y.b.cuenta === "puntos") - (x2.b.cuenta === "puntos") || Boolean(escala3(y.v)) - Boolean(escala3(x2.v))).slice(0, 5), l2 = lista2.map(({ b }) => cambia(b));
+      return lista2.length && escala3(lista2[0].v) ? [l2[0], registros, ...l2.slice(1)] : [registros, ...l2];
+    };
     const principal = indicadores.length < POCOS4 ? [...indicadores, ...deLaEncuesta()].slice(0, 6) : indicadores;
     const respuestas3 = preguntas2.slice(0, TOPE10).map((v) => ({ clase: "pregunta", de: v.id, cuenta: ver2 && esNumero(v) ? "promedio" : REPARTO, por: ver2 }));
     return { principal, respuestas: respuestas3, preguntas: preguntas2.length, t };
@@ -53004,8 +53008,12 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     if (resumen3) {
       va2(i2 || !v ? "Solo la cifra" : resumen3.cuenta === "porcentaje" ? "Solo el porcentaje" : "Solo el promedio", resumen3);
       const t = { ...resumen3, por: TIEMPO };
-      va2(periodo(t), t);
-      if (i2 ? seAcumula(i2) : !v) va2(`${periodo(t)}, en una línea`, { ...t, forma: "linea" });
+      const suma4 = i2 ? seAcumula(i2) : !v, junto7 = `Acumulado ${periodo(t).toLowerCase()}`;
+      va2(periodo(t), suma4 ? { ...t, acumula: false } : t);
+      if (suma4) {
+        va2(junto7, t);
+        va2(`${junto7}, en una línea`, { ...t, forma: "linea" });
+      }
       va2("Por medición", { ...resumen3, por: MEDICION2 });
     }
     for (const c2 of grupos) if (v && conOpciones(v)) va2(`Por ${c2.nombre.toLowerCase()}`, { ...cuadroCon(e3, { clase, de: de3 }), por: c2.id });
@@ -53184,7 +53192,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     ] }) });
   };
   function Cuadro2({ e: e3, x: x2, b, aspecto, quieto, grande, children }) {
-    const T5 = quieto ? "span" : grande ? "h2" : "h3", texto10 = x2.falta ? "" : baseDe(x2);
+    const T5 = quieto ? "span" : grande ? "h2" : "h3", texto10 = x2.falta ? "" : x2.total ? baseDe(x2) : x2.base, notas = x2.falta || x2.total || x2.texto ? "" : baseDe({ notas: x2.notas });
     if (x2.texto) return /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)(import_jsx_runtime101.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(T5, { className: "celda-t__titulo", children: x2.titulo }),
       /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("div", { className: "celda-t__texto", children: [
@@ -53216,6 +53224,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         ] }),
         sola ? null : x2.forma === "tabla" ? /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(TablaDeCuadro, { x: x2, alta: x2.eje.length > 9 }) : /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Dibujo, { x: x2, aspecto, quieto })
       ] }),
+      notas && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("p", { className: "celda-t__base", children: notas }),
       x2.nota && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("p", { className: "celda-t__nota", children: x2.nota }),
       children
     ] });
@@ -55514,7 +55523,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
           /* @__PURE__ */ (0, import_jsx_runtime115.jsx)("h2", { children: "Respuestas por pregunta" }),
           /* @__PURE__ */ (0, import_jsx_runtime115.jsx)("ul", { className: "celdas-t", "data-columnas": cruce ? 2 : 3, children: respuestas3.map((b) => {
             const x2 = conTabla2(b);
-            return /* @__PURE__ */ (0, import_jsx_runtime115.jsx)("li", { className: "celda-t", onContextMenu: menuDe2(x2), children: /* @__PURE__ */ (0, import_jsx_runtime115.jsx)(Cuadro2, { e: e3, x: x2, b, aspecto, children: libre(b) && /* @__PURE__ */ (0, import_jsx_runtime115.jsx)(Boton, { tipo: "icono", className: "celda-t__accion boton--compacto", icono: Target, "aria-label": `Calcular un indicador con "${x2.titulo}"`, title: "Calcular un indicador", onClick: () => definir(b.de) }) }) }, b.de);
+            return /* @__PURE__ */ (0, import_jsx_runtime115.jsx)("li", { className: "celda-t", onContextMenu: menuDe2(x2), children: /* @__PURE__ */ (0, import_jsx_runtime115.jsx)(Cuadro2, { e: e3, x: x2, b, aspecto, children: libre(b) && /* @__PURE__ */ (0, import_jsx_runtime115.jsx)(Boton, { tipo: "enlace", "aria-label": `Calcular indicador con "${x2.titulo}"`, onClick: () => definir(b.de), children: "Calcular indicador" }) }) }, b.de);
           }) }),
           preguntas2 > TOPE10 && /* @__PURE__ */ (0, import_jsx_runtime115.jsx)("p", { children: /* @__PURE__ */ (0, import_jsx_runtime115.jsxs)(Boton, { tipo: "enlace", onClick: () => ir("indicador", PREGUNTAS4), children: [
             "Ver las ",

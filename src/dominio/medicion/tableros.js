@@ -33,7 +33,8 @@ export function automatico(e, orden, op = {}) {
   const t = tablero(e, orden, op), ver = op.ver ?? "", vista = { medicion: t.medicion, filtro: op.filtro }, tiempo = Boolean(t.fechas) && !ver, paso = tiempo && op.paso ? { paso: op.paso } : {}, pasa = (b) => !cuadro(e, orden, b, vista).falta;
   const preguntas = contables(e).filter((v) => v.id !== ver && v !== fechaDelRegistro(e) && pasa({ clase: "pregunta", de: v.id, cuenta: REPARTO })), cambia = (b) => { const y = { ...b, por: ver || (tiempo ? TIEMPO : ""), ...paso }, x = y.por && cuadro(e, orden, y, vista); return x && !x.falta && x.eje.length > 1 ? y : b; };
   const indicadores = t.tarjetas.map(({ indicador: i, forma, grupo }) => ({ clase: "indicador", de: i.id, cuenta: "", por: forma === "periodos" ? TIEMPO : forma === "mediciones" ? MEDICION : forma === "grupos" ? grupo : "", ...(forma === "periodos" && paso) })), usadas = indicadores.length ? usos(e, false) : new Map();
-  const deLaEncuesta = () => [{ ...cambia({ clase: "registros", de: "", cuenta: "registros", por: "" }), acumula: false }, ...preguntas.filter((v) => !usadas.get(v.id)?.some((u) => u.tipo === "indicador")).map((v) => resumenDe(e, v)).filter((b) => b && pasa(b)).sort((a, b) => (b.cuenta === "puntos") - (a.cuenta === "puntos")).slice(0, 5).map(cambia)];
+  const escala = (v) => medidaDe(v)?.medida !== "porcentaje" && medidaDe(v)?.limites && !v.unidad; // una satisfacción o una puntuación dicen más que cuántos respondieron
+  const deLaEncuesta = () => { const registros = { ...cambia({ clase: "registros", de: "", cuenta: "registros", por: "" }), acumula: false }, lista = preguntas.filter((v) => !usadas.get(v.id)?.some((u) => u.tipo === "indicador")).map((v) => ({ v, b: resumenDe(e, v) })).filter(({ b }) => b && pasa(b)).sort((x, y) => (y.b.cuenta === "puntos") - (x.b.cuenta === "puntos") || Boolean(escala(y.v)) - Boolean(escala(x.v))).slice(0, 5), l = lista.map(({ b }) => cambia(b)); return lista.length && escala(lista[0].v) ? [l[0], registros, ...l.slice(1)] : [registros, ...l]; };
   const principal = indicadores.length < POCOS ? [...indicadores, ...deLaEncuesta()].slice(0, 6) : indicadores; // con uno o dos indicadores, los acompaña lo que resume las demás preguntas
   const respuestas = preguntas.slice(0, TOPE).map((v) => ({ clase: "pregunta", de: v.id, cuenta: ver && esNumero(v) ? "promedio" : REPARTO, por: ver }));
   return { principal, respuestas, preguntas: preguntas.length, t };
@@ -77,7 +78,8 @@ export function sugerencias(e, orden, { clase, de = "" }, op = {}) {
   if (v) { va(conOpciones(v) ? "Cuántos dieron cada respuesta" : "Cómo se reparten los valores", cuadroCon(e, { clase, de })); if (conOpciones(v) && v.clase === "opciones") va("En una sola barra", { ...cuadroCon(e, { clase, de }), forma: "apiladas" }); }
   if (resumen) {
     va(i || !v ? "Solo la cifra" : resumen.cuenta === "porcentaje" ? "Solo el porcentaje" : "Solo el promedio", resumen); const t = { ...resumen, por: TIEMPO };
-    va(periodo(t), t); if (i ? seAcumula(i) : !v) va(`${periodo(t)}, en una línea`, { ...t, forma: "linea" }); va("Por medición", { ...resumen, por: MEDICION });
+    const suma = i ? seAcumula(i) : !v, junto = `Acumulado ${periodo(t).toLowerCase()}`;
+    va(periodo(t), suma ? { ...t, acumula: false } : t); if (suma) { va(junto, t); va(`${junto}, en una línea`, { ...t, forma: "linea" }); } va("Por medición", { ...resumen, por: MEDICION });
   }
   for (const c of grupos) if (v && conOpciones(v)) va(`Por ${c.nombre.toLowerCase()}`, { ...cuadroCon(e, { clase, de }), por: c.id }); else if (resumen) va(`Por ${c.nombre.toLowerCase()}`, { ...resumen, por: c.id });
   const c = grupos[0]; if (resumen && c && categoriasDe(e, c.id).length <= 4) { const t = { ...resumen, por: TIEMPO, serie: c.id, forma: "linea", ...(!v && { acumula: false }) }; va(`${periodo(t)}, cada ${c.nombre.toLowerCase()} aparte`, t); }

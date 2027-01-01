@@ -1,4 +1,4 @@
-import { Copy, Plus, RefreshCw, Target } from "lucide-react";
+import { Copy, Plus, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CONTINUO, cifraEnTexto, hayMeta, nombreIndicador, nombreMedicion, unidadDe, esPct, usos } from "../../dominio/medicion/estandar.js";
 import { cifraDe, cuadro } from "../../dominio/medicion/cuadros.js";
@@ -50,7 +50,7 @@ export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador, elemento 
       {!t.registros ? <Vacio titulo={`Ningún registro tiene "${vigente?.nombre}".`}><Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton></Vacio>
         : <div className="secciones" style={tonos(aspecto)}>
           {forma === "tabla" && !sinCifras ? <div data-ayuda="tarjetas"><Tabla e={e} t={t} abrir={abrir} /></div> : <Principal e={e} xs={principal.map((b) => ({ b, x: cuadro(e, orden, b, vista) }))} tabla={conTabla} aspecto={aspecto} ver={abrir} />}
-          {respuestas.length > 0 && <section className="seccion-t" aria-label="Respuestas por pregunta"><h2>Respuestas por pregunta</h2><ul className="celdas-t" data-columnas={cruce ? 2 : 3}>{respuestas.map((b) => { const x = conTabla(b); return <li key={b.de} className="celda-t" onContextMenu={menuDe(x)}><Cuadro e={e} x={x} b={b} aspecto={aspecto}>{libre(b) && <Boton tipo="icono" className="celda-t__accion boton--compacto" icono={Target} aria-label={`Calcular un indicador con "${x.titulo}"`} title="Calcular un indicador" onClick={() => definir(b.de)} />}</Cuadro></li>; })}</ul>
+          {respuestas.length > 0 && <section className="seccion-t" aria-label="Respuestas por pregunta"><h2>Respuestas por pregunta</h2><ul className="celdas-t" data-columnas={cruce ? 2 : 3}>{respuestas.map((b) => { const x = conTabla(b); return <li key={b.de} className="celda-t" onContextMenu={menuDe(x)}><Cuadro e={e} x={x} b={b} aspecto={aspecto}>{libre(b) && <Boton tipo="enlace" aria-label={`Calcular indicador con "${x.titulo}"`} onClick={() => definir(b.de)}>Calcular indicador</Boton>}</Cuadro></li>; })}</ul>
             {preguntas > TOPE && <p><Boton tipo="enlace" onClick={() => ir("indicador", PREGUNTAS)}>Ver las {preguntas} preguntas</Boton></p>}</section>}</div>}
       {t.registros > 0 && sinCifras && <RespuestasAbiertas e={e} orden={orden} m={t.medicion} filtro={vigente} ir={ir} />}
       {t.falta.length > 0 && <p className="apagado">{contar(t.falta.length, "indicador", "indicadores")} por completar. <Boton tipo="enlace" onClick={() => ir("estandar")}>Ver Indicadores</Boton></p>}

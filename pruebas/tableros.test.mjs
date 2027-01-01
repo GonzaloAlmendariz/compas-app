@@ -62,9 +62,17 @@ test("automático: sin indicadores van los registros y lo que resume la encuesta
   const de = (x) => automatico(x, ordenar(x)).principal.map((b) => `${b.clase} ${b.de} ${b.cuenta}`); assert.deepEqual(de(e), ["registros  registros", "pregunta gusta porcentaje", "pregunta nota promedio"]);
   const i = { ...ESTUDIO_TALLERES.indicadores[0], id: "i", nombre: "Visitas hechas", cond: [], base: [], meta: 10 }; assert.equal(de(visitas({ indicadores: [i] }))[0], "indicador i "); assert.equal(de(ESTUDIO_TALLERES).length, 5);
 });
+test("automático: una puntuación con sus extremos va primero, dice sobre cuánto, y los registros la siguen", () => {
+  const s = visitas(); s.variables = s.variables.map((v) => (v.id === "nota" ? { ...v, minimo: 0, maximo: 10, unidad: "", forma: "barra" } : v)); const o = ordenar(s), l = automatico(s, o).principal; assert.deepEqual(l.map((b) => b.de || b.clase), ["nota", "registros", "gusta"]); assert.equal(l[0].por, TIEMPO);
+  assert.deepEqual(cifraDe(cuadro(s, o, l[0], op)), { cifra: "3.6", unidad: "de 10 puntos" }); // (5 + 2 + 4 + 3 + 4) ÷ 5
+  assert.deepEqual(automatico(ESTUDIO_TEATRO, ordenar(ESTUDIO_TEATRO)).principal.slice(0, 2).map((b) => b.cuenta), ["puntos", "registros"]);
+});
+test("propio: lo de cada periodo y lo acumulado se ofrecen con nombres distintos", () => {
+  const l = sugerencias(e, orden, { clase: "registros" }, op), de = (f) => cuadro(e, orden, l.find((x) => x.frase === f).cuadro, op).valores.map((v) => v[0]); assert.deepEqual([de("Por semana"), de("Acumulado por semana")], [[1, 0, 1, 0, 1, 1, 0, 1, 1], [1, 1, 2, 2, 3, 4, 4, 5, 6]]); // de la semana del 5 oct a la del 30 nov
+});
 test("propio: la copia del automático trae lo mismo, con una cifra en grande, y cada cuadro tiene su identificador", () => {
   const a = automatico(ESTUDIO_TEATRO, ordenar(ESTUDIO_TEATRO)), s = desdeAutomatico(a, contador()), ids = s.flatMap((x) => [x.id, ...x.cuadros.map((b) => b.id)]); assert.equal(new Set(ids).size, ids.length); assert.ok(tablerosValidos([{ id: "t", nombre: "x", secciones: s }]));
-  assert.ok(s[0].destaca); assert.equal(s[0].cuadros[0].clase, "registros"); assert.equal(s.at(-1).cuadros.length, a.respuestas.length); assert.ok(a.principal.every((b) => s.some((x) => x.cuadros.some((c) => c.de === b.de && c.cuenta === b.cuenta))));
+  assert.ok(s[0].destaca); assert.equal(s[0].cuadros[0].de, a.principal[0].de); assert.equal(s.at(-1).cuadros.length, a.respuestas.length); assert.ok(a.principal.every((b) => s.some((x) => x.cuadros.some((c) => c.de === b.de && c.cuenta === b.cuenta))));
 });
 test("propio: mover, llevar y quitar conservan el resto", () => {
   const s = [{ id: "a", cuadros: [{ id: "1" }, { id: "2" }, { id: "3" }] }, { id: "b", cuadros: [{ id: "4" }] }], v = (l) => l.map((x) => x.cuadros.map((b) => b.id).join("")).join("|");
@@ -83,9 +91,9 @@ test("presentación: cada fila es una lámina, con gráficos que se editan", () 
   const z = unzipSync(escribirTablero(e, orden, T, op, "2027-01-01")), hojas = Object.keys(z).filter((n) => /slides\/slide\d+\.xml$/.test(n)), todo = hojas.map((n) => strFromU8(z[n])).join(" "); assert.equal(hojas.length, laminas.length); assert.match(todo, /Comité/); assert.match(todo, /Abrir los domingos/); assert.ok(Object.keys(z).filter((n) => /charts\/chart\d+\.xml$/.test(n)).length >= 4); assert.doesNotMatch(todo, /undefined|NaN/);
 });
 test("pantalla: se crea uno desde el automático, se cambia, se añade un cuadro y se deshace", async () => {
-  const a = await abrirApp({ hash: "#tablero", ejemplo: "teatro" }), T = () => a.trabajo()?.estudio.tableros ?? []; assert.match(a.texto(".principal__cifra"), /Asistentes.*157/); assert.equal(T().length, 0);
+  const a = await abrirApp({ hash: "#tablero", ejemplo: "teatro" }), T = () => a.trabajo()?.estudio.tableros ?? []; assert.match(a.texto(".principal__cifra"), /Satisfacción con la obra.*4\.0/); assert.equal(T().length, 0);
   await a.pulsar("Crear tablero"); await a.escribir("Nombre", "Comité"); await a.pulsar("Crear tablero", a.d.querySelector("dialog")); assert.equal(T()[0].nombre, "Comité"); assert.equal(a.w.location.hash, `#tablero-${T()[0].id}`); const n = a.d.querySelectorAll(".celda-t").length; assert.ok(n > 8);
   await a.pulsar("Editar"); await a.pulsar('Cambiar "Función"'); await a.escribir("Título", "Horario"); await a.pulsar("Terminar"); assert.match(a.texto(".vista--tablero"), /Horario/); assert.ok(T()[0].secciones.some((s) => s.cuadros.some((b) => b.titulo === "Horario")));
   await a.pulsar("Editar"); await a.pulsar("Agregar cuadro"); await a.pulsar("Edad", a.d.querySelector("dialog")); await a.pulsar(a.d.querySelector(".ofrecido")); assert.equal(T()[0].secciones.flatMap((s) => s.cuadros).length, n + 1); await a.pulsar("Deshacer"); assert.equal(T()[0].secciones.flatMap((s) => s.cuadros).length, n);
-  await a.pulsar("Terminar"); await a.pulsar("Automático"); assert.equal(a.w.location.hash, "#tablero"); assert.match(a.texto(".principal__cifra"), /157/); assert.deepEqual(a.errores, []); a.w.close();
+  await a.pulsar("Terminar"); await a.pulsar("Automático"); assert.equal(a.w.location.hash, "#tablero"); assert.match(a.texto(".principal__otras"), /Asistentes ?157/); assert.deepEqual(a.errores, []); a.w.close();
 });

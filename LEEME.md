@@ -427,7 +427,7 @@ Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al p
 Gonzalo pidió el 1 ene 2027 que la app genere un tablero "en automático siempre", y que quien sepa más de datos arme el suyo o su propia presentación.
 
 - **Cuadro** (`dominio/medicion/cuadros.js`). Es la pieza de todo tablero: un dato (los registros, un indicador o una pregunta), qué se cuenta, cómo se separa y con qué forma. La forma se propone según el dato: reparto en barras, tiempo en columnas si se suma y en línea si es un promedio o un porcentaje, y grupos en barras. Solo se ofrecen las que sirven para ese dato.
-- **Automático** (`tableros.js`, `automatico`). Se calcula cada vez y no se guarda, así que siempre incluye lo último. Primero van los indicadores. Con menos de tres, los acompañan el número de registros y la cifra que resume cada pregunta: el promedio de una escala o el porcentaje de "Sí". Muestra hasta 12 preguntas, y las demás están en Resultados.
+- **Automático** (`tableros.js`, `automatico`). Se calcula cada vez y no se guarda, así que siempre incluye lo último. Primero van los indicadores. Con menos de tres, los acompañan el número de registros y la cifra que resume cada pregunta: el promedio de una escala o el porcentaje de "Sí". Sin indicadores, la primera escala o puntuación abre el tablero con su evolución, y el número de registros queda en la lista. Muestra hasta 12 preguntas, y las demás están en Resultados.
 - **Propio** (`tablero-propio.jsx`, `agregar-cuadro.jsx`). Se guarda en `estudio.tableros` y va en la copia del estudio. Tiene secciones de una a cuatro columnas, o con un cuadro grande y los demás al lado. "Agregar cuadro" pide el dato y muestra sus gráficos ya hechos con las cifras del estudio. Cada cambio se deshace. Las cifras se calculan al abrirlo: nunca quedan congeladas.
 - **Presentación propia** (`datos/tablero-pptx.js`). "Presentar" y "Descargar en PowerPoint" usan el mismo tablero. Cada fila de gráficos es una lámina, las cifras solas van juntas hasta ocho, y un texto ocupa la suya. Los gráficos se editan en PowerPoint.
 
@@ -439,6 +439,9 @@ Reglas:
 4. Un cuadro cuyo dato ya no está en el estudio lo dice y no detiene a los demás. Si una pregunta o una respuesta cambia de nombre, sus cuadros la siguen.
 5. Un periodo sin respuestas no es un promedio de cero. Un conteo de registros sí es cero.
 6. Lo principal va sobre el color de marca, con su cifra en grande, y lo demás en tarjetas blancas. Es la jerarquía de Publicación, que Gonzalo aprobó el 1 ene 2027. Un cuadro que compara grupos, una tabla o un texto se quedan en blanco, para que sus colores se distingan.
+7. El cuadro grande tiene una altura máxima: al editar, queda a la vista mientras se recorren los de al lado.
+8. Una puntuación dice sobre cuánto: "8.1 de 10 puntos". "Por semana" es lo de cada semana, y lo que se suma se llama "Acumulado por semana".
+9. Las notas de un reparto van al pie, para que las barras de una fila empiecen a la misma altura.
 
 Elegido por Claude, sin revisar por Gonzalo: los tableros propios no entran en el control de cambios, igual que el aspecto de los informes. Falta dispersión, mapas y filtros dentro de una presentación, y llevar un tablero propio a la página de resultados o al Excel.
 
