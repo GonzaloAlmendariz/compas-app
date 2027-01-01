@@ -27,3 +27,8 @@ export function Llegada({ e, x }) {
     <div className="llegada__plano" role="img" aria-label={l.map((p) => `${p.nombre}: ${p.n}`).join(". ")}>{l.map((p, i) => <div key={p.desde} title={`${p.nombre}: ${contar(p.n, e.uno || "registro", e.varios || "registros")}`}>{va(i, n, 16) && <b>{p.n}</b>}<i style={{ height: `calc((100% - 18px) * ${p.n / tope})` }} /></div>)}</div>
     <div className="columnas__eje" aria-hidden>{l.map((p, i) => <span key={p.desde}>{va(i, n, 16) ? p.corto : ""}</span>)}</div>{x.sinFecha > 0 && <p className="apagado">{contar(x.sinFecha, e.uno || "registro", e.varios || "registros")} sin fecha.</p>}</section>;
 }
+/** Las mismas barras, sin título, con la última resaltada. Para un resumen junto a su total. */
+export function Barras({ e, x }) {
+  const l = x.periodos, n = l.length, tope = Math.max(...l.map((p) => p.n));
+  return <div className="llegada-corta" role="img" aria-label={l.map((p) => `${p.nombre}: ${contar(p.n, e.uno || "registro", e.varios || "registros")}`).join(". ")}>{l.map((p, i) => <div key={p.desde} title={p.nombre} className={cx(i === n - 1 && "es-ultima", (n - 1 - i) % 2 === 1 && "es-alterna")}><b>{va(i, n, 12) ? p.n : ""}</b><i style={{ height: `calc((100% - 44px) * ${p.n / tope})` }} /><span>{va(i, n, 8) ? p.corto : ""}</span></div>)}</div>;
+}

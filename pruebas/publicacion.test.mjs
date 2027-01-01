@@ -55,10 +55,10 @@ test("kobo: sin internet lo dice, y los servidores son solo dos", async () => {
 });
 
 test("pantalla: el enlace dibuja el código y el cartel, sin cuenta en el navegador", async () => {
-  const { abrirApp } = await import("./navegador.mjs"), a = await abrirApp({ hash: "#publicacion", ejemplo: "teatro" }), cartelDe = () => decodeURIComponent(a.d.querySelector(".publicacion__hoja img").src);
-  assert.match(a.texto("main"), /10 preguntas.*Crea una cuenta/); assert.match(cartelDe(), /¿Qué le pareció</); assert.equal([...a.d.querySelectorAll("button")].some((b) => /Conectar cuenta|Traer respuestas/.test(b.textContent)), false);
-  await a.escribir(a.d.querySelector("input[type=url]"), "hola"); assert.match(a.texto("main"), /Falta un enlace completo/); assert.match(cartelDe(), /cuando hay un enlace/); assert.equal(a.boton("Descargar código QR").disabled, true);
-  await a.escribir(a.d.querySelector("input[type=url]"), "https://ee.kobotoolbox.org/x/AbCd"); assert.match(cartelDe(), /ee\.kobotoolbox\.org\/x\/AbCd/); assert.equal(a.boton("Descargar código QR").disabled, false); assert.deepEqual(a.errores, []); a.w.close();
+  const { abrirApp } = await import("./navegador.mjs"), a = await abrirApp({ hash: "#publicacion", ejemplo: "teatro" }), cartelDe = () => decodeURIComponent(a.d.querySelector(".cartel img").src), enlace = () => a.d.querySelector("dialog input[type=url]");
+  assert.match(a.texto(".portada-qr"), /¿Qué le pareció la obra\?.*10 preguntas.*example\.com\/encuesta-obra/); assert.match(cartelDe(), /¿Qué le pareció</); assert.equal([...a.d.querySelectorAll("button")].some((b) => /Conectar cuenta|Traer respuestas|Publicar encuesta/.test(b.textContent)), false);
+  await a.pulsar("Cambiar enlace"); await a.escribir(enlace(), "hola"); assert.match(a.texto("dialog"), /Falta un enlace completo/); assert.equal(a.boton("Crear código QR").disabled, true); assert.match(cartelDe(), /example\.com/);
+  await a.escribir(enlace(), "https://ee.kobotoolbox.org/x/AbCd"); await a.pulsar("Crear código QR"); assert.equal(a.d.querySelector("dialog"), null); assert.match(cartelDe(), /ee\.kobotoolbox\.org\/x\/AbCd/); assert.match(a.texto(".portada-qr"), /ee\.kobotoolbox\.org\/x\/AbCd/); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("presentar: las láminas pasan con el teclado y se cierra desde su botón", async () => {
   const { abrirApp } = await import("./navegador.mjs"), a = await abrirApp({ hash: "#tablero", ejemplo: "teatro" }); await a.pulsar("Presentar"); const d = () => a.d.querySelector(".presentar"), va = () => a.texto(".presentar__controles span");

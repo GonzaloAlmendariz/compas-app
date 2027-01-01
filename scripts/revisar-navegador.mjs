@@ -20,6 +20,8 @@ const TODAS = [
   "?ejemplo=teatro#tablero >> text=Presentar",
   "?ejemplo=teatro#publicacion",
   "#publicacion",
+  "?ejemplo=teatro#publicacion >> text=Cambiar enlace",
+  "?ejemplo=teatro#publicacion >> text=Identidad",
   "?ejemplo=teatro#entregas-informes >> .segmentado button:has-text(\"Presentación\")",
   "?ejemplo=talleres#inicio",
   "?ejemplo=talleres#tablero",
