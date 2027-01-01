@@ -17,7 +17,7 @@ import { CLASES, conservar, hallazgos } from "../../dominio/medicion/personales.
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
-import { Boton, Encabezado, Resultado, cx } from "../../ui/piezas.jsx";
+import { Boton, Encabezado, Resultado } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { Fijados } from "./fijados.jsx";
@@ -29,7 +29,7 @@ const PARTES = [{ id: "archivos", nombre: "Archivos" }, { id: "informes", nombre
 export function Entregas({ elemento, ...p }) {
   const parte = elemento === "informes" ? elemento : "archivos", e = p.estudio;
   return (
-    <div className={cx("vista", parte === "archivos" && "vista--dos")}>
+    <div className="vista">
       <Encabezado titulo="Entregas" recorrido={parte === "informes" && completos(e).length ? "informes" : undefined}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
       {parte === "informes" ? <Informes {...p} /> : <Archivos {...p} />}
     </div>
@@ -45,13 +45,13 @@ function Archivos({ estudio: e, orden, rev, ir }) {
   const claves = () => [{ nombre: "clave", anchos: [16, 24], filas: [["caso", identificacion(e).id], ...[...claveDeCasos(e, orden, e.semilla)].filter(([c]) => !c.startsWith("?")).map(([c, n]) => [n, c]).sort((a, b) => (a[0] < b[0] ? -1 : 1))] }];
   return (
     <>
-      <section className="bloque">
+      <section className="bloque principal">
         <div className="bloque__titulo"><h2>Expediente y base de datos</h2></div>
         {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. {completos(e).length ? "El expediente los señala y muestra el rango de la cifra." : "El expediente los señala."}</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
         <label className="casilla"><input type="checkbox" checked={conCodigos} onChange={(x) => poner(x.target.checked)} />Incluir el código de cada {e.uno}</label>
         <p className="apagado">{conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte."}</p>
         {!vacio && <Personales estudio={e} datos={datos} />}
-        <ul className="lista archivos">
+        <ul className="lista archivos con-acciones">
           <li className="lista__fila"><b>Expediente en Excel</b><span>{completos(e).length ? 'Tablero con gráficos y metas, cálculo con fórmulas, ficha, base, libro de códigos, decisiones y efecto de cada una, con la identidad de los informes. Si se cambia un valor en la hoja "base", Excel vuelve a calcular el tablero.' : 'Ficha, resultados de cada pregunta con fórmulas, base, libro de códigos y decisiones. Si se cambia un valor en la hoja "base", Excel vuelve a calcular los resultados.'}</span><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirExpediente(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }), e.informe?.aspecto)); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton></li>
           {!vacio && <>
             <li className="lista__fila"><b>Base para SPSS</b><span>También se abre en Stata y R. {completos(e).length ? `Números con sus etiquetas y el resultado de cada ${e.uno} en los indicadores, sin los repetidos apartados.` : "Números con sus etiquetas, sin los repetidos apartados."}</span><Boton icono={Download} onClick={() => bajar(`base-${nombre}-${hoyIso()}.sav`, escribirSav(baseEstadistica(e, orden, { sinCodigos: !conCodigos }), { titulo: e.nombre }), "application/x-spss-sav")}>Descargar base para SPSS</Boton></li>
@@ -61,11 +61,11 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         </ul>
         {e.entrega && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Último expediente: {fecha(e.entrega.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
       </section>
-      <div className="vista__columna"><Fijados e={e} orden={orden} />
-      <Informadas e={e} orden={orden} vacio={vacio || sinIndicador} />
-      <section className="bloque">
-        <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(cuantasPreguntas(e), "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
-        <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
+      <Fijados e={e} orden={orden} />
+      <div className="secundarias"><Informadas e={e} orden={orden} vacio={vacio || sinIndicador} />
+      <section className="bloque secundaria">
+        <div className="bloque__titulo bloque__titulo--accion"><div><h2>Formulario de Kobo</h2><p>XLSForm con {contar(cuantasPreguntas(e), "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
+        <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div></div>
       </section></div>
     </>
   );

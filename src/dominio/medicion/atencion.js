@@ -45,7 +45,7 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
     if (no.length) poner("no-comparable", "bajo", `${no.length === 1 ? "Un indicador no se puede" : `${no.length} indicadores no se pueden`} comparar entre ${par}`, `${algunos(no.map((y) => `"${nombreIndicador(y.i)}"`))}.`, "Ver la razón", "indicador", "comparacion");
   }
   if (pronto.length) poner("pronto", "bajo", pronto.length === 1 ? "Una fuente prevista vence pronto" : `${pronto.length} fuentes previstas vencen pronto`, `${algunos(pronto.map((p) => { const d = dias(hoy, p.limite); return `${quien(p)}, ${d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`}`; }))}.`, "Ver fuentes", "fuentes");
-  if (listos.length && !errores.length && !e.fijada) poner("definicion", "bajo", "La definición no está fijada", e.fuentes.length ? "Ya hay datos cargados y la constancia lo dirá." : "Fijarla antes de cargar datos deja constancia de que no se cambió al ver los resultados.", "Fijar", "estandar");
+  if (listos.length && !errores.length && !e.fijada) poner("definicion", "bajo", "La definición no está fijada", e.fuentes.length ? "La constancia indicará que los datos se cargaron antes." : "Fijarla antes de cargar datos deja constancia de que no se cambió al ver los resultados.", "Fijar", "estandar");
   // La última que se comunicó, y las que se registraron al fijar los datos de una medición
   const vistas = orden ? informadasDe(e) : [], avisan = [vistas.findLast((x) => !x.fija), ...new Set(vistas.filter((x) => x.fija && fijadaEn(e, x.fija)).map((x) => vistas.findLast((y) => y.fija === x.fija)))].filter(Boolean);
   for (const ultima of avisan) {

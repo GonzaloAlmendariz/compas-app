@@ -77,14 +77,16 @@ function Lista({ estudio: e, orden, rev, ir }) {
   const revisar = (f) => { dejarEnSesion("decisiones.fuente", f.id); ir("decisiones"); }, equivalen = (l) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (l.some((y) => y.id === f.id) ? { ...f, preguntas: { ...f.preguntas, ...Object.fromEntries(deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === "sin_confirmar").map((v) => [v.id, "igual"])) } } : f)) }), `Preguntas equivalentes en ${contar(l.length, "fuente", "fuentes")}`);
   const pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
 
+  const todos = e.fuentes.reduce((t, f) => t + f.filas.length, 0), esperan = pedidos.filter((x) => x.estado !== "recibida").length, ultima = e.fuentes.map((f) => f.cargada ?? "").sort().at(-1);
   return (
     <div className="vista">
-      <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.some((x) => x.estado !== "recibida") ? `, ${pedidos.filter((x) => x.estado !== "recibida").length} por recibir` : ""}`} recorrido="fuentes" />
-      <section className="bloque" data-ayuda="cargar">
-        <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
+      <Encabezado titulo="Fuentes" detalle={esperan ? `${esperan} por recibir` : ""} recorrido="fuentes" />
+      <section className="bloque principal" data-ayuda="cargar">
+        <div className={cx("soltar principal__cabeza", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
           <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta,.json" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
-          <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
-          <p>Exportaciones de Kobo, plantillas devueltas, Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). También se pueden soltar en la ventana. Se leen en este equipo y no se envían a ningún servidor.</p>
+          <div>{todos > 0 ? <p className="gran-cifra"><b>{todos.toLocaleString("en-US")}</b>{" "}<span>{todos === 1 ? "registro" : "registros"} de {contar(e.fuentes.length, "fuente", "fuentes")}</span></p> : <h2>Registros del estudio</h2>}
+            <p className="principal__nota">{todos > 0 && ultima ? `Última carga: ${fecha(ultima)}` : "Archivos de Kobo, Excel, CSV, LibreOffice, SPSS o Stata. Se leen en este equipo, sin enviarlos a ningún servidor."}</p></div>
+          <div className="botones"><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton><Boton tipo={previa ? "borde" : "principal"} icono={FileUp} title="Kobo, Excel, CSV, LibreOffice, SPSS o Stata" onClick={() => elegir()}>Elegir archivos</Boton></div>
         </div>
         {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p></div></div>}
@@ -93,13 +95,14 @@ function Lista({ estudio: e, orden, rev, ir }) {
         {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cancelar={() => poner(null)} />}
       </section>
       <CambioDeCifras e={e} orden={orden} antes={cifras} titulo="Cifras que cambiaron con esta carga" abierto />
-      <Pedidos e={e} orden={orden} pedidos={pedidos} />
+      {(pedidos.length > 0 || !e.fuentes.length) && <Pedidos e={e} orden={orden} pedidos={pedidos} />}
       {MEDICIONES.map((m) => [m, e.fuentes.filter((f) => f.medicion === m.id)]).filter(([, l]) => l.length).map(([m, l]) => (
-        <section key={m.id} className="grupo">
+        <section key={m.id} className="grupo grupo--lista">
           <div className="grupo__cabeza"><h2>{m.id === CONTINUO ? "Fuentes cargadas" : m.nombre}</h2>{m.id !== CONTINUO && <label className="periodo"><span>Fecha de la medición</span><input type="text" value={e.periodos?.[m.id] ?? ""} placeholder="Marzo de 2026" onChange={(x) => cambiarEstudio((y) => ({ periodos: { ...y.periodos, [m.id]: x.target.value } }), "", `periodo.${m.id}`)} /></label>}{l.length > 3 && l.filter(sinConfirmar).length > 1 && <Boton tipo="enlace" onClick={() => equivalen(l.filter(sinConfirmar))}>Marcar equivalentes las preguntas de {l.filter(sinConfirmar).length} fuentes</Boton>}</div>
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
             <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre} onContextMenu={conMenu(() => [f.transcripcion ? { texto: "Transcribir", icono: Keyboard, hacer: () => ir("fuentes", f.id) } : { texto: "Actualizar con otro archivo", icono: RefreshCw, hacer: () => elegir(f.id) }, { texto: "Ver sus registros", icono: Database, hacer: () => { dejarEnSesion("base.filtros", { texto: "", medicion: "", fuente: f.id, estado: "" }); ir("base"); } }, n > 0 && { texto: "Revisar sus datos", icono: TriangleAlert, hacer: () => revisar(f) }, "-", { texto: "Retirar la fuente", icono: Trash2, hacer: () => quitar(f) }])}>
-              <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}{f.origen && OBTENCION.some(([o]) => o === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o]) => o === f.origen)[1].toLowerCase().replace(",", "")}`}</p></div>
+              <p className="fuente__n"><b>{f.filas.length.toLocaleString("en-US")}</b>{" "}{f.filas.length === 1 ? "registro" : "registros"}</p>
+              <div className="fuente__cuerpo"><div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {fecha(f.cargada)}{f.origen && OBTENCION.some(([o]) => o === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o]) => o === f.origen)[1].toLowerCase().replace(",", "")}`}</p></div>
                 <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => revisar(f)}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}{f.transcripcion ? <Boton icono={Keyboard} className="boton--compacto" aria-label={`Transcribir en ${f.nombre}`} onClick={() => ir("fuentes", f.id)}>Transcribir</Boton> : <Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               {fueraDeParte(orden, de, f).length > 0 && <p className="aviso aviso--medio">{contar(fueraDeParte(orden, de, f).length, "registro no es", "registros no son")} de {parteEnTexto(e, de)}, que es lo que esta fuente tiene a su cargo.</p>}
               {f.pesos && (tienePesos(f) ? <p className="apagado">Pesos de muestreo en "{f.pesos}", suman {decimal(sumaDePesos(f).suma)}. {e.ponderar ? "Las cifras los usan." : "Las cifras no los usan."} <Boton tipo="enlace" onClick={() => ir("indicador", f.medicion)}>Ver Resultados</Boton></p> : <p className="apagado">Trae pesos de muestreo en "{f.pesos}", que no se guardaron. Actualiza la fuente con el mismo archivo para poder usarlos.</p>)}
@@ -111,9 +114,10 @@ function Lista({ estudio: e, orden, rev, ir }) {
                 <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{medicionesPara(e, f.medicion).map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
                 <Campo rotulo="Obtención de los datos"><select value={f.origen ?? ""} onChange={(x) => poneF(f.id, { origen: x.target.value || undefined }, `Obtención de "${f.nombre}": ${OBTENCION.find(([o]) => o === x.target.value)[1].toLowerCase()}`)}>{OBTENCION.map(([o, t]) => <option key={o} value={o}>{t}</option>)}</select></Campo>
               </div>}
-              <Equivalencia f={f} preguntas={deIndicadores(f)} poner={(c, texto) => poneF(f.id, c, texto)} /></details>
+              <Equivalencia f={f} preguntas={deIndicadores(f)} poner={(c, texto) => poneF(f.id, c, texto)} /></details></div>
             </article>); })}
         </section>))}
+      {!pedidos.length && e.fuentes.length > 0 && <Pedidos e={e} orden={orden} pedidos={pedidos} aparte />}
     </div>
   );
 }

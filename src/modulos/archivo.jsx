@@ -83,13 +83,11 @@ export function Archivo({ calculo, ir }) {
   return (
     <div className="vista">
       <Encabezado titulo="Archivo" />
-      <section className="bloque">
-        <div className="bloque__titulo"><h2>Registros de Kobo</h2></div>
-        {trabajo.registros.length > 0 ? <dl className="datos datos--fila"><div><dt>Archivo cargado</dt><dd>{a.nombre}</dd></div><div><dt>Fecha de carga</dt><dd>{fecha(a.cargado)}</dd></div><div><dt>Registros</dt><dd>{trabajo.registros.length}</dd></div><div><dt>Evaluaciones</dt><dd>{calculo.productores.length}</dd></div></dl> : <p>No hay registros cargados.</p>}
-        <div className={cx("soltar", encima && "es-encima")} onDragOver={(e) => { e.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(e) => { e.preventDefault(); ponerEncima(false); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); }}>
+      <section className="bloque principal">
+                <div className={cx("soltar principal__cabeza", encima && "es-encima")} onDragOver={(e) => { e.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(e) => { e.preventDefault(); ponerEncima(false); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); }}>
           <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Archivo exportado de Kobo" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
-          <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>Elegir archivo</Boton>
-          <p>La exportación de Kobo o una hoja con los mismos datos, en Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor.</p>
+          <div>{trabajo.registros.length > 0 ? <><p className="gran-cifra"><b>{calculo.productores.length}</b>{" "}<span>{calculo.productores.length === 1 ? "evaluación" : "evaluaciones"} en {contar(trabajo.registros.length, "registro", "registros")}</span></p><p className="principal__nota">{a.nombre}, {fecha(a.cargado)}</p></> : <><h2>Registros de la evaluación</h2><p className="principal__nota">No hay registros cargados. Sirve un archivo de Kobo, Excel, CSV, LibreOffice, SPSS o Stata, que se lee en este equipo.</p></>}</div>
+          <div className="botones"><Boton tipo={previa ? "borde" : "principal"} icono={FileUp} title="Kobo, Excel, CSV, LibreOffice, SPSS o Stata" onClick={() => entrada.current.click()}>Elegir archivo</Boton></div>
         </div>
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
         {previa && (
@@ -108,27 +106,27 @@ export function Archivo({ calculo, ir }) {
           </div>
         )}
       </section>
-      <RegistroAMano />
       {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
+      <div className="secundarias"><RegistroAMano />
       <Evaluaciones trabajo={trabajo} />
-      <section className="bloque">
-        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en {ESTE}, así que la copia sirve para pasarlo a otro equipo.</p></div>
-        <div className="botones">
+      <section className="bloque secundaria es-ancha">
+        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>El trabajo está únicamente en {ESTE}. La copia lo respalda completo en un archivo, junto con el estudio abierto.</p></div>
+        <div className="botones botones--iguales">
           <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Descargar copia</Boton>
-          <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({})}>Descargar con contraseña</Boton>
+          <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} aria-label="Descargar con contraseña" onClick={() => conClave({})}>Con contraseña</Boton>
           <input ref={copia} type="file" accept=".json,.compas" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => copia.current.click()}>Abrir copia</Boton>
           {protegida && <Clave nuevo={!protegida.cifrado} titulo={protegida.archivo ?? "Descargar con contraseña"} que="Esta copia está protegida" cerrar={() => conClave(null)} aceptar={protegida.cifrado ? abrirConClave : guardarConClave} />}
         </div>
       </section>
-      <section className="bloque">
+      <section className="bloque secundaria es-ancha">
         <div className="bloque__titulo"><h2>Archivos de ejemplo</h2><p>Personas, regiones y criterios inventados.</p></div>
         <ul className="lista">
           {[["Formulario (XLSForm)", "Se puede subir a Kobo para probar la recolección.", "formulario-ejemplo.xlsx", FORMULARIO], ["Exportación", "Los 50 registros de 2026.", "exportacion-ejemplo.xlsx", EXPORTACION], ["Exportación de 2025", "41 registros de un año antes, para probar los periodos.", "exportacion-ejemplo-2025.xlsx", EXPORTACION_2025], ["Prueba de la ficha", "12 casos evaluados por dos personas. Se carga en Ficha, Concordancia entre personas.", "prueba-ejemplo.xlsx", PRUEBA], ["Exportación actualizada", "Cuatro registros nuevos y tres corregidos, para probar una segunda carga.", "exportacion-ejemplo-actualizada.xlsx", ACTUALIZADA]].map(([t, d, n, b]) => (
             <li key={n} className="lista__fila lista__fila--fija"><b>{t}</b><span>{d}</span><Boton tipo="enlace" onClick={() => bajar(n, b)}>Descargar</Boton></li>))}
         </ul>
         <div className="botones"><Boton onClick={() => pedir("ejemplo")}>Volver a los datos de ejemplo</Boton><Boton onClick={() => pedir("vaciar")}>Borrar registros</Boton></div>
-      </section>
+      </section></div>
       {confirmar && <Dialogo titulo={confirmar === "ejemplo" ? "Volver a los datos de ejemplo" : "Borrar registros"} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="peligro" onClick={() => {
         if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, periodos: [], mejoras: [], columnas: {}, archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
         pedir(null);

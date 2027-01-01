@@ -182,7 +182,7 @@ Reserva de los casos: el expediente sin códigos lleva un número por caso, asig
 
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.
 
-Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
+Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
 
 Control de cambios y solicitudes (`dominio/medicion/cambios.js` y `modulos/medicion/cambios.jsx`):
 
@@ -429,6 +429,39 @@ Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al p
 - Dejan de coincidir con los registros ya recogidos una pregunta retirada, otro nombre de columna, otro tipo o una respuesta retirada. La app lo avisa y no lo impide.
 - `dominio/medicion/duracion.js` estima cuánto tarda el formulario con 60 registros simulados, que siguen las condiciones. Muestra desde el décimo más breve hasta el más largo. Los tiempos de `RITMO` son supuestos de Compás, sin contrastar con entrevistas reales.
 - `dominio/medicion/banco-de-listas.js` trae listas de respuestas. Las que guarda la persona quedan en el equipo (`compas.listas`), no en el estudio, y sirven para otros. Usar una lista copia sus opciones: cambiarla después no altera las preguntas.
+
+## Orden de botones y contenedores
+
+Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los botones y contenedores, sin botones en mosaico. Estas reglas valen para toda pantalla, también las nuevas. `npm run revisar` las mide (`scripts/orden.mjs`) en cada vista y en los tres tamaños, y falla con el lugar. `ORDEN=solo npm run revisar` corre solo esa medición.
+
+1. El texto de un botón va centrado, con su icono si lo lleva, también en una columna.
+2. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto.
+3. En una fila, los botones, los campos y las tarjetas miden lo mismo de alto.
+4. En una lista, las acciones de las filas forman una columna del mismo ancho, pegada al borde derecho.
+5. Un contenedor tiene el mismo margen a la izquierda y a la derecha, y todo lo que lleva dentro empieza y termina en esos bordes.
+6. La distancia entre las partes de un contenedor es la de su escala, y nunca pasa de 40 px.
+7. Una oración que se edita por partes se lee en dos columnas: la palabra que une y la parte que se elige, con todas las partes del mismo ancho.
+8. En una pregunta abierta, el texto, la ayuda, la respuesta y el pie comparten sus dos bordes.
+9. Los contenedores que se leen juntos forman columnas iguales. Una última fila incompleta deja el espacio libre y no estira sus tarjetas.
+10. Lo que se abre o se controla encima de un lienzo tiene su propia franja y no tapa lo dibujado. El contenido se adapta al ancho antes de cortarse.
+11. Un texto de apoyo dice una sola cosa y solo si hace falta para decidir. No junta datos sin relación ni explica un término que ya se explicó.
+12. Cada pantalla tiene una sola cosa principal, con su cifra grande. Después va el contenido de trabajo, y al final, sin recuadro, lo que se usa de vez en cuando. La franja de color queda para lo primero que hay que atender, y no aparece si no hay nada.
+
+Piezas comunes, que se usan antes de escribir una clase nueva:
+
+| Pieza | Uso |
+| --- | --- |
+| `.botones` | Grupo de botones. `src/ui/grupos.js` mide si cabe y lo pasa a columna |
+| `.botones--iguales` | Acciones del mismo peso en partes iguales de la fila |
+| `.botones--parejos` | Los grupos de varias tarjetas vecinas, en las mismas dos columnas iguales |
+| `.par` | Dos contenedores iguales, uno junto al otro. Si queda uno, ocupa todo el ancho |
+| `.con-acciones` | Lista con una columna de acciones del mismo ancho |
+| `.frase` | Oración que se edita por partes |
+| `.principal` y `.gran-cifra` | La tarjeta principal de la pantalla y su cifra |
+| `.secundaria` y `.secundarias` | Sección sin recuadro, y su rejilla de dos columnas |
+| `.sigue` | Franja de color de Inicio, con lo primero por atender |
+
+La medición no dice si una pantalla se ve bien. Antes de mostrarla se mira entera en la ventana de la app, a 1024 y a 1440 px.
 
 ## Reglas de pantalla con prueba
 

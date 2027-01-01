@@ -31,7 +31,7 @@ test("registro a mano en la app: reemplaza el ejemplo, se corrige, se retira y s
   await a.escribir("Código", "X-1"); await a.escribir("Nombre", "Persona Inventada"); await a.escribir("Tipo de producción", "agricola"); await a.escribir(a.d.querySelector('select[aria-label="¿Lleva al día el cuaderno de registro?"]'), "si"); assert.match(a.texto("main"), /criterios sin respuesta pasarán a Por revisar/);
   await a.pulsar("Guardar y seguir"); let t = a.trabajo(); assert.deepEqual([t.registros.length, t.registros[0].valores.g_cuaderno, t.archivo.nombre, t.periodos.length], [1, "si", "Registro a mano", 0]);
   await a.escribir("Código", "X-2"); await a.escribir("Tipo de producción", "pecuaria"); await a.pulsar("Guardar y seguir"); assert.equal(a.trabajo().registros.length, 2);
-  await a.pulsar("Corregir X-1"); await a.escribir("Nombre", "Otro Nombre"); await a.pulsar("Guardar corrección"); assert.deepEqual(a.trabajo().registros.map((r) => r.valores.nombre_productor), ["Otro Nombre", ""]);
+  await a.pulsar("Corregir X-1"); await a.escribir([...a.d.querySelectorAll("form[aria-label=Evaluación] label")].find((x) => x.textContent === "Nombre").control, "Otro Nombre"); await a.pulsar("Guardar corrección"); assert.deepEqual(a.trabajo().registros.map((r) => r.valores.nombre_productor), ["Otro Nombre", ""]);
   await a.pulsar("Corregir X-2"); await a.pulsar("Quitar X-2"); assert.equal(a.d.querySelector("form[aria-label=Evaluación]"), null); assert.equal(a.trabajo().registros.length, 1); await a.pulsar("Deshacer"); assert.equal(a.trabajo().registros.length, 2); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("250 evaluaciones: se guardan comprimidas, se abren iguales y la lista va por tandas", async () => {

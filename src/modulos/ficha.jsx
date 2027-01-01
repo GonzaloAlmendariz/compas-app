@@ -66,7 +66,7 @@ export function Ficha() {
           <Boton icono={Download} onClick={() => bajar(`ficha-${nombre}.xlsx`, escribirXlsx(hojasDeLaFicha(ficha)))}>Descargar ficha</Boton>
         </Encabezado>
         <div className="desplaza">
-          <div className="ficha__nombre"><Campo rotulo="Nombre de la ficha"><input type="text" value={ficha.nombre} onChange={(e) => editar((f) => { f.nombre = e.target.value; })} /></Campo><p className="apagado">Versión {trabajo.ficha.version}{ficha.ejemplo && ". Los criterios, pesos y mínimos son inventados"}</p></div>
+          <div className="ficha__nombre"><Campo rotulo="Nombre de la ficha"><input type="text" value={ficha.nombre} onChange={(e) => editar((f) => { f.nombre = e.target.value; })} /></Campo><p className="apagado">Versión {trabajo.ficha.version}{ficha.ejemplo && ", con criterios, pesos y mínimos inventados"}</p></div>
 
           <section className="grupo" data-ayuda="partes">
             <h2>Partes</h2>

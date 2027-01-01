@@ -149,6 +149,8 @@ npm run revisar     # pantallas en Chromium, sin fallas
 - El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
 - Los colores y las medidas salen de `src/estilos/tokens.css`.
 - `npm run revisar` revisa todas las pantallas en Chromium, en tres tamaños de computadora. Una pantalla nueva se añade a su lista `TODAS`.
+- Todo botón, tarjeta o fila sigue "Orden de botones y contenedores" de `LEEME.md`. Antes de crear una clase se usan `.botones`, `.par`, `.con-acciones` y `.frase`. `npm run revisar` mide la alineación y falla si algo queda en mosaico.
+- Después de medir, mira la captura completa de cada pantalla que cambió, en la ventana de la app. Gonzalo señaló la falta de orden y simetría como el problema que más se repite (1 ene 2027).
 - Falta probar en Safari, en Windows y con una exportación verdadera de Kobo.
 
 ## Por dónde empezar

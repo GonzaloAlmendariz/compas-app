@@ -52,7 +52,7 @@ import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vis
 
 const WORD = { programa: "Word", ext: "docx", tipo: "vnd.openxmlformats-officedocument.wordprocessingml.document" };
 const ARCHIVOS = {
-  word: { nombre: "Informe", titulo: "Informe de resultados", detalle: "En Word los gráficos se editan y el índice toma los números de página con clic derecho y \"Actualizar campos\". Para el PDF, elige \"Guardar como PDF\" al imprimir.", vista: "Informe completo", archivo: "informe", ...WORD, escribir: escribirInforme },
+  word: { nombre: "Informe", titulo: "Informe de resultados", detalle: "Resultados por indicador y por pregunta, con sus gráficos, la metodología y las limitaciones.", vista: "Informe completo", archivo: "informe", ...WORD, escribir: escribirInforme },
   resumen: { nombre: "Resumen", titulo: "Resumen en Word", detalle: "Primero las cifras y después hallazgos, método y limitaciones, en dos o tres páginas. Los gráficos se editan en Word.", vista: "Primera página", archivo: "resumen", ...WORD, escribir: escribirResumen },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los gráficos se editan en PowerPoint. Las notas de cada lámina dicen cómo se calculó su cifra y qué la limita.", vista: "Todas las láminas", archivo: "presentacion", programa: "PowerPoint", ext: "pptx", tipo: "vnd.openxmlformats-officedocument.presentationml.presentation", escribir: escribirPresentacion },
   lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Quien lo recibe elige el indicador y el cruce. Lleva cifras de conjunto, sin códigos ni registros.", vista: "Página completa", archivo: "resultados", ext: "html", tipo: "", escribir: escribirLectura },
@@ -131,6 +131,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
             {archivo === "presentacion" && <Presentar estudio={e} orden={orden} />}
             {archivo === "word" && <>{enVisor() ? <Boton icono={Download} onClick={pagina}>Descargar página para imprimir</Boton> : <Boton icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton icono={ChartColumn} onClick={graficos}>Descargar gráficos en PNG</Boton></>}</div>
           {hechos.map(({ id, rotulo, fecha: dia, cambios }) => <div key={id} className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{rotulo}: {fecha(dia)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>)}
+          {archivo === "word" && e.informe?.word && <p className="apagado">Al abrirlo en Word, el índice muestra los números de página con clic derecho y "Actualizar campos".</p>}
           {hechos.length > 0 && !yaInformadas(e, m) && <div><Boton tipo="enlace" onClick={() => { dejarEnSesion("entregas.informada", { documento: m.tipo, autor: e.revisor }); ir("entregas"); }}>Registrar sus cifras como informadas</Boton></div>}
         </section>
         <Plegable abierto ayuda="textos" clase="informes__textos" titulo="Textos del equipo" estado={faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos"}>

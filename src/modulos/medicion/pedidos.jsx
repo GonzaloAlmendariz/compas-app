@@ -13,7 +13,7 @@ import { idDesde } from "../../dominio/util.js";
 import { useSesion } from "../../estado/sesion.js";
 import { avisar, cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha } from "../../textos/formatos.js";
-import { Boton, Campo, Resultado } from "../../ui/piezas.jsx";
+import { Boton, Campo, Resultado, cx } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 
@@ -27,7 +27,7 @@ function Responsable({ p }) {
 }
 
 /** Lo que otras personas tienen que entregar. Reciben una plantilla de Excel y no necesitan la app. */
-export function Pedidos({ e, orden, pedidos }) {
+export function Pedidos({ e, orden, pedidos, aparte }) {
   const [nuevo, poner] = useSesion("fuentes.pedido", null), [conCasos, marcar] = useState(true), [copiado, copiar] = useState(null);
   const [repite, repetir] = useState(null), conPrevistas = MEDICIONES.filter((m) => pedidos.some((p) => p.medicion === m.id)), nRepite = repite ? porRepetir(e, repite.de, repite.a).length : 0, faltaRepetir = nRepite ? "" : repite?.de === repite?.a ? "Falta elegir otra medición" : `${nombreMedicion(repite?.a)} ya tiene esas fuentes`;
   const falta = nuevo ? faltaEnPedido(e, nuevo) : "", recibidas = pedidos.filter((p) => p.estado === "recibida").length;
@@ -40,7 +40,7 @@ export function Pedidos({ e, orden, pedidos }) {
   const cifrarEntregas = async (si) => { const llaves = si && !e.llaves?.length ? [await nuevaLlave()] : null; if (llaves) cambiarEstudio({ llaves }); cambiarEstudio({ cifrar: si }, si ? "Las páginas devolverán archivos cifrados" : "Las páginas devolverán archivos sin cifrar"); };
   const mensaje = async (p) => { const t = mensajeDe(e, p, fecha, pagina); try { await navigator.clipboard.writeText(t); avisar("Mensaje copiado"); copiar(null); } catch { copiar({ id: p.id, texto: t }); } };
   return (
-    <section className="bloque" aria-label="Fuentes previstas" data-ayuda="previstas">
+    <section className={cx("bloque", aparte && "secundaria")} aria-label="Fuentes previstas" data-ayuda="previstas">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>Fuentes previstas</h2><p>{pedidos.length ? `${recibidas} de ${contar(pedidos.length, "recibida", "recibidas")}` : "Cada responsable recibe una plantilla de Excel con las preguntas del estándar. Al devolverla, sus columnas ya están emparejadas."}</p></div>
         {!nuevo && !repite && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} {que}s</Boton>}<Boton icono={Plus} onClick={() => poner({ ...NUEVO, medicion: primeraMedicion(e) })}>Añadir fuente prevista</Boton></div>}</div>
       {repite && <form className="pedido-nuevo" aria-label="Fuentes para otra medición" onSubmit={(x) => { x.preventDefault(); if (faltaRepetir) return; cambiarEstudio((s) => repetirPedidos(s, repite.de, repite.a, repite.limite), `${contar(nRepite, "fuente prevista agregada", "fuentes previstas agregadas")} en ${nombreMedicion(repite.a).toLowerCase()}`); repetir(null); }}>

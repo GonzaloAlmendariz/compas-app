@@ -77,7 +77,17 @@ main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow:
 .boton--enlace { min-height: var(--alto-compacto); padding: 0; border: 0; background: none; color: var(--marca); font-weight: 600; font-size: var(--t-apoyo); text-align: left; }
 .boton--enlace:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
 .motivo { font-size: var(--t-apoyo); color: var(--tinta-3); }
-.botones { display: flex; gap: var(--e-2) var(--e-3); flex-wrap: wrap; align-items: center; }
+/* Un grupo va en una fila o, si no cabe, en una columna de botones iguales (src/ui/grupos.js). El motivo de un botón deshabilitado queda debajo del grupo */
+.botones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
+.botones:has(> .boton ~ .boton) > .motivo { order: 1; flex: 1 0 100%; }
+.botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > .boton:not(.boton--enlace), .botones[data-columna] > .con-motivo, .botones[data-columna] > .con-motivo > .boton { width: 100%; }
+/* Tres o más acciones del mismo peso: partes iguales de la fila */
+.botones--iguales > .boton { flex: 1 1 0; min-width: max-content; } .botones--iguales > .con-motivo { flex: 1 1 0; } .botones--iguales > .con-motivo > .boton { width: 100%; }
+/* Dos contenedores de la misma importancia, lado a lado: mismo ancho y misma altura */
+.par { display: grid; gap: var(--e-4); } @media (min-width: 1000px) { .par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par > :only-child { grid-column: 1 / -1; } }
+/* Lista con una acción por fila: las acciones forman una columna y miden lo mismo */
+.con-acciones { display: grid; grid-template-columns: var(--columnas, minmax(0, 1fr)) max-content; } .con-acciones > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.con-acciones > li > .boton { width: 100%; }
 
 /* Campos */
 :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; min-height: var(--alto-control); padding: 0 var(--e-3); border: 1px solid var(--linea-control); border-radius: var(--r-2); background: var(--superficie); }
