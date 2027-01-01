@@ -72,6 +72,30 @@ export function graficoRespuestas(dist, t = 9, primera = "Medición", escala = C
     xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="percentStacked"/><c:varyColors val="0"/>${series}<c:gapWidth val="35"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}`, `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>`) };
 }
 
+/* Tonos de un cuadro. El primero es el de la institución; los otros tres se distinguen entre sí también con daltonismo (probados el 1 ene 2027) */
+const SERIES = ["4347B0", "C96F1A", "1F9384", "8E2A63"], ESCALA = ["E7EBFB", "D0D7FE", "ADB9FE", "7B84F0", "5B61E7", "4347B0", "353991"], DE_ESCALA = { 1: [5], 2: [2, 6], 3: [2, 4, 6], 4: [2, 3, 4, 6], 5: [1, 2, 3, 4, 6], 6: [1, 2, 3, 4, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6] };
+const lejos = (a, b) => Math.hypot(...[0, 2, 4].map((k) => parseInt(a.slice(k, k + 2), 16) - parseInt(b.slice(k, k + 2), 16))) > 110;
+/** Un tono por serie. modo "escala": de claro a oscuro, para respuestas con orden. marca: la de la institución, para que ninguna otra serie se le parezca. */
+export const tonosDeSeries = (n, modo, marca = "") => (modo === "escala" ? DE_ESCALA[Math.min(7, Math.max(1, n))].map((k) => ESCALA[k]) : [SERIES[0], ...SERIES.slice(1).filter((c) => !marca || lejos(c, marca)), "46495B", "A2A6B8"].slice(0, n));
+/** Con qué tinta se lee una cifra escrita sobre un tono. */
+export const sobreTono = (c) => (["4347B0", "353991", "5B61E7", "8E2A63", "46495B"].includes(c) ? "FFFFFF" : COLOR.tinta);
+const ALTAS = 30; // cifras que caben escritas en un gráfico
+/**
+ * Un cuadro del tablero como gráfico que se puede editar en PowerPoint.
+ * @param g { clase: "series", forma: "barras" | "columnas" | "linea" | "apiladas", filas: [[primera, ...series], [nombre, ...valores]], tonos, escala, meta, t }
+ */
+export function graficoSeries(g) {
+  const [[, ...nombres], ...filas] = g.filas, n = filas.length, k = nombres.length, cats = filas.map((f) => f[0]), t = g.t, { forma, escala, tonos } = g, acostado = forma === "barras" || forma === "apiladas", junta = forma === "apiladas", escribe = k === 1 || n * k <= ALTAS, linea = forma === "linea", meta = g.meta ?? null;
+  const s = nombres.map((nombre, j) => {
+    const xs = filas.map((f) => v1(f[j + 1])), calla = xs.map((x, q) => x === "" || (junta && x < 6) || (k === 1 && !acostado && !seRotula(q, n)) ? `<c:dLbl><c:idx val="${q}"/><c:delete val="1"/></c:dLbl>` : "").join(""), rotulos = !escribe || (linea && k > 1) ? `<c:dLbls>${ver(0)}</c:dLbls>` : `<c:dLbls>${calla}<c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, junta ? sobreTono(tonos[j]) : COLOR.tinta, k === 1 ? 1 : 0, junta)}<c:dLblPos val="${junta ? "ctr" : linea ? "t" : "outEnd"}"/>${ver(1)}</c:dLbls>`;
+    const trazo = linea ? `<c:spPr><a:ln w="28575" cap="rnd">${relleno(tonos[j])}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr>${relleno(tonos[j])}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker>` : `<c:spPr>${relleno(tonos[j])}${junta ? `<a:ln w="19050">${relleno("FFFFFF")}</a:ln>` : ""}</c:spPr><c:invertIfNegative val="0"/>${filas.map((f, q) => (k === 1 && (g.ultima ? q < n - 1 : g.mayor > f[1]) ? `<c:dPt><c:idx val="${q}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr>${relleno(COLOR.marca3)}</c:spPr></c:dPt>` : "")).join("")}`;
+    return `<c:ser>${serie(j, L(j + 1), nombre)}${trazo}${rotulos}<c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs)}</c:val>${linea ? '<c:smooth val="0"/>' : ""}</c:ser>`;
+  }).join(""), leyenda = k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>` : "", { eje } = deEscala(escala);
+  const cuerpo = linea ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>` : `<c:barChart><c:barDir val="${acostado ? "bar" : "col"}"/><c:grouping val="${junta ? "percentStacked" : "clustered"}"/><c:varyColors val="0"/>${s}<c:gapWidth val="${junta ? 35 : k > 1 ? 60 : 70}"/><c:overlap val="${junta ? 100 : k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>`;
+  const ejes = junta ? `${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}` : acostado ? `${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { ...eje, quitar: 1, rejilla: 0, max: escala.maximo * 1.15, min: Math.min(0, escala.minimo) })}` : `${ejeC(1, 2, "b", t, 0, Math.ceil(n / 12))}${ejeV(2, 1, "l", t, eje)}`;
+  return { ...g, xml: area(`${cuerpo}${meta !== null && !acostado ? lineaMeta(k, n, cats, meta) : ""}${ejes}`, leyenda), filas: meta !== null && !acostado ? [[...g.filas[0], "Meta"], ...filas.map((f) => [...f, meta])] : g.filas };
+}
+
 /** Serie de la meta. La línea de tendencia la prolonga hasta los bordes, porque la serie sola termina en el centro de cada extremo. */
 const lineaMeta = (k, n, cats, meta) => `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(k, L(k + 1), "Meta")}<c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:trendline><c:spPr><a:ln w="15875">${relleno(COLOR.tinta2)}<a:prstDash val="dash"/></a:ln></c:spPr><c:trendlineType val="linear"/><c:forward val="0.5"/><c:backward val="0.5"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(k + 1), n), cats.map(() => meta))}</c:val><c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
 

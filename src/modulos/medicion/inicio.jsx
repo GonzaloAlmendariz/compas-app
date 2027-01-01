@@ -9,7 +9,7 @@ import { Boton, Encabezado, IconoTono, Resultado } from "../../ui/piezas.jsx";
 import { conUnidad } from "../../ui/rango.jsx";
 import { CopiaDelEstudio } from "./estudios.jsx";
 import { Siguientes } from "./siguientes.jsx";
-import { POR_ALCANZAR } from "./tablero.jsx";
+import { POR_ALCANZAR } from "./cuadro.jsx";
 
 const TONO = { alto: "critico", medio: "medio", bajo: "incompleto" }, META = { Alcanzada: "bien", "No alcanzada": "bajo", "Por confirmar": "medio" };
 

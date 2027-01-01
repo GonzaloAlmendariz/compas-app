@@ -28,7 +28,8 @@ test("comienzo: un archivo que no se puede leer no crea un estudio", async () =>
 test("comienzo: sin indicadores se cargan respuestas y se ve cómo se reparten. 2 de 3 son 66.7 %", async () => {
   const a = await guia(); await crear(a); await anadir(a, "Sí o no", "¿Volvería?"); a.w.location.hash = "#inicio"; await a.espera(60); await a.pulsar("Cargar registros");
   await a.archivo("Archivo de una fuente", "r.csv", new TextEncoder().encode("Fecha;¿Volvería?;_id\n2026-12-01;Sí;11\n2026-12-02;Sí;12\n2026-12-03;No;13\n")); await a.pulsar("Cargar"); assert.equal(a.trabajo().estudio.fuentes[0].filas.length, 3);
-  for (const h of ["#tablero", "#indicador"]) { a.w.location.hash = h; await a.espera(60); assert.match(a.texto(".lista-respuestas"), /¿Volvería\? ?3 registros con dato ?Sí ?66\.7.% \(2\) ?No ?33\.3.% \(1\)/); }
+  a.w.location.hash = "#indicador"; await a.espera(60); assert.match(a.texto(".lista-respuestas"), /¿Volvería\? ?3 registros con dato ?Sí ?66\.7.% \(2\) ?No ?33\.3.% \(1\)/);
+  a.w.location.hash = "#tablero"; await a.espera(60); assert.match(a.texto(".celdas-t"), /¿Volvería\? ?3 con dato/); assert.match(a.texto(".celdas-t"), /Sí66\.7.% \(2\)(No)+33\.3.% \(1\)/);
   a.w.location.hash = "#inicio"; await a.espera(60); assert.match(a.texto("main"), /Ninguno todavía\. Con las respuestas cargadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("comienzo: un registro de prueba que Kobo no admitiría no se registra, y se dice cuál respuesta falla", async () => {

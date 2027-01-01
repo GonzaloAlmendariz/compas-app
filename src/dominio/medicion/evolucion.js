@@ -12,7 +12,7 @@ import { enPeriodos } from "./tablero.js";
 const redondo = (x) => { if (x <= 0) return 1; const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 2.5, 5, 10].find((k) => k * p >= x - 1e-9) * p; };
 // Por lo que separa los resultados, como la función o la sede, no se muestra: describe quién respondió y no lo que opina.
 /** Qué se mide de una pregunta: { medida: "puntos" | "promedio" | "porcentaje", de: función del dato a su número, limites: [minimo, maximo] | null }. null si no tiene una sola cifra. */
-function medidaDe(v) {
+export function medidaDe(v) {
   if (v.cruce) return null;
   if (v.clase === "opciones" && conPuntos(v)) { const p = v.opciones.filter((o) => !o.sinDato && typeof o.puntos === "number").map((o) => o.puntos); return { medida: "puntos", de: (x) => puntosDe(v, x), limites: [Math.min(...p), Math.max(...p)] }; }
   if (v.clase === "opciones" && /^si\b/.test(clave(v.opciones[0]?.rotulo)) && v.opciones.filter((o) => !o.sinDato).length === 2) { const [a] = v.opciones; return { medida: "porcentaje", respuesta: a.rotulo, de: (x) => (x === a.valor ? 100 : 0), limites: [0, 100] }; }

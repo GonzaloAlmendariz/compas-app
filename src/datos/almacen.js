@@ -1,6 +1,7 @@
 import { circular, conFijo, saltosDe } from "../dominio/medicion/estandar.js";
 import { CONTROLES } from "../dominio/medicion/control.js";
 import { enRegla } from "../dominio/medicion/reglas.js";
+import { tablerosValidos } from "../dominio/medicion/tableros-guardados.js";
 import { desempacar, desempacarRegistros, empacar, empacarRegistros } from "./paquete.js";
 // Guardado en este navegador. Una sola clave con todo el trabajo y su número de formato.
 let CLAVE = "compas.trabajo"; const ANTERIOR = "cotejo.trabajo", ILEGIBLE = "compas.sin-abrir"; // el trabajo guardado con el nombre anterior también se abre
@@ -78,6 +79,7 @@ export function revisarEstudio(x) {
   if (e.fijados !== undefined && (!objeto(e.fijados) || Object.values(e.fijados).some((l) => !Array.isArray(l) || l.some((x) => !x || !["fijar", "abrir"].includes(x.accion))))) throw new Error("El estudio tiene un registro de datos fijados incompleto");
   if ([e.cambios, e.solicitudes].some((l) => l !== undefined && (!Array.isArray(l) || l.some((x) => !x?.id || !Array.isArray(x.partes) || x.partes.some((p) => !p?.clase) || (x.pasos !== undefined && !Array.isArray(x.pasos)))))) throw new Error("El estudio tiene un cambio o una solicitud incompletos");
   if (e.descargas !== undefined && (!Array.isArray(e.descargas) || e.descargas.some((x) => typeof x?.fecha !== "string" || !Array.isArray(x.hojas) || x.hojas.some((h) => !Array.isArray(h?.filas) || h.filas.some((f) => !Array.isArray(f)))))) throw new Error("El estudio tiene una versión del formulario incompleta");
+  if (e.tableros !== undefined && !tablerosValidos(e.tableros)) throw new Error("El estudio tiene un tablero incompleto");
   const bases = e.bases ?? [], suyas = new Set((Array.isArray(bases) ? bases : []).map((b) => b?.id));
   if (!Array.isArray(bases) || bases.some((b) => !b?.id || !ids.has(b.liga) || !Array.isArray(b.fuentes)) || e.variables.some((v) => v.base && !suyas.has(v.base)) || (e.sueltos !== undefined && !objeto(e.sueltos))) throw new Error("El estudio tiene una base relacionada incompleta");
   if ([...e.fuentes, ...bases.flatMap((b) => b.fuentes)].some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");

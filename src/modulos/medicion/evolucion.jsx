@@ -21,11 +21,6 @@ export function Evolucion({ e, x }) {
     <figcaption><b>{y.nombre.replace(/^./, (c) => c.toUpperCase())}</b>: {valorDeEvolucion(x, y.valor)}{y.n > 0 && `, ${contar(y.n, e.uno || "registro", e.varios || "registros")}`}{x.sinFecha > 0 && `. ${contar(x.sinFecha, e.uno || "registro", e.varios || "registros")} sin fecha, solo en el total`}</figcaption></figure>;
 }
 export const PASO = { semana: ["semana", "semanas"], mes: ["mes", "meses"], trimestre: ["trimestre", "trimestres"], anio: ["año", "años"] };
-/** El total y cuántos registros llegaron en cada periodo. */
-export function Llegada({ e, x, total }) {
-  return <section className="llegada" aria-label={`${e.varios || "registros"} ${POR_PASO[x.paso]}`}><p className="llegada__total"><b>{total}</b><span>{total === 1 ? e.uno || "registro" : e.varios || "registros"}<br />en {contar(x.periodos.length, ...PASO[x.paso])}</span></p><Barras e={e} x={x} />
-    {x.sinFecha > 0 && <p className="llegada__nota">{contar(x.sinFecha, e.uno || "registro", e.varios || "registros")} sin fecha.</p>}</section>;
-}
 /** Una barra por periodo, con la última resaltada. */
 export function Barras({ e, x }) {
   const l = x.periodos, n = l.length, tope = Math.max(...l.map((p) => p.n));
