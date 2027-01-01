@@ -18,6 +18,7 @@ import { soloSi } from "./control.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
 import { ICONO_DE_TIPO, iconoDePregunta } from "./paleta.jsx";
 import { Condiciones, Menu, Ranura, formula } from "./ranura.jsx";
+import { PropuestasDe } from "./propuestas.jsx";
 import { Repeticion } from "./repetir.jsx";
 
 const VISIBLES = 8;
@@ -61,7 +62,8 @@ export function Opciones({ e, v, acciones: a, fila = false }) {
 }
 
 function Limites({ v, poner }) {
-  if (esFecha(v)) return <div className="limites"><Campo rotulo="Primera fecha"><CampoFecha valor={v.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Última fecha"><CampoFecha valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>;
+  if (esFecha(v)) return <div className="limites"><Campo rotulo="Primera fecha"><CampoFecha valor={v.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Última fecha"><CampoFecha valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo>
+    <label className="casilla"><input type="checkbox" checked={Boolean(v.hastaHoy)} onChange={(x) => poner({ hastaHoy: x.target.checked || undefined })} /><span>No posterior al día del registro</span></label></div>;
   return <div className="limites"><Campo rotulo="Mínimo"><CampoNumero valor={v.minimo} alCambiar={(minimo) => poner({ minimo, tramos: [minimo, ...(v.tramos ?? []).slice(1)] })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo>
     {!["barra", "estrellas"].includes(formaDe(v)) && <Campo rotulo="Unidad"><input type="text" value={v.unidad ?? ""} placeholder="años, litros" onChange={(x) => poner({ unidad: x.target.value })} /></Campo>}</div>;
 }
@@ -75,7 +77,7 @@ export function Titulo({ valor, alCambiar, rotulo = "Pregunta", nuevo, alEnfocar
   return <textarea ref={caja} rows={1} className="preg__escribir" aria-label={rotulo} placeholder={vacio} value={valor} onChange={(x) => alCambiar(x.target.value.replace(/\n/g, " "))} onKeyDown={(x) => { if (x.key !== "Enter" || x.ctrlKey || x.metaKey) return; x.preventDefault(); x.currentTarget.closest(".preg, .cuadro__fila")?.querySelector(".opciones-e input[type=text], .limites input")?.focus(); }} />;
 }
 
-export function Tarjeta({ e, v, n, abierta, compacta, fallas, uso, acciones: a, arrastre, elegir, otraIgual }) {
+export function Tarjeta({ e, v, n, abierta, compacta, fallas, uso, acciones: a, arrastre, elegir, otraIgual, orden }) {
   const cuenta = v.clase === "calculada" || v.resume, auto = esAuto(v), I = iconoDePregunta(v), nombre = nombreVariable(v), poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), sePide = !cuenta && !auto, caja = useRef(null);
   const [tocada, tocar] = useState(false), sugerido = sePide && conOpciones(v) && v.opciones.every((o) => !o.rotulo) ? tipoSugerido(v.pregunta) : null, tipo = TIPOS_DE_PREGUNTA.find((t) => t.id === sugerido);
   useEffect(() => { if (!abierta) tocar(false); }, [abierta]);
@@ -96,6 +98,7 @@ export function Tarjeta({ e, v, n, abierta, compacta, fallas, uso, acciones: a, 
           {tipo && tipo.id !== "opciones" && <p className="preg__sugerencia">Por su texto, parece de tipo {tipo.nombre.toLowerCase()}. <Boton tipo="enlace" onClick={() => a.cambiarTipo(v.id, tipo.id)}>Cambiar a {tipo.nombre}</Boton></p>}</>
           : <button type="button" className="preg__titulo" aria-expanded={abierta} onClick={abrir}><span className={!v.pregunta && sePide ? "falta" : undefined}>{titulo}{v.obligatoria && sePide && <em title="Obligatoria" aria-label=", obligatoria">*</em>}</span>{apoyo.map((t) => <small key={t}>{t}</small>)}{v.ayuda && !compacta && sePide && <small>{v.ayuda}</small>}</button>}
         {sePide && v.clase !== "codigo" && (abierta ? conOpciones(v) ? <Opciones e={e} v={v} acciones={a} /> : <>{["barra", "estrellas"].includes(formaDe(v)) && <Vista v={v} />}<Limites v={v} poner={poner} /></> : !compacta && <Vista v={v} />)}
+        {abierta && sePide && <PropuestasDe e={e} v={v} orden={orden} />}
         {(saltosDe(v).length > 0) && <p className="preg__condicion"><GitBranch size={14} aria-hidden />{soloSi(e, v)}</p>}
         {fallas.map((t) => <p key={t} className="preg__falla"><TriangleAlert size={14} aria-hidden />{t}</p>)}
       </div></div>

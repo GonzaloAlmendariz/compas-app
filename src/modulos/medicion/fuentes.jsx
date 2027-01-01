@@ -19,15 +19,15 @@ import { limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
-import { Lote } from "./lote.jsx";
+import { Lote, PREGUNTA } from "./lote.jsx";
 import { conMenu } from "../../ui/contextual.jsx";
 import { useSoltados } from "../../ui/soltados.jsx";
+import { CambioDeCifras } from "./cambio-de-cifras.jsx";
+import { cifrasDe } from "../../dominio/medicion/calidad.js";
 import { Recibidas, leerEntregas } from "./recibidas.jsx";
 import { Pedidos } from "./pedidos.jsx";
-import { alCargar, conIntegrantes, conParte, conParteDe, conTabla, dePedido, leerLote, leerPrevia } from "./previa.js";
+import { alCargar, conIntegrantes, conLoCorregido, conParte, conParteDe, conTabla, dePedido, leerLote, leerOtraVez, leerPrevia } from "./previa.js";
 import { NuevaTranscripcion, Transcripcion } from "./transcripcion.jsx";
-
-const PREGUNTA = [["sin_confirmar", "Sin confirmar"], ["igual", "Equivalente"], ["distinta", "No equivalente"]];
 
 export function Fuentes(p) {
   const f = p.elemento && p.estudio.fuentes.find((x) => x.id === p.elemento && x.transcripcion);
@@ -35,22 +35,24 @@ export function Fuentes(p) {
 }
 
 function Lista({ estudio: e, orden, rev, ir }) {
-  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null, false), [lote, ponerLote] = useSesion("fuentes.lote", [], false), [error, ponerError] = useState(""), [entregas, ponerEntregas] = useState([]), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
+  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null, false), [lote, ponerLote] = useSesion("fuentes.lote", [], false), [error, ponerError] = useState(""), [entregas, ponerEntregas] = useState([]), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false), [cifras, recordar] = useState(null);
   const abrir = async (todos, reemplaza) => {
     if (!todos.length) return;
     ponerError(""); poner(null); ponerLote([]); ponerEntregas(await leerEntregas(e, todos.filter((x) => /\.json$/i.test(x.name))));
     const archivos = todos.filter((x) => !/\.json$/i.test(x.name)), [f] = archivos; if (!f) return;
     if (archivos.length > 1) return ponerLote(await leerLote(e, archivos));
-    try { poner(await leerPrevia(e, f, reemplaza)); }
+    try { poner(reemplaza ? await leerPrevia(e, f, reemplaza) : await leerOtraVez(e, f)); }
     catch (x) { ponerError(`${f.name}: ${x.message}.`); }
   };
   useSoltados((l) => { abrir(l); });
   const elegir = (id) => { actual.current = id; entrada.current.multiple = !id; entrada.current.click(); };
   // Al terminar con un archivo del lote, vuelve a la lista de los que quedan
-  const terminar = () => { if (previa.delLote !== undefined) ponerLote(lote.filter((_, k) => k !== previa.delLote)); poner(null); };
+  const terminar = () => { if (previa.delLote !== undefined) ponerLote(conLoCorregido(lote.filter((_, k) => k !== previa.delLote), previa)); poner(null); };
   const cargarLote = (motivos) => {
-    let y = e; const van = lote.filter((_, k) => !motivos[k]); for (const x of van) y = { ...y, ...alCargar(y, x.previa, hoyIso()).cambio };
-    cambiarEstudio({ fuentes: y.fuentes, pedidos: y.pedidos }, `${contar(van.length, "archivo cargado", "archivos cargados")}, ${contar(y.fuentes.slice(e.fuentes.length).reduce((n, f) => n + f.filas.length, 0), "registro", "registros")}`);
+    let y = e; const van = lote.filter((_, k) => !motivos[k]), r = { nuevas: 0, cambiadas: 0, n: 0 };
+    for (const x of van) { const { cambio, resumen } = alCargar(y, x.previa, hoyIso()); y = { ...y, ...cambio }; if (resumen) { r.n++; r.nuevas += resumen.nuevas; r.cambiadas += resumen.cambiadas; } }
+    recordar(cifrasDe(e, orden)); const nuevos = van.length - r.n, filas = y.fuentes.slice(e.fuentes.length).reduce((n, f) => n + f.filas.length, 0);
+    cambiarEstudio({ fuentes: y.fuentes, pedidos: y.pedidos, valores: y.valores, repetidos: y.repetidos, mantenidos: y.mantenidos }, [nuevos && `${contar(nuevos, "archivo cargado", "archivos cargados")}, ${contar(filas, "registro", "registros")}`, r.n && `${contar(r.n, "fuente actualizada", "fuentes actualizadas")}: ${contar(r.nuevas, "registro nuevo", "registros nuevos")} y ${r.cambiadas} con cambios`].filter(Boolean).join(". "));
     ponerLote(lote.filter((_, k) => motivos[k]));
   };
   const cargar = () => {
@@ -61,7 +63,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
     if (otra) { if (previa.delLote !== undefined) ponerLote(lote.filter((_, k) => k !== previa.delLote)); return poner({ ...conParte({ ...e, ...cambio }, { ...previa, hechas, pedido: "", delLote: undefined }, { ...previa.corte, valor: otra }), columnas: previa.columnas, fijos: previa.fijos }); }
     terminar();
   };
-  const { reemplazo, actualizar } = useReemplazo(e, previa, () => terminar());
+  const { reemplazo, actualizar } = useReemplazo(e, previa, () => { recordar(cifrasDe(e, orden)); terminar(); });
   const decididas = (f) => Object.keys(e.valores).filter((k) => k.split("|")[1] === f.id).length + Object.values(e.repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length;
   const quitar = (f) => cambiarEstudio((x) => ({
     fuentes: x.fuentes.filter((y) => y.id !== f.id), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))), mantenidos: Object.fromEntries(Object.entries(x.mantenidos ?? {}).filter(([k]) => !k.split("|")[1].startsWith(`${f.id}:`))),
@@ -72,6 +74,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
   const cuantas = (f, x) => deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === x).length, sinConfirmar = (f) => cuantas(f, "sin_confirmar") > 0;
   const conColumna = (f) => { const l = preguntasDe(e).filter((v) => !esAuto(v)), n = l.filter((v) => trae(f, v.id)).length; return n === l.length ? "Trae todas las preguntas" : `Trae ${n} de ${contar(l.length, "pregunta", "preguntas")}`; };
   const estadoPreguntas = (f) => { const n = deIndicadores(f).length, d = cuantas(f, "distinta"), s = cuantas(f, "sin_confirmar"); return !e.indicadores.length ? conColumna(f) : !n ? "No trae preguntas de los indicadores" : s ? `${contar(s, "pregunta", "preguntas")} por confirmar` : d ? `${contar(d, "pregunta no equivalente", "preguntas no equivalentes")}` : n === 1 ? "La pregunta es equivalente" : `Las ${n} preguntas son equivalentes`; };
+  const revisar = (f) => { dejarEnSesion("decisiones.fuente", f.id); ir("decisiones"); }, equivalen = (l) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (l.some((y) => y.id === f.id) ? { ...f, preguntas: { ...f.preguntas, ...Object.fromEntries(deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === "sin_confirmar").map((v) => [v.id, "igual"])) } } : f)) }), `Preguntas equivalentes en ${contar(l.length, "fuente", "fuentes")}`);
   const pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
 
   return (
@@ -89,19 +92,20 @@ function Lista({ estudio: e, orden, rev, ir }) {
         {!previa && lote.length > 0 && <Lote e={e} lote={lote} poner={ponerLote} cargar={cargarLote} revisar={(k) => poner({ ...lote[k].previa, delLote: k })} cerrar={() => ponerLote([])} />}
         {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cancelar={() => poner(null)} />}
       </section>
+      <CambioDeCifras e={e} orden={orden} antes={cifras} titulo="Cifras que cambiaron con esta carga" abierto />
       <Pedidos e={e} orden={orden} pedidos={pedidos} />
       {MEDICIONES.map((m) => [m, e.fuentes.filter((f) => f.medicion === m.id)]).filter(([, l]) => l.length).map(([m, l]) => (
         <section key={m.id} className="grupo">
-          <div className="grupo__cabeza"><h2>{m.id === CONTINUO ? "Fuentes cargadas" : m.nombre}</h2>{m.id !== CONTINUO && <label className="periodo"><span>Fecha de la medición</span><input type="text" value={e.periodos?.[m.id] ?? ""} placeholder="Marzo de 2026" onChange={(x) => cambiarEstudio((y) => ({ periodos: { ...y.periodos, [m.id]: x.target.value } }), "", `periodo.${m.id}`)} /></label>}</div>
+          <div className="grupo__cabeza"><h2>{m.id === CONTINUO ? "Fuentes cargadas" : m.nombre}</h2>{m.id !== CONTINUO && <label className="periodo"><span>Fecha de la medición</span><input type="text" value={e.periodos?.[m.id] ?? ""} placeholder="Marzo de 2026" onChange={(x) => cambiarEstudio((y) => ({ periodos: { ...y.periodos, [m.id]: x.target.value } }), "", `periodo.${m.id}`)} /></label>}{l.length > 3 && l.filter(sinConfirmar).length > 1 && <Boton tipo="enlace" onClick={() => equivalen(l.filter(sinConfirmar))}>Marcar equivalentes las preguntas de {l.filter(sinConfirmar).length} fuentes</Boton>}</div>
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
-            <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre} onContextMenu={conMenu(() => [f.transcripcion ? { texto: "Transcribir", icono: Keyboard, hacer: () => ir("fuentes", f.id) } : { texto: "Actualizar con otro archivo", icono: RefreshCw, hacer: () => elegir(f.id) }, { texto: "Ver sus registros", icono: Database, hacer: () => { dejarEnSesion("base.filtros", { texto: "", medicion: "", fuente: f.id, estado: "" }); ir("base"); } }, n > 0 && { texto: "Revisar sus datos", icono: TriangleAlert, hacer: () => ir("decisiones") }, "-", { texto: "Retirar la fuente", icono: Trash2, hacer: () => quitar(f) }])}>
+            <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre} onContextMenu={conMenu(() => [f.transcripcion ? { texto: "Transcribir", icono: Keyboard, hacer: () => ir("fuentes", f.id) } : { texto: "Actualizar con otro archivo", icono: RefreshCw, hacer: () => elegir(f.id) }, { texto: "Ver sus registros", icono: Database, hacer: () => { dejarEnSesion("base.filtros", { texto: "", medicion: "", fuente: f.id, estado: "" }); ir("base"); } }, n > 0 && { texto: "Revisar sus datos", icono: TriangleAlert, hacer: () => revisar(f) }, "-", { texto: "Retirar la fuente", icono: Trash2, hacer: () => quitar(f) }])}>
               <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}{f.origen && OBTENCION.some(([o]) => o === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o]) => o === f.origen)[1].toLowerCase().replace(",", "")}`}</p></div>
-                <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}{f.transcripcion ? <Boton icono={Keyboard} className="boton--compacto" aria-label={`Transcribir en ${f.nombre}`} onClick={() => ir("fuentes", f.id)}>Transcribir</Boton> : <Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
+                <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => revisar(f)}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}{f.transcripcion ? <Boton icono={Keyboard} className="boton--compacto" aria-label={`Transcribir en ${f.nombre}`} onClick={() => ir("fuentes", f.id)}>Transcribir</Boton> : <Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               {fueraDeParte(orden, de, f).length > 0 && <p className="aviso aviso--medio">{contar(fueraDeParte(orden, de, f).length, "registro no es", "registros no son")} de {parteEnTexto(e, de)}, que es lo que esta fuente tiene a su cargo.</p>}
               {f.pesos && (tienePesos(f) ? <p className="apagado">Pesos de muestreo en "{f.pesos}", suman {decimal(sumaDePesos(f).suma)}. {e.ponderar ? "Las cifras los usan." : "Las cifras no los usan."} <Boton tipo="enlace" onClick={() => ir("indicador", f.medicion)}>Ver Resultados</Boton></p> : <p className="apagado">Trae pesos de muestreo en "{f.pesos}", que no se guardaron. Actualiza la fuente con el mismo archivo para poder usarlos.</p>)}
               {!f.pesos && ponderada(e, f.medicion) && <p className="aviso aviso--medio">No trae pesos de muestreo y las cifras de esta medición los usan: sus registros no entran.</p>}
               {unionesDe(orden, f).map((x) => <p key={x.nombre} className="apagado">{contar(x.n, "registro se completa", "registros se completan")} con "{x.nombre}" por su código.</p>)}
-              <details className="fuente__detalle" data-ayuda="preguntas" open={sinConfirmar(f) || undefined}><summary>Columnas y preguntas <span>{estadoPreguntas(f)}</span></summary>
+              <details className="fuente__detalle" data-ayuda="preguntas" open={(sinConfirmar(f) && l.length <= 3) || undefined}><summary>Columnas y preguntas <span>{estadoPreguntas(f)}</span></summary>
               <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : trae(f, v.id) ? `${v.opciones?.find((o) => o.valor === f.fijos[v.id])?.rotulo}, igual en todo el archivo` : <span className="apagado">{esAuto(v) ? "Automático" : "Sin columna"}</span>}</dd></div>)}</dl>
               {(f.medicion !== CONTINUO || !e.continuo) && <div className="rejilla rejilla--justa">
                 <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{medicionesPara(e, f.medicion).map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
@@ -184,7 +188,7 @@ export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedido
       {enBase(e).map((r) => <Integrantes key={r.id} e={e} r={r} previa={previa} t={previa.unir[r.id]} union={lista.tablas.find((x) => x.r.id === r.id)} registros={lista.hoja.filas.length - 1} poner={(t) => poner({ ...previa, unir: { ...previa.unir, [r.id]: t } })} />)}
       {reemplazo && !falta && <Cambios r={reemplazo.resumen} />}
       <div className="botones">{reemplazo ? <Boton tipo="principal" motivo={falta} onClick={actualizar}>{externo ? "Reemplazar archivo" : "Actualizar fuente"}</Boton> : <Boton tipo="principal" motivo={falta} onClick={cargar}>{externo ? "Usar este archivo" : previa.medicion && previa.medicion !== CONTINUO ? `Cargar en ${nombreMedicion(previa.medicion).toLowerCase()}` : "Cargar"}</Boton>}
-        {previa.pedido && reemplazo && !externo && <Boton onClick={() => poner({ ...previa, reemplaza: undefined, pedido: "", nombre: `${previa.nombre} 2` })}>Cargar como otra fuente</Boton>}<Boton onClick={cancelar}>{previa.delLote !== undefined ? "Volver a los archivos" : "Cancelar"}</Boton></div>
+        {(previa.pedido || previa.porNombre) && reemplazo && !externo && <Boton onClick={() => poner({ ...previa, reemplaza: undefined, porNombre: false, pedido: "", nombre: `${previa.nombre} 2` })}>Cargar como otra fuente</Boton>}<Boton onClick={cancelar}>{previa.delLote !== undefined ? "Volver a los archivos" : "Cancelar"}</Boton></div>
     </div>
   );
 }

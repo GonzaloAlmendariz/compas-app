@@ -10,7 +10,7 @@ function respuestaDe(q) {
   if (q.fecha) return p(r("|__|__| / |__|__| / |__|__|__|__|", { s: 12 }) + r("  día, mes y año", { s: 10 }), { despues: 20 }) + chico(q.regla);
   return p(r(`${casillas(q.cifras)}${q.decimales ? " , |__|" : ""}`, { s: 12 }) + r(q.unidad ? `  ${q.unidad}` : "", { s: 10 }), { despues: 20 }) + chico(q.regla);
 }
-const pregunta = (q) => [p(r(`${q.n}`, { b: 1, c: C.marca, s: 11 }), { despues: 0 }), (q.cuando ? chico(`${q.cuando}.`, { i: 1 }) : "") + p(r(q.texto, { b: 1, s: 10.5 }), { despues: q.ayuda || q.clase === "multiple" ? 20 : 0 }) + (q.clase === "multiple" ? chico("Marca todas las que correspondan.") : "") + (q.ayuda ? chico(q.ayuda) : ""), respuestaDe(q)];
+const pregunta = (q) => [p(r(`${q.n}`, { b: 1, c: C.marca, s: 11 }), { despues: 0 }), (q.cuando ? chico(`${q.cuando}.`, { i: 1 }) : "") + p(r(q.texto, { b: 1, s: 10.5 }), { despues: q.ayuda || q.clase === "multiple" ? 20 : 0 }) + (q.clase === "multiple" ? chico(q.tope ? `Marca hasta ${q.tope} respuestas.` : "Marca todas las que correspondan.") : "") + (q.ayuda ? chico(q.ayuda) : ""), respuestaDe(q)];
 
 // Una fila por cada integrante, parcela o compra. Ocho filas alcanzan en la mayoría de casos; si faltan, se usa otra hoja
 const FILAS = 8, repetida = (x) => { const n = Math.min(x.columnas.length, 5), ancho = Math.floor(8800 / n), numero = r("N.º", { b: 1, s: 9.5 });

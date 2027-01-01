@@ -1,6 +1,6 @@
 // Cambia los datos de una fuente por los de un archivo más reciente y conserva las decisiones que siguen siendo válidas.
 //
-// 1. Dos filas son la misma si son idénticas o, si no, si tienen el mismo código. Con códigos repetidos se emparejan en orden.
+// 1. Dos filas son la misma si son idénticas o, si no, si tienen el mismo código. Con códigos repetidos se emparejan en orden. Si el archivo no trae código, también la que sigue en su lugar con más de la mitad de sus datos iguales.
 // 2. Una decisión sobre una fila se conserva solo si el valor que llegó no cambió. Una equivalencia, mientras el valor siga apareciendo.
 // 3. La elección de un repetido se retira si el registro elegido cambió o si llegó otro con el mismo código.
 // 4. Las respuestas abiertas se reemplazan por las nuevas y no cuentan como cambio: ninguna decisión depende de ellas.
@@ -24,6 +24,13 @@ export function actualizarFuente(e, f, nueva) {
   // Un código que puso Compás no viene en el archivo: cada fila que sigue igual conserva el suyo y las nuevas siguen la cuenta
   const puesto = esAuto(id) && !f.transcripcion && !nueva.columnas[id.id];
   unir(huella); if (!puesto) unir(codigo);
+  // Sin código en el archivo, una fila corregida sigue siendo la misma si está en su lugar, después de la misma fila, y conserva más de la mitad de lo que traía
+  if (puesto) f.filas.forEach((x, i) => {
+    if (mapa.has(i)) return; let p = i - 1; while (p >= 0 && !mapa.has(p)) p--;
+    const j = p < 0 ? i : mapa.get(p) + i - p, y = nueva.filas[j]; if (!y || usadas.has(j)) return;
+    const con = vars.filter((v) => v !== id.id && (texto(x[v]) || texto(y[v])));
+    if (con.filter((v) => texto(x[v]) === texto(y[v])).length * 2 > con.length) { mapa.set(i, j); usadas.add(j); }
+  });
   if (puesto) {
     let n = Math.max(0, ...f.filas.map((x) => Number(/-(\d+)$/.exec(limpio(x[id.id]))?.[1] ?? 0)));
     const de = new Map([...mapa].map(([i, j]) => [j, limpio(f.filas[i][id.id])])), raiz = f.id.toUpperCase().replace(/_/g, "-");

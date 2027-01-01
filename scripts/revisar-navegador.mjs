@@ -31,6 +31,8 @@ const TODAS = [
   "?largo#estandar-formulario >> text=Todas obligatorias >> text=Probar >> button:has-text(\"Siguiente\")",
   "?largo#estandar-formulario >> text=Probar >> text=Llenar al azar >> .recorre button:has-text(\"Todo\") >> text=Revisar obligatorias",
   "?largo#estandar-formulario >> .detalle [aria-label^='Duración estimada']",
+  "?largo#estandar-formulario >> .preg:has(.vista-r--numero) .preg__titulo >> .preg--abierta textarea => ¿Cuántos días a la semana cocina?",
+  "?largo#estandar-formulario >> .preg:has(.vista-r--numero) .preg__titulo >> .preg--abierta textarea => ¿Cuántos días a la semana cocina? >> [aria-label='Cerrar los ajustes']",
   "?largo#estandar-formulario >> .segmentado button:has-text(\"XLSForm\") >> text=Cambios",
   "?largo#estandar-formulario >> button:has-text(\"Descargar\") >> text=Todas obligatorias >> .detalle dd button:has-text(\"cambio\")",
   "?largo#estandar-formulario >> text=¿Cuál es su sexo? >> [aria-label^='Opciones como lista'] >> .lista-opciones select => b:meses >> text=Guardar para otros estudios",
@@ -46,6 +48,10 @@ const TODAS = [
   "?largo#estandar",
   "?largo#estandar >> .nodo--variable button",
   "?ejemplo=talleres#decisiones",
+  "?ejemplo=talleres#fuentes >> archivos Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-06;Quilla;Riego;;10;Sí|Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-07;Quilla;Riego;;10;Sí",
+  "?ejemplo=talleres#fuentes >> archivos Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-06;Quilla;Riego;;10;Sí|Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-07;Quilla;Riego;;10;Sí >> text=Confirmar en 2 archivos",
+  "?ejemplo=talleres#fuentes >> archivos Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-06;Quilla;Riego;;10;Sí|Fecha del taller;Distrito;Tema;N° de asistentes;Mujeres;Lista de asistencia/5 de agosto;Los Moles;abono;20;10;x/2026-08-07;Quilla;Riego;;10;Sí >> text=Confirmar en 2 archivos >> text=Cargar 2 archivos",
+  "#decisiones >> elegir Fuente=kobo",
   "?ejemplo=talleres#base",
   "?ejemplo=talleres#indicador",
   "?ejemplo=talleres#indicador-panorama",
@@ -432,6 +438,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       await asentar(pagina);
     }
     fallas.push(...(await pagina.evaluate(medir)));
+    if (await pagina.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1 && Boolean(document.querySelector(".pie")))) fallas.push("La ventana se desplaza además de la pantalla");
     const texto = await pagina.locator("body").innerText();
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));
     fallas.push(...(await revisarRecorrido(pagina)), ...errores);

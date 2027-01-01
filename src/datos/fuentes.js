@@ -19,6 +19,18 @@ export function hojaPrincipal(hojas) {
 
 const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
+const raiz = (p) => p.slice(0, 5), DE_PREGUNTA = /^(cuant[oa]|cual|como|donde|cuando|quien|tiene|hay|que|este|esta|fue|son|estan)$/;
+/** Un encabezado corto que resume una pregunta. Con una sola palabra, tiene que ser lo que se pregunta: "Personas" en "¿Cuántas personas viven en el hogar?", no "Hogar". */
+function resumeA(w, pregunta) {
+  const q = [...palabras(pregunta), ...(/\bcuantos anos\b.*\b(tiene|cumpl)/.test(clave(pregunta)) ? ["edad"] : [])].filter((x) => !DE_PREGUNTA.test(x)), r = new Set(q.map(raiz)), suyas = w.filter((x) => !DE_PREGUNTA.test(x));
+  return suyas.length > 0 && suyas.every((x) => x.length > 3 && r.has(raiz(x))) && (suyas.length > 1 || raiz(suyas[0]) === raiz(q[0]) || suyas[0] === "edad");
+}
+/** Columnas con datos que no se usan. No cuentan las que Kobo añade, los números de fila ni los pesos. */
+export function columnasSinUso(e, hoja, columnas) {
+  const cab = hoja.filas[0].map(limpio), usadas = new Set([...Object.values(columnas), ...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values(), cab.indexOf(columnaDePesos(hoja) || null)].map(Number));
+  return cab.filter((t, j) => t && !usadas.has(j) && !t.startsWith("_") && !NUMERO_DE_FILA.test(clave(t)) && !/^(start|end|today|username|deviceid|phonenumber|audit)$|^meta\/|\//.test(clave(t)) && hoja.filas.slice(1, 201).some((f) => limpio(f[j])));
+}
+
 /** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
 export function emparejar(e, hoja) {
   const cab = hoja.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
@@ -37,6 +49,9 @@ export function emparejar(e, hoja) {
   const suyas = preguntas.filter((v) => !out[v.id] && v.clase !== "codigo").map((v) => [v, palabras(v.nombre)]), hay = k.map((x) => palabras(x.split("/").at(-1)));
   const cerca = suyas.map(([v, w]) => [v, hay.map((_, j) => j).filter((j) => !usadas.has(j) && dentro(hay[j], w))]).filter(([, l]) => l.length === 1);
   for (const [v, [j]] of cerca) if (cerca.filter(([, [x]]) => x === j).length === 1 && (parte(v, j) >= 0.4 || palabras(v.nombre).every((x) => hay[j].includes(x)))) tomar(v, j, "parecido");
+  // "Kilos cosechados" se parece a "¿Cuántos kilos cosechó este mes?": todas sus palabras están en la pregunta, aunque terminen distinto
+  const libres = (j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && !NUMERO_DE_FILA.test(k[j]), preguntan = preguntas.filter((v) => !out[v.id] && v.clase !== "codigo" && limpio(v.pregunta)).map((v) => [v, hay.map((_, j) => j).filter((j) => libres(j) && resumeA(hay[j], v.pregunta))]).filter(([, l]) => l.length === 1);
+  for (const [v, [j]] of preguntan) if (preguntan.filter(([, [x]]) => x === j).length === 1 && parte(v, j) >= 0.4) tomar(v, j, "parecido");
   const columna = (j) => filas.map((f) => limpio(f[j])).filter(Boolean);
   // Un código confundido con el número de fila mezclaría casos distintos: hace falta un indicio en el encabezado o en el prefijo
   const deCodigo = (v) => {
