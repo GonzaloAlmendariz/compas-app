@@ -8,8 +8,8 @@ export function medirOrden() {
   const caja = (e) => { const r = e.getBoundingClientRect(); return { e, x: r.left, d: r.right, y: r.top, b: r.bottom, w: r.width, h: r.height }; };
   const marcado = (e) => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) > 0 && !/transparent|, 0\)/.test(s.borderTopColor) || !/transparent|, 0\)/.test(s.backgroundColor); };
   // Lo que la persona ve como botón: con borde o fondo. Una palabra dentro de una frase, el menú, un lienzo o una hoja impresa no forman grupos
-  const AJENO = ".frase, .superficie, .impreso, .lamina, .hoja-word, .lateral, .camino, .segmentado, table.calendario, .telefono";
-  const esBoton = (e) => e.matches("button, .boton") && !e.matches(".boton--icono, .boton--enlace, .boton--plano, .ranura") && !e.closest(AJENO) && visible(e) && marcado(e);
+  const AJENO = ".frase, .superficie__mundo, .superficie__pie, .nota-l, .impreso, .lamina, .hoja-word, .lateral, .camino, .segmentado, table.calendario, .telefono";
+  const esBoton = (e) => e.matches("button, .boton") && !e.matches(".boton--icono, .boton--enlace, .boton--plano, .ranura:not(.boton)") && !e.closest(AJENO) && visible(e) && marcado(e);
   const igual = (a, b) => Math.abs(a - b) <= TOLERA;
   const enFilas = (cajas) => { const filas = []; for (const c of [...cajas].sort((a, b) => a.y - b.y || a.x - b.x)) { const f = filas.find((g) => c.y < g[0].b - 4 && c.b > g[0].y + 4); f ? f.push(c) : filas.push([c]); } return filas.map((f) => f.sort((a, b) => a.x - b.x)); };
   const padres = new Map(); // un botón con su motivo va en una caja propia: cuenta para el grupo de esa caja
@@ -20,6 +20,11 @@ export function medirOrden() {
     for (const f of filas) if (f.some((c) => !igual(c.h, f[0].h) || !igual(c.y, f[0].y))) falla("Botones de una fila con distinta altura", f.map((c) => c.e));
     if (filas.length > 1 && filas.slice(1).some((f) => f.some((c, k) => !filas[0][k] || !igual(c.x, filas[0][k].x) || !igual(c.w, filas[0][k].w)))) falla("Botones en mosaico", es, `en ${filas.length} filas`);
   }
+  // Dos botones seguidos, uno debajo del otro, son una columna aunque cada uno esté en su propio contenedor
+  const PANEL = ".bloque, .tarjeta, .editor, .preg, aside, dialog";
+  const aLaVista = (e) => { const c = caja(e), x = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2); return !x || e.contains(x); }; // no cuenta lo que queda detrás de un pie fijo
+  const sueltos = [...raiz.querySelectorAll(".boton")].filter((e) => esBoton(e) && aLaVista(e)).map(caja);
+  for (const c of sueltos) for (const o of sueltos) if (o.y >= c.b - 1 && o.y - c.b <= 24 && igual(o.x, c.x) && !igual(o.w, c.w) && o.e.parentElement !== c.e.parentElement && c.e.closest(PANEL) && o.e.closest(PANEL) === c.e.closest(PANEL)) falla("Botones apilados de distinto ancho", [c.e, o.e], `${Math.round(c.w)}/${Math.round(o.w)}`);
   // El texto de un botón va centrado en toda la app
   for (const b of raiz.querySelectorAll(".boton:not(.boton--enlace, .boton--plano)")) if (visible(b) && !b.closest(AJENO) && getComputedStyle(b).justifyContent !== "center") falla("Texto de botón sin centrar", [b]);
   // El mapa de indicadores cabe a lo ancho antes de que la persona lo acerque
