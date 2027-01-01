@@ -27108,9 +27108,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
               ". La copia lo respalda completo en un archivo, junto con el estudio abierto."
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "botones botones--iguales", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: Download, onClick: () => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json"), children: "Descargar copia" }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", onClick: () => conClave({}), children: "Descargar con contraseña" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", "aria-label": "Descargar con contraseña", onClick: () => conClave({}), children: "Con contraseña" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: copia, type: "file", accept: ".json,.compas", hidden: true, "aria-label": "Copia del trabajo", onChange: (e3) => {
               if (e3.target.files[0]) abrirCopia(e3.target.files[0]);
               e3.target.value = "";
@@ -38200,8 +38200,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Fijados, { e: e3, orden }),
       /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "secundarias", children: [
         /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Informadas, { e: e3, orden, vacio: vacio2 || sinIndicador2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("section", { className: "bloque secundaria", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "bloque__titulo", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("section", { className: "bloque secundaria", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("h2", { children: "Formulario de Kobo" }),
             /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("p", { children: [
               "XLSForm con ",
@@ -38210,7 +38210,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Boton, { icono: Download, motivo: validarEstandar(e3)[0]?.texto, onClick: () => bajar(`formulario-${nombre2}.xlsx`, escribirXlsx(xlsform(e3, hoyIso().replaceAll("-", "")))), children: "Descargar XLSForm" }) })
-        ] })
+        ] }) })
       ] })
     ] });
   }

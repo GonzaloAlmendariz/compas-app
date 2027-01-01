@@ -292,7 +292,7 @@ const TODAS = [
   "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> text=Armar >> .repite__pregunta:last-child .reactivo__texto >> .repite__pregunta:last-child .frase .ranura",
   "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> label:has-text(\"Se contesta con la fecha\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 1 >> .telefono input[aria-label$=\"nacimiento?, 1\"] => 2016-05-11 >> text=Armar >> .repite__pregunta .reactivo__texto >> .repite__pregunta .frase .ranura",
   "#inicio >> text=Con contraseña",
-  "#archivo >> text=Descargar con contraseña",
+  "#archivo >> [aria-label=\"Descargar con contraseña\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> [aria-label=\"Abrir los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> nav a:has-text(\"Revisión\")",
