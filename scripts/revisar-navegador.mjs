@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
+import { medirOrden } from "./orden.mjs";
 import { paraPagina } from "../src/dominio/medicion/encargo.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
@@ -442,7 +443,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
-    fallas.push(...(await pagina.evaluate(medir)));
+    fallas.push(...(process.env.ORDEN === "solo" ? [] : await pagina.evaluate(medir)), ...(await pagina.evaluate(medirOrden)));
     if (await pagina.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1 && Boolean(document.querySelector(".pie")))) fallas.push("La ventana se desplaza además de la pantalla");
     const texto = await pagina.locator("body").innerText();
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));

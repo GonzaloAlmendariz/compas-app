@@ -121,7 +121,16 @@ main { position: relative; grid-row: 2; grid-column: 2; min-height: 0; overflow:
 .boton--enlace { min-height: var(--alto-compacto); padding: 0; border: 0; background: none; color: var(--marca); font-weight: 600; font-size: var(--t-apoyo); text-align: left; }
 .boton--enlace:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
 .motivo { font-size: var(--t-apoyo); color: var(--tinta-3); }
-.botones { display: flex; gap: var(--e-2) var(--e-3); flex-wrap: wrap; align-items: center; }
+/* Un grupo va en una fila o, si no cabe, en una columna de botones iguales (src/ui/grupos.js). El motivo de un botón deshabilitado queda debajo del grupo */
+.botones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
+.botones:has(> .boton ~ .boton) > .motivo { order: 1; flex: 1 0 100%; }
+.botones[data-columna] { display: grid; grid-template-columns: minmax(0, 1fr); } .botones[data-columna] > :is(.boton:not(.boton--enlace), .con-motivo, .con-motivo > .boton) { width: 100%; }
+.botones[data-columna=iconos] > .boton { justify-content: flex-start; } /* con icono en todos, iconos y palabras forman dos columnas */
+/* Dos contenedores de la misma importancia, lado a lado: mismo ancho y misma altura */
+.par { display: grid; gap: var(--e-4); } @media (min-width: 1000px) { .par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par > :only-child { grid-column: 1 / -1; } }
+/* Lista con una acción por fila: las acciones forman una columna y miden lo mismo */
+.con-acciones { display: grid; grid-template-columns: var(--columnas, minmax(0, 1fr)) max-content; } .con-acciones > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.con-acciones > li > .boton { width: 100%; }
 
 /* Campos */
 :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; min-height: var(--alto-control); padding: 0 var(--e-3); border: 1px solid var(--linea-control); border-radius: var(--r-2); background: var(--superficie); }
@@ -294,7 +303,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 .regla__fin { display: flex; justify-content: space-between; margin-top: var(--e-2); font-size: var(--t-nota); color: var(--tinta-3); }
 
 /* Resultados */
-.conteo { display: flex; gap: var(--e-2); flex-wrap: wrap; }
+.conteo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); }
 .conteo__dato { flex: 1 1 0; min-width: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--e-2) var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--superficie); text-align: left; }
 .conteo__dato b { font-size: var(--t-titulo); line-height: 1.25; }
 .conteo__dato span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-apoyo); color: var(--tinta-2); }
@@ -419,7 +428,7 @@ details:not(.plegable):not(.escala-puntos):not(.mas-ajustes) > summary:not(.cuen
 .criterio__peso { flex: none; color: var(--tinta-3); font-size: var(--t-apoyo); }
 .criterio.es-actual .criterio__peso { color: var(--tinta-2); }
 :is(.parte, .nivel) > .campo:first-child { width: 230px; }
-.vista--ficha .desplaza > * { width: 100%; max-width: 880px; }
+.vista--ficha .desplaza > * { width: 100%; max-width: 1180px; }
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--e-4); margin: var(--e-4) 0; }
 .catalogo { margin-top: var(--e-5); max-width: 560px; }
 .catalogo__fila { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--e-2); margin-bottom: var(--e-2); }
@@ -444,7 +453,9 @@ details:not(.plegable):not(.escala-puntos):not(.mas-ajustes) > summary:not(.cuen
 @media (max-width: 1180px) { .tabla--resultados .col-3 { display: none; } }
 /* Ventana baja o con el detalle abierto: el conteo ocupa una sola fila para dejar sitio a la lista */
 @media (max-width: 1180px) { .con-panel .conteo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } .con-panel .conteo__dato { flex: 0 0 auto; min-width: 0; } .con-panel .conteo__dato span { white-space: nowrap; } .con-panel .solo-ancho { display: none; } }
-@media (max-height: 700px) { .conteo__dato span { white-space: nowrap; } .conteo__dato { flex: 0 0 auto; flex-direction: row; align-items: baseline; gap: var(--e-2); min-width: 0; padding: var(--e-1) var(--e-3); } .conteo__dato b { font-size: var(--t-cuerpo); } .vista__principal { gap: var(--e-3); padding-top: var(--e-3); } }
+@media (max-height: 700px) and (min-width: 1281px) { .conteo__dato span { white-space: nowrap; } .conteo__dato { flex-direction: row; align-items: baseline; gap: var(--e-2); min-width: 0; padding: var(--e-1) var(--e-3); } .conteo__dato b { font-size: var(--t-cuerpo); } }
+@media (max-height: 700px) and (max-width: 1280px) { .conteo__dato { min-width: 0; padding: var(--e-1) var(--e-2); } .conteo__dato b { font-size: var(--t-cuerpo); } .conteo__dato span { font-size: var(--t-nota); line-height: 1.3; } }
+@media (max-height: 700px) { .vista__principal { gap: var(--e-3); padding-top: var(--e-3); } }
 @media (max-width: 760px) {
   .conteo { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--e-4)); padding: 2px var(--e-4); scrollbar-width: none; }
   .conteo__dato { flex: 0 0 auto; min-width: 116px; min-height: var(--alto-toque); }
@@ -511,7 +522,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--e-5); align-items: start; }
 .columna { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
 .columna--fija { position: sticky; top: var(--e-6); }
-.bloque__titulo--accion { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); flex-wrap: wrap; }
+.bloque__titulo--accion { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-6); } .bloque__titulo--accion > :first-child { flex: 1; min-width: 0; } .bloque__titulo--accion > :is(.boton, .botones) { flex: none; } .bloque__titulo--accion > .botones { max-width: 50%; justify-content: flex-end; text-align: right; } .bloque__titulo--accion > .motivo { flex: none; order: -1; } .bloque__titulo--accion > :first-child { order: -2; }
 .rejilla--justa { margin: 0; align-items: start; }
 .opciones-editor { display: flex; flex-direction: column; gap: var(--e-2); }
 .opciones-editor legend, .casillas legend { font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); padding: 0 0 var(--e-2); }
@@ -537,7 +548,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 
 /* Revisión */
 .barra-revision { display: flex; gap: var(--e-3); flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; } .barra-revision .campo { flex: 0 1 360px; }
-.con-motivo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.con-motivo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; } :is(.lectura__accion, .repetido__pie > .con-motivo) { align-items: stretch; }
 .lectura { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 132px; gap: var(--e-2) var(--e-4); align-items: start; padding: var(--e-3) var(--e-4); }
 .lectura__dato { display: flex; flex-direction: column; font-size: var(--t-apoyo); color: var(--tinta-3); overflow-wrap: anywhere; } .lectura__dato b { font-size: var(--t-cuerpo); color: var(--tinta); }
 .lectura__accion { padding-top: 22px; }
@@ -632,7 +643,7 @@ p > .boton--enlace { min-height: 24px; }
 .pareja { display: flex; align-items: center; justify-content: flex-end; gap: var(--e-2); }
 
 /* Inicio */
-.asuntos { list-style: none; margin: 0; padding: 0; } .asuntos li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e-3); align-items: center; padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .asuntos li:first-child { border-top: 0; padding-top: 0; } .asuntos li:last-child { padding-bottom: 0; }
+.asuntos { list-style: none; margin: 0; padding: 0; } .asuntos { --columnas: auto minmax(0, 1fr); } .asuntos li { gap: var(--e-3); align-items: center; padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .asuntos li:first-child { border-top: 0; padding-top: 0; } .asuntos li:last-child { padding-bottom: 0; }
 .asuntos b { font-weight: 500; } .asuntos p { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 80ch; overflow-wrap: anywhere; }
 .tabla--inicio td { vertical-align: top; } .tabla--inicio :is(th, td):first-child { padding-left: 0; }
 @media (max-width: 760px) {
@@ -671,7 +682,7 @@ p > .boton--enlace { min-height: 24px; }
 .periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
 .parecidos { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .parecidos p + p { margin-top: var(--e-1); } .parecidos b { font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }
-.archivos { margin-top: var(--e-4); } .archivos > li { align-items: center; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; } .archivos .boton { justify-self: start; }
+.archivos > li { align-items: center; gap: 2px var(--e-6); } .archivos > li > :is(b, span:not(.motivo)) { grid-column: 1; } .archivos > li > .boton { grid-area: 1 / 2 / span 2; } .archivos > li > .boton:has(+ .motivo) { grid-area: 1 / 2; } .archivos > li > .motivo { grid-area: 2 / 2; align-self: start; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
 @media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }
 
@@ -702,14 +713,16 @@ p > .boton--enlace { min-height: 24px; }
 .lineas-mapa path { fill: none; stroke: var(--marca); stroke-width: 1.6; } .lineas-mapa path.base { stroke-dasharray: 5 4; } .lineas-mapa path.interna { stroke: var(--linea-control); stroke-width: 1.3; }
 
 /* Frase con partes editables */
-.frase { line-height: 2.1; } .frase b { font-weight: 600; }
+/* Una oración que se edita por partes se lee en dos columnas: a la izquierda la palabra que une y a la derecha la parte que se elige, todas del mismo ancho */
+.frase { display: grid; grid-template-columns: fit-content(92px) minmax(0, 1fr); gap: var(--e-1) var(--e-2); align-items: center; line-height: 1.4; } .frase b { font-weight: 600; } .frase > span:not(.oculto, .frase__resto), .frase > span > span:not(.oculto, .frase__resto) { display: contents; }
+.frase :is(.ranura, .frase__variable, b) { grid-column: 2; min-height: var(--alto-compacto); } .frase .ranura { display: block; width: 100%; padding-block: 5px; } .frase .ranura--union { grid-column: 1; width: auto; justify-self: start; } .frase > .frase__resto, .frase span > .frase__resto { grid-column: 1 / -1; }
 .ranura { display: inline; padding: 3px 9px; border: 0; border-radius: var(--r-1); background: var(--marca-fondo); color: var(--marca-fuerte); font: inherit; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background var(--m-pulsar); }
 .ranura:hover, .ranura[aria-expanded=true] { background: var(--marca-linea); }
 .ranura--vacia { background: var(--bajo-fondo); color: var(--bajo); } .ranura--vacia:hover, .ranura--vacia[aria-expanded=true] { background: var(--bajo-fondo); box-shadow: inset 0 0 0 1px var(--bajo); }
 .ranura--mas { background: none; box-shadow: inset 0 0 0 1px var(--marca-linea); color: var(--marca); font-weight: 500; font-size: var(--t-apoyo); } .ranura--mas:hover, .ranura--mas[aria-expanded=true] { background: var(--marca-fondo); box-shadow: inset 0 0 0 1px var(--marca-linea); }
 .ranura--union { background: var(--superficie-2); color: var(--tinta); }
 .ranura.boton { display: inline-flex; background: var(--superficie); color: inherit; border: 1px solid var(--linea-control); border-radius: var(--r-2); padding: 0 var(--e-3); font-weight: 500; box-shadow: none; } .ranura.boton--compacto { padding: 0 var(--e-2); font-size: var(--t-apoyo); } .ranura.boton:hover { background: var(--marca-fondo); } .ranura.boton--enlace { padding: 0; border: 0; background: none; color: var(--marca); font-weight: 600; font-size: var(--t-apoyo); } .ranura.boton--enlace:hover { background: none; }
-.definicion__mas { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); } .definicion__mas .ranura { min-height: var(--alto-compacto); }
+.definicion__mas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e-2); margin-top: var(--e-2); } .definicion__mas .ranura { min-height: var(--alto-compacto); text-align: center; }
 .globo { position: fixed; z-index: 30; width: max-content; min-width: 220px; max-width: min(340px, calc(100vw - 16px)); max-height: min(640px, calc(100dvh - 16px)); overflow: auto; padding: var(--e-2); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); box-shadow: var(--sombra-flotante); }
 .globo__titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: 0 0 var(--e-1) var(--e-2); font-size: var(--t-apoyo); } .globo__pie { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); margin-top: var(--e-2); padding: var(--e-2) var(--e-1) 0 var(--e-2); border-top: 1px solid var(--linea); } .globo__pie > .boton:last-child { margin-left: auto; }
 .menu { display: grid; } .menu > * { display: flex; align-items: center; gap: 10px; min-height: var(--alto-control); padding: 6px var(--e-2); border: 0; border-radius: var(--r-1); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .menu > :not(:disabled):hover { background: var(--marca-fondo); } .menu span { flex: 1; } .menu small { display: block; font-size: var(--t-nota); color: var(--tinta-3); } .menu :disabled { color: var(--tinta-3); cursor: default; } .menu svg { flex: none; color: var(--marca); } .menu > p { cursor: default; }
@@ -745,7 +758,7 @@ p > .boton--enlace { min-height: 24px; }
 .telefono { display: grid; gap: 22px; padding: 22px 20px 28px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 28px; } .telefono h3 { font-size: var(--t-seccion); } .telefono fieldset { display: grid; gap: var(--e-1); border: 0; min-width: 0; } .telefono legend { padding: 0; margin-bottom: var(--e-1); font-weight: 600; }
 .papeles { position: sticky; top: var(--e-4); display: grid; gap: var(--e-2); justify-items: start; } .papeles ul { width: 100%; } .papeles__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); } .papeles li { display: grid; gap: 6px; justify-items: start; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: var(--t-apoyo); }
 .papel { padding: 3px 10px; border-radius: var(--r-capsula); background: var(--superficie-2); color: var(--tinta-2); font-weight: 600; } .papel--si { background: var(--marca); color: var(--sobre-marca); } .papel--pendiente { background: var(--bajo-fondo); color: var(--bajo); } .papel--falta { background: none; box-shadow: inset 0 0 0 1px var(--linea-control); }
-.seccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); justify-items: start; padding: var(--e-4); background: var(--superficie-2); border-radius: var(--r-3); } .seccion > :is(ol, .seccion__cabeza) { width: 100%; } .seccion .frase { line-height: 1.9; }
+.seccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); justify-items: start; padding: var(--e-4); background: var(--superficie-2); border-radius: var(--r-3); } .seccion > :is(ol, .seccion__cabeza) { width: 100%; }
 .seccion__cabeza { display: flex; align-items: center; gap: var(--e-1); margin-block: calc(-1 * var(--e-1)); }
 .seccion__titulo { flex: 1; min-width: 0; min-height: var(--alto-control); padding: var(--e-1) var(--e-2); border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .seccion__titulo span { font-size: var(--t-seccion); font-weight: 600; } .seccion__titulo:hover span { color: var(--marca-fuerte); } .seccion__titulo small { display: block; font-size: var(--t-nota); color: var(--tinta-2); }
 .seccion__editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); justify-items: start; width: 100%; padding: var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .seccion__editor > .campo { width: 100%; } .seccion__botones { display: flex; } .constructor__formulario ol .seccion { margin-block: var(--e-2); }
@@ -774,7 +787,7 @@ p > .boton--enlace { min-height: 24px; }
   .detalle--abierto { inset: auto 0 0; width: auto; max-height: 78dvh; border-radius: var(--r-4) var(--r-4) 0 0; padding-bottom: calc(var(--e-5) + env(safe-area-inset-bottom)); }
   .velo { position: fixed; inset: 0; z-index: 30; background: var(--velo); } .globo--hoja { inset: auto 0 0; width: 100%; max-width: none; max-height: 80dvh; border-radius: var(--r-4) var(--r-4) 0 0; padding: var(--e-3) var(--e-3) calc(var(--e-6) + env(safe-area-inset-bottom)); }
   .mapa { grid-template-columns: minmax(0, 7fr) minmax(0, 10fr); column-gap: 34px; padding-left: 14px; } .mapa header h2 { width: 100%; font-size: var(--t-cuerpo); } .nodo__cuerpo { padding: 6px 14px 6px 10px; font-size: var(--t-apoyo); } .nodo__cuerpo > svg { display: none; } .nodo--indicador { padding: var(--e-2) 10px 10px 14px; } .toma .punta { left: -20px; } .nodo__titulo { font-size: var(--t-apoyo); } .cuanto > b { font-size: var(--t-seccion); }
-  .toma .ranura { padding-block: 8px; } :is(.editor, .regla, .seccion) .frase { line-height: 2.7; } :is(.editor, .regla, .seccion) .frase .ranura { padding-block: 9px; } .equivalencia__fila { grid-template-columns: minmax(0, 1fr); }
+  .toma .ranura { padding-block: 8px; } :is(.editor, .regla, .seccion) .frase .ranura { padding-block: 9px; } .equivalencia__fila { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) { .ranura:not(.boton) { position: relative; } .ranura:not(.boton)::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; translate: 0 -50%; } }
 
@@ -874,20 +887,20 @@ p > .boton--enlace { min-height: 24px; }
 .planilla__fin { display: flex; justify-content: center; margin-top: var(--e-4); } .planilla__fuera { margin-top: var(--e-7); display: grid; gap: var(--e-2); } .planilla__vacio { padding: var(--e-8) var(--e-6); border: 1px dashed var(--linea-control); border-radius: var(--r-3); text-align: center; } .planilla__vacio p { max-width: 420px; margin: var(--e-1) auto 0; color: var(--tinta-2); }
 
 .preg { position: relative; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); scroll-margin: var(--e-6); transition: border-color var(--m-estado); } .preg:not(.preg--abierta):hover { border-color: var(--linea-control); } .preg--abierta { border-color: var(--marca); box-shadow: 0 0 0 1px var(--marca); } .preg--suelta { border-style: dashed; background: none; } .preg--breve:not(.preg--abierta) { background: none; }
-.preg__caja { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--e-2); padding: var(--e-3) var(--e-5) var(--e-3) var(--e-5); cursor: pointer; } .preg--abierta .preg__caja { padding-block: var(--e-4); cursor: default; } .preg--breve .preg__caja { padding-block: var(--e-1); }
+.preg { --lado: var(--e-5); } .preg__caja { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--e-2); padding: var(--e-3) var(--lado); cursor: pointer; } .preg--abierta .preg__caja { padding-block: var(--e-4); cursor: default; } .preg--breve .preg__caja { padding-block: var(--e-1); }
 .asa.preg__asa { position: absolute; inset: 0 auto 0 0; width: 22px; opacity: 0; transition: opacity var(--m-pulsar); } .preg:hover > .preg__caja > .preg__asa, .preg--abierta > .preg__caja > .preg__asa { opacity: 1; }
 .preg__n { display: grid; justify-items: end; align-content: start; padding-top: 6px; font-size: var(--t-apoyo); color: var(--tinta-3); font-variant-numeric: tabular-nums; line-height: 1.5; } .preg__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); min-width: 0; } .preg__cuerpo p { margin: 0; }
 .preg__titulo { width: 100%; min-height: 32px; padding: var(--e-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .preg__titulo > span { font-weight: 600; overflow-wrap: anywhere; } .preg--breve .preg__titulo > span { font-weight: 500; } .preg__titulo small { display: block; font-size: var(--t-apoyo); color: var(--tinta-2); } .planilla em, .telefono legend em { margin-left: 3px; font-style: normal; color: var(--bajo); }
-.armar .preg__escribir { field-sizing: content; width: 100%; min-height: 36px; padding: 6px var(--e-2); margin-left: calc(-1 * var(--e-2)); border: 1px solid transparent; border-bottom-color: var(--linea-control); border-radius: var(--r-1) var(--r-1) 0 0; background: none; color: inherit; font: inherit; font-size: var(--t-seccion); font-weight: 600; line-height: 1.35; resize: none; overflow: hidden; } .armar .preg__escribir:focus { outline: none; border-bottom-color: var(--marca); background: var(--fondo); box-shadow: 0 1px 0 var(--marca); }
-.armar .preg__ayuda { width: 100%; min-height: var(--alto-compacto); padding: 0 var(--e-2); margin-left: calc(-1 * var(--e-2)); border: 1px solid transparent; border-radius: var(--r-1); background: none; color: var(--tinta-2); font: inherit; font-size: var(--t-apoyo); } .armar .preg__ayuda:hover { border-color: var(--linea); } .armar .preg__ayuda:focus { border-color: var(--marca); background: var(--superficie); } .preg__sugerencia { font-size: var(--t-apoyo); color: var(--tinta-2); }
+.armar .preg__escribir { field-sizing: content; width: 100%; min-height: 36px; padding: 6px 0; margin: 0; border: 0; border-bottom: 1px solid var(--linea-control); border-radius: 0; background: none; color: inherit; font: inherit; font-size: var(--t-seccion); font-weight: 600; line-height: 1.35; resize: none; overflow: hidden; } .armar .preg__escribir:focus { outline: none; border-bottom-color: var(--marca); box-shadow: 0 1px 0 var(--marca); }
+.armar .preg__ayuda { width: 100%; min-height: var(--alto-compacto); padding: 0; margin: 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--tinta-2); font: inherit; font-size: var(--t-apoyo); } .armar .preg__ayuda:hover { border-color: var(--linea); } .armar .preg__ayuda:focus { outline: none; border-color: var(--marca); box-shadow: 0 1px 0 var(--marca); } .preg__sugerencia { font-size: var(--t-apoyo); color: var(--tinta-2); }
 .preg__condicion, .preg__falla { display: flex; align-items: flex-start; gap: 6px; font-size: var(--t-apoyo); color: var(--marca-fuerte); } .preg__falla { color: var(--bajo); } :is(.preg__condicion, .preg__falla) svg { flex: none; margin-top: 3px; } :is(.seccion, .cuadro) > :is(.preg__condicion, .preg__falla) { margin: 0; }
-.preg__pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin: 0 var(--e-3) 0 var(--e-5); padding: var(--e-1) 0; border-top: 1px solid var(--linea); } .preg__pie > div { display: flex; }
+.preg__pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin: 0 var(--lado) 0 calc(var(--lado) + 28px + var(--e-2)); padding: var(--e-1) 0; border-top: 1px solid var(--linea); } .preg__pie > div { display: flex; margin-right: calc(-1 * var(--e-2)); }
 .preg > .repite { margin-left: 56px; }
 
 /* La respuesta como se verá, sin contestarla */
 .vista-r { margin: 0; padding: 0; color: var(--tinta-2); font-size: var(--t-cuerpo); } .vista-r--opciones { display: grid; gap: var(--e-1); list-style: none; } .vista-r--opciones li { display: flex; align-items: center; gap: var(--e-2); min-width: 0; } .vista-r--opciones i, .opciones-e__marca, .cuadro__fila > i { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--linea-control); border-radius: 50%; background: var(--superficie); } .es-casilla { border-radius: 4px !important; } .vista-r em { margin: 0; color: var(--tinta-3); }
 .vista-r--columnas { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .vista-r--fila { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .vista-r--fila li { flex-direction: column; gap: 6px; text-align: center; font-size: var(--t-apoyo); line-height: 1.3; }
-.vista-r--caja, .vista-r--menu { display: flex; align-items: center; min-height: 34px; padding: 0 var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-1); color: var(--tinta-3); font-size: var(--t-apoyo); } .vista-r--corta { max-width: 240px; } .vista-r--menu { justify-content: space-between; max-width: 320px; } .vista-r--texto { max-width: 480px; } .vista-r--numero { display: flex; align-items: center; gap: var(--e-2); } .vista-r--numero .vista-r--caja { width: 96px; } .vista-r--numero small { color: var(--tinta-3); }
+.vista-r--caja, .vista-r--menu { display: flex; align-items: center; min-height: 34px; padding: 0 var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-1); color: var(--tinta-3); font-size: var(--t-apoyo); } .vista-r--corta { max-width: 240px; } .vista-r--menu { justify-content: space-between; max-width: 320px; }  .vista-r--numero { display: flex; align-items: center; gap: var(--e-2); } .vista-r--numero .vista-r--caja { width: 96px; } .vista-r--numero small { color: var(--tinta-3); }
 .vista-r--estrellas { display: flex; gap: var(--e-1); color: var(--linea-control); } .vista-r--barra { display: flex; align-items: center; gap: var(--e-3); max-width: 420px; } .vista-r--barra i { flex: 1; height: 4px; border-radius: 2px; background: var(--linea); position: relative; } .vista-r--barra i::after { content: ""; position: absolute; left: 0; top: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--superficie); border: 1.5px solid var(--linea-control); }
 
 .opciones-e ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; } .opciones-e li { position: relative; display: grid; grid-template-columns: 18px 16px minmax(0, 1fr) auto var(--alto-compacto); gap: var(--e-2); align-items: center; } .opciones-e li .asa { width: 18px; min-height: 28px; opacity: 0; } .opciones-e li:hover .asa { opacity: 1; } .opciones-e li { margin-left: -26px; }
@@ -914,7 +927,7 @@ p > .boton--enlace { min-height: 24px; }
 .telefono__barra input { width: 100%; min-height: 28px; accent-color: var(--marca); } .telefono__barra .sin-valor { opacity: .5; } .telefono__barra p { display: flex; justify-content: space-between; margin: 0; color: var(--tinta-2); font-size: var(--t-apoyo); } .telefono__falta::before { content: ""; position: absolute; inset: -10px -12px; border-radius: var(--r-2); background: var(--bajo-fondo); pointer-events: none; } .telefono__falta > * { position: relative; }
 .llenado__fin { display: grid; gap: var(--e-3); justify-items: start; margin-top: var(--e-4); } .llenado__fin .aviso { width: 100%; } .llenado__fin .aviso p { display: flex; gap: var(--e-2); } .llenado__listo { display: flex; align-items: center; gap: var(--e-2); margin: 0; color: var(--bien); }
 
-@media (max-width: 1360px) { .armar { grid-template-columns: 184px minmax(0, 1fr) 288px; gap: var(--e-4); } .preg__caja { padding-inline: var(--e-4); } }
+@media (max-width: 1360px) { .armar { grid-template-columns: 184px minmax(0, 1fr) 288px; gap: var(--e-4); } .preg { --lado: var(--e-4); } }
 /* Con las cinco vistas, la barra cabe en una fila */
 @media (max-width: 1560px) { .vista--armar .encabezado .solo-ancho { display: none; } }
 @media (max-width: 1500px) { .sobra--antes { display: none; } }
@@ -931,7 +944,7 @@ p > .boton--enlace { min-height: 24px; }
 .telefono fieldset:has(> .telefono__editar) > legend { padding-right: 32px; } .telefono__editar { position: absolute; top: -3px; right: 0; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-1); background: none; color: var(--tinta-3); cursor: pointer; } .telefono__editar:hover { background: var(--superficie-2); color: var(--marca-fuerte); }
 @media (max-width: 1280px) { .vista--armar > .llenado--partes { grid-template-columns: 180px minmax(0, 1fr) 220px; gap: var(--e-4); } }
 
-@media (max-width: 1100px) { .vista--armar .encabezado__acciones > .boton--borde > svg { display: none; } } /* holgura para letras más anchas, como la de Windows */
+@media (max-width: 1100px) { .vista--armar .encabezado__acciones > .boton--borde > svg { display: none; } .vista--ficha .encabezado { flex-wrap: nowrap; } .vista--ficha .encabezado__acciones { flex-wrap: nowrap; } .vista--ficha .encabezado__acciones > .boton { padding-inline: 10px; } } /* holgura para letras más anchas, como la de Windows */
 
 /* Cambios entre dos versiones del formulario */
 .hojas__cara { display: flex; align-items: center; gap: var(--e-4); } .hojas__cara p { margin: 0; }
@@ -1039,7 +1052,7 @@ p > .boton--enlace { min-height: 24px; }
 .tablero__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); } .tablero__barra .segmentado { margin-left: auto; }
 .filtro { display: flex; align-items: center; gap: var(--e-2); min-width: 0; } .filtro > span { flex: none; font-size: var(--t-apoyo); color: var(--tinta-2); } .filtro select { width: auto; min-width: 150px; max-width: 240px; }
 .tablero__corte { margin-top: calc(-1 * var(--e-2)); font-size: var(--t-apoyo); color: var(--tinta-2); }
-.tablero { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--e-4); margin: 0; padding: 0; list-style: none; }
+.tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-4); margin: 0; padding: 0; list-style: none; }
 .tarjeta { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; align-content: start; min-width: 0; padding: var(--e-5); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); transition: border-color var(--m-pulsar); } .tarjeta:hover { border-color: var(--marca-linea); }
 .tarjeta h2 { font-size: var(--t-cuerpo); } .tarjeta h2 button { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; } .tarjeta h2 button::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-3); } .tarjeta h2 button:focus-visible { outline: 0; } .tarjeta h2 button:focus-visible::after { outline: 2px solid var(--marca); outline-offset: 2px; }
 .tarjeta__cifra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin-top: var(--e-2); } .tarjeta__cifra b { font-size: var(--t-dato); line-height: 1.2; letter-spacing: -.01em; } .tarjeta__cifra small { font-size: var(--t-cuerpo); font-weight: 500; letter-spacing: 0; color: var(--tinta-2); }
@@ -1056,8 +1069,8 @@ p > .boton--enlace { min-height: 24px; }
 .columnas figcaption { display: flex; flex-direction: column; gap: var(--e-1); margin-top: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .columnas figcaption b { display: inline-block; font-weight: 500; color: var(--tinta); } .columnas figcaption b::first-letter { text-transform: uppercase; } .columnas .leyenda { margin: 0; font-size: var(--t-nota); }
 .barras { display: flex; flex-direction: column; gap: var(--e-2); padding-inline: 0; list-style: none; font-size: var(--t-apoyo); } .barras li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e-3); } .barras b { font-weight: 500; } .barras li > i { grid-column: 1 / -1; height: 8px; border-radius: var(--r-1); background: var(--superficie-2); } .barras li > i > i { display: block; height: 100%; border-radius: var(--r-1); background: var(--marca); }
 .tabla--tablero :is(th, td) { white-space: nowrap; } .tabla--tablero tbody th { font-size: var(--t-cuerpo); color: var(--tinta); } .tabla--tablero tbody tr:last-child > * { border-bottom: 0; } .tabla--tablero small { display: block; font-weight: 400; color: var(--tinta-3); }
-@media (min-width: 1081px) { /* La última fila se reparte: ninguna tarjeta queda sola */ .tarjeta { grid-column: span 2; } .tarjeta:nth-last-child(2):nth-child(3n + 1), .tarjeta:nth-last-child(2):nth-child(3n + 1) + .tarjeta, .tarjeta:nth-last-child(4):nth-child(3n + 1), .tarjeta:nth-last-child(4):nth-child(3n + 1) ~ .tarjeta { grid-column: span 3; } .tarjeta:only-child { grid-column: 1 / -1; } }
-@media (max-width: 1080px) and (min-width: 761px) { .tablero { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tarjeta:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* Todas las tarjetas miden lo mismo, también las de la última fila */
+@media (max-width: 1080px) and (min-width: 761px) { .tablero { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .tablero { grid-template-columns: minmax(0, 1fr); gap: var(--e-3); } .tarjeta { padding: var(--e-4); }
   .encabezado:has(.ayuda) .encabezado__acciones { margin-right: 36px; } .encabezado:has(.ayuda) .encabezado__acciones:not(:has(> .boton)) { margin: 0; }
@@ -1226,9 +1239,9 @@ p > .boton--enlace { min-height: 24px; }
   .vista--lado .indicadores button { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e-3); } .vista--lado .indicadores strong { grid-area: 1 / 2; font-size: var(--t-cuerpo); } .vista--lado .indicadores :is(small, .indicadores__barra) { grid-column: 1 / -1; }
 }
 @media screen and (min-width: 1700px) { .app .lista-respuestas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .app .lista-respuestas > :last-child:nth-child(odd) { grid-column: auto; } }
-@media screen and (min-width: 1700px) { .app .tablero { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); } .app .tablero > .tarjeta { grid-column: auto !important; } /* aquí no hay una última fila que repartir */ }
+@media screen and (min-width: 1700px) { .app .tablero { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); } }
 @media screen and (min-width: 761px) { .app:has(.emergente) .vista:not(.vista--lista, .vista--ficha, .vista--reporte) { padding-bottom: 88px; } .app:has(.emergente) .vista--lista { padding-bottom: 0; } .app .emergente { bottom: 44px; } }
-@media screen and (min-width: 761px) and (max-width: 1220px) { .vista--armar .ayuda .solo-ancho { display: none; } .vista--armar .ayuda .boton { padding-inline: var(--e-2); } .vista--armar .encabezado__acciones > .boton svg { display: none; } } /* la letra de cada sistema mide distinto: los botones ya llevan su palabra */
+@media screen and (min-width: 761px) and (max-width: 1220px) { :is(.vista--armar, .vista--ficha) .ayuda .solo-ancho { display: none; } .vista--ficha .encabezado__acciones > .boton svg { display: none; } .vista--armar .ayuda .boton { padding-inline: var(--e-2); } .vista--armar .encabezado__acciones > .boton svg { display: none; } } /* la letra de cada sistema mide distinto: los botones ya llevan su palabra */
 @media print { .pie, .contextual, .soltar-aqui { display: none; } }
 
 /* Medidas de un programa: controles de 32 px con la letra de los menús del sistema. Con el dedo siguen los de 44 px */
@@ -38028,7 +38041,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var PARTES2 = [{ id: "archivos", nombre: "Archivos" }, { id: "informes", nombre: "Informes" }];
   function Entregas({ elemento, ...p2 }) {
     const parte3 = elemento === "informes" ? elemento : "archivos", e3 = p2.estudio;
-    return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: cx("vista", parte3 === "archivos" && "vista--dos"), children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Encabezado, { titulo: "Entregas", recorrido: parte3 === "informes" && completos(e3).length ? "informes" : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Segmentado, { rotulo: "Parte de las entregas", opciones: PARTES2, valor: parte3, alElegir: (x2) => p2.ir("entregas", x2 === "archivos" ? "" : x2) }) }),
       parte3 === "informes" ? /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Informes, { ...p2 }) : /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Archivos, { ...p2 })
     ] });
@@ -38061,7 +38074,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("p", { className: "apagado", children: conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte." }),
         !vacio2 && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Personales, { estudio: e3, datos }),
-        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("ul", { className: "lista archivos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("ul", { className: "lista archivos con-acciones", children: [
           /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("li", { className: "lista__fila", children: [
             /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("b", { children: "Expediente en Excel" }),
             /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { children: completos(e3).length ? 'Tablero con gráficos y metas, cálculo con fórmulas, ficha, base, libro de códigos, decisiones y efecto de cada una, con la identidad de los informes. Si se cambia un valor en la hoja "base", Excel vuelve a calcular el tablero.' : 'Ficha, resultados de cada pregunta con fórmulas, base, libro de códigos y decisiones. Si se cambia un valor en la hoja "base", Excel vuelve a calcular los resultados.' }),
@@ -38101,8 +38114,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "vista__columna", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Fijados, { e: e3, orden }),
+      /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Fijados, { e: e3, orden }),
+      /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "par", children: [
         /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Informadas, { e: e3, orden, vacio: vacio2 || sinIndicador2 }),
         /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("section", { className: "bloque", children: [
           /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "bloque__titulo", children: [
@@ -40334,12 +40347,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             cerrar();
             if (op2 !== p2.nace.op) poner6({ nace: { ...p2.nace, op: op2 }, unidad: TIEMPOS[op2], minimo: 0, maximo: { anos: 110, meses: 1320, dias: 4e4 }[op2] });
           } }) }),
-          ", desde la fecha de nacimiento hasta ",
+          /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "oculto", children: ", " }),
+          /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "frase__resto", children: "desde la fecha de nacimiento" }),
+          " hasta ",
           /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Ranura, { rotulo: "Fecha final", texto: variableDe(e3, p2.nace.hasta) ? nombreVariable(variableDe(e3, p2.nace.hasta)) : "", vacio: "elegir fecha", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Menu, { rotulo: "Fecha final", valor: p2.nace.hasta, opciones: fechasDe(e3).map((x2) => ({ id: x2.id, nombre: nombreVariable(x2) })), alElegir: (hasta2) => {
             cerrar();
             poner6({ nace: { ...p2.nace, hasta: hasta2 } });
           } }) }),
-          "."
+          /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "oculto", children: "." })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: "linea linea--campos", children: [
           /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Campo, { rotulo: p2.nace ? "Edad mínima" : "Mínimo", children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(CampoNumero, { valor: p2.minimo, alCambiar: (minimo) => poner6({ minimo }) }) }),
@@ -40384,6 +40399,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const d = interior(r2), numeros2 = r2.preguntas.filter((p2) => p2.clase === "entero"), si2 = v.resume.si ?? [], suma4 = v.resume.que === "suma", tope2 = variableDe(e3, r2.veces)?.maximo ?? 0;
     return /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: "definicion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("p", { className: "frase", children: [
+        "Calcula ",
         /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Ranura, { rotulo: "Resumen", texto: suma4 ? "Suma" : "Número", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Menu, { rotulo: "Resumen", valor: v.resume.que, opciones: [{ id: "cumplen", nombre: "Número", detalle: `Cuántos ${r2.varios || "elementos"} cumplen una condición` }, { id: "suma", nombre: "Suma", detalle: "Total de una pregunta numérica", motivo: numeros2.length ? "" : "Necesita una pregunta numérica" }], alElegir: (que) => {
           cerrar();
           if (que !== v.resume.que) a.variable(v.id, que === "suma" ? { resume: { grupo: r2.id, que, de: null } } : { resume: { grupo: r2.id, que, si: [] }, maximo: tope2 }, `resume:${v.id}`);
@@ -40395,20 +40411,27 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             cerrar();
             poner6({ de: de3 }, { maximo: (p2.maximo ?? 0) * tope2, decimales: p2.decimales, unidad: v.unidad || p2.unidad });
           } }) }),
-          ", entre todos los ",
-          r2.varios || "elementos",
-          "."
+          /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "oculto", children: ", " }),
+          /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("span", { className: "frase__resto", children: [
+            "entre todos los ",
+            r2.varios || "elementos",
+            "."
+          ] })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(import_jsx_runtime55.Fragment, { children: [
-          " de ",
-          r2.varios || "elementos",
-          " donde ",
+          " ",
+          /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("span", { className: "frase__resto", children: [
+            "de ",
+            r2.varios || "elementos",
+            " donde"
+          ] }),
+          " ",
           si2.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("span", { children: [
             k > 0 && " y ",
-            nombreVariable(variableDe(d, c.v)),
+            /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("b", { children: nombreVariable(variableDe(d, c.v)) }),
             " es ",
             /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(RanuraRespuesta, { e: d, c, abierta: a.abrir === `resumen:${c.id}`, alCerrar: a.yaAbierta, alCambiar: (x2) => poner6({ si: si2.map((y) => y.id === c.id ? x2 : y) }), alQuitar: () => poner6({ si: si2.filter((y) => y.id !== c.id) }) })
           ] }, c.id)),
-          si2.length > 0 && "."
+          si2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "oculto", children: "." })
         ] })
       ] }),
       !suma4 && /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Ranura, { rotulo: "Condición del resumen", vacio: si2.length ? "Añadir condición" : "elegir pregunta", clase: si2.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Menu, { rotulo: "Condición del resumen", opciones: r2.preguntas.map((p2) => ({ id: p2.id, nombre: nombreVariable(p2) })), alElegir: (id) => {
@@ -40462,14 +40485,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const poner6 = (cuentan2) => a.variable(v.id, { cuentan: cuentan2 }, `cuentan:${v.id}`), libres = saltos.filter((x2) => !esConteo(x2) && !v.cuentan.some((c) => c.v === x2.id));
     return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "definicion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("p", { className: "frase", children: [
-        "Cuántas de estas condiciones se cumplen: ",
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "frase__resto", children: "Cuántas de estas condiciones se cumplen: " }),
         v.cuentan.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
-          k > 0 && (k === v.cuentan.length - 1 ? " y " : ", "),
+          k > 0 && (k === v.cuentan.length - 1 ? " y " : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "oculto", children: ", " })),
           /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("button", { type: "button", className: "frase__variable", title: "Abrir la variable", onClick: () => a.elegir({ tipo: "v", id: c.v }), children: nombreVariable(variableDe(e3, c.v)) }),
           " es ",
           /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(RanuraRespuesta, { e: e3, c, abierta: a.abrir === `conteo:${c.id}`, alCerrar: a.yaAbierta, alCambiar: (x2) => poner6(v.cuentan.map((y) => y.id === c.id ? x2 : y)), alQuitar: () => poner6(v.cuentan.filter((y) => y.id !== c.id)) })
         ] }, c.id)),
-        v.cuentan.length > 0 && "."
+        v.cuentan.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "oculto", children: "." })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Ranura, { rotulo: "Condición que se cuenta", vacio: v.cuentan.length ? "Añadir condición" : "elegir variable", clase: v.cuentan.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Menu, { e: e3, rotulo: "Condición que se cuenta", opciones: libres.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2), detalle: x2.nombre ? x2.pregunta : "" })), alElegir: (id) => {
         cerrar();
@@ -40530,13 +40553,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const poner6 = (suman) => a.variable(v.id, { suman, pesos: soloPesos(v, suman) }, `suman:${v.id}`), libres = sumables(e3, v.id).filter((x2) => !v.suman.includes(x2.id)), conSusPuntos = v.suman.map((id) => variableDe(e3, id)).filter(conOpciones), que = (x2) => conOpciones(x2) ? "Por los puntos de cada respuesta" : x2.nombre ? x2.pregunta : "";
     return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "definicion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("p", { className: "frase", children: [
+        "Calcula ",
         /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Ranura, { rotulo: "Cálculo", texto: v.media ? "Promedio" : "Suma", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Menu, { rotulo: "Cálculo", valor: v.media ? "media" : "suma", opciones: [{ id: "suma", nombre: "Suma" }, { id: "media", nombre: "Promedio", detalle: "La suma entre las respuestas que correspondían" }], alElegir: (x2) => {
           cerrar();
           a.variable(v.id, { media: x2 === "media" || void 0 });
         } }) }),
         " de ",
         v.suman.map((id, k) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
-          k > 0 && (k === v.suman.length - 1 ? " y " : ", "),
+          k > 0 && (k === v.suman.length - 1 ? " y " : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "oculto", children: ", " })),
           /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Ranura, { rotulo: "Número que se suma", texto: conPeso(e3, v, id), children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Menu, { rotulo: "Número que se suma", valor: id, opciones: [{ id: "", nombre: "Quitar" }, variableDe(e3, id), ...libres].map((x2) => ({ id: x2.id, nombre: x2.id ? nombreVariable(x2) : x2.nombre })), alElegir: (y) => {
             cerrar();
             if (y === id) return;
@@ -40544,7 +40568,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             else poner6(y ? v.suman.map((z) => z === id ? y : z) : v.suman.filter((z) => z !== id));
           } }) })
         ] }, id)),
-        v.suman.length > 1 && "."
+        v.suman.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "oculto", children: "." })
       ] }),
       libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Ranura, { rotulo: "Número que se añade", vacio: v.suman.length ? "Añadir" : "elegir número o pregunta", clase: v.suman.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Menu, { e: e3, rotulo: "Número que se añade", opciones: libres.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2), detalle: que(x2) })), alElegir: (id) => {
         cerrar();
@@ -40870,7 +40894,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       varias2 && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("div", { className: "comparador", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(CampoNumero, { "aria-label": "Condiciones que deben cumplirse", valor: i2.cuantas, alCambiar: (cuantas) => a.indicador(i2.id, { cuantas }), unidad: `de ${n4}` }) })
     ] }) });
     const condiciones = (en2) => i2[en2].map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { children: [
-      k > 0 && (en2 !== "cond" ? " y " : varias2 ? k === n4 - 1 ? " y " : ", " : /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
+      k > 0 && (en2 !== "cond" ? " y " : varias2 ? k === n4 - 1 ? " y " : /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "oculto", children: ", " }) : /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
         " ",
         union(i2.une === "todas" ? "y" : "o"),
         " "
@@ -40895,6 +40919,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     } }) });
     return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "definicion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { className: "frase", children: [
+        "Calcula ",
         tipo,
         " ",
         que,
@@ -40904,7 +40929,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           varias2 && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
             "se cumplen ",
             union(`al menos ${i2.cuantas ?? "?"} de ${n4}`),
-            ": "
+            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "oculto", children: ": " })
           ] }),
           i2.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)
         ] }),
@@ -40924,19 +40949,22 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           " el total de ",
           numerica("den", "Variable del divisor")
         ] }),
-        ", ",
+        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "oculto", children: ", " }),
         i2.base.length ? /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
-          "solo entre ",
-          e3.varios,
-          " donde ",
-          condiciones("base")
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "frase__resto", children: [
+            "solo entre ",
+            e3.varios,
+            " donde"
+          ] }),
+          " ",
+          condiciones("base"),
+          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "oculto", children: "." })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "frase__resto", children: [
           i2.mediana ? "en" : seAcumula(i2) ? "en todos los registros de" : "entre el total de",
           " ",
           e3.varios,
-          " con dato"
-        ] }),
-        "."
+          " con dato."
+        ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { className: "definicion__mas", children: [
         porCondiciones(i2) && i2.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición"),
@@ -41462,7 +41490,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)(import_jsx_runtime62.Fragment, { children: [
         "Si ",
         parte3("si", "Primera pregunta", usadas2[1]),
-        ", ",
+        /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { className: "oculto", children: ", " }),
         parte3("debe", "Segunda pregunta", usadas2[0])
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(Boton, { tipo: "icono", title: "Retirar la regla", "aria-label": "Retirar la regla", onClick: () => a.retirarRegla(r2.id), children: /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(Trash, { size: 16, "aria-hidden": true }) }),
@@ -42701,7 +42729,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           " y se pide ",
           /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Condiciones, { e: e3, de: c, saltos, rotulo: `Condición de ${c.pregunta || CONTROLES[c.clase].nombre}`, alCambiar: ({ si: si2, ademas, abren }) => deControl2(c.id, { si: si2, ademas, abren }) })
         ] }),
-        "."
+        /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "oculto", children: "." })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("p", { className: "apagado", children: 'Con "No", el formulario termina.' })
     ] });
   }
@@ -47128,7 +47156,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       for (const f of filas2.slice(desde)) {
         const lineas = String(f[n4] ?? "").split("\n").map(limpio).filter(Boolean);
         if (!lineas.length) continue;
-        const partido = lineas.length > 1 && lineas.every((l2) => marcaDe(l2)), nombres = partido ? lineas : [lineas.join(" ")], suyas3 = deMeta === void 0 ? [] : partido ? String(f[deMeta] ?? "").split("\n").map(limpio).filter(Boolean) : [f[deMeta]];
+        const partido2 = lineas.length > 1 && lineas.every((l2) => marcaDe(l2)), nombres = partido2 ? lineas : [lineas.join(" ")], suyas3 = deMeta === void 0 ? [] : partido2 ? String(f[deMeta] ?? "").split("\n").map(limpio).filter(Boolean) : [f[deMeta]];
         nombres.forEach((t, k) => {
           const nombre2 = limpio(t.slice(marcaDe(t).length)).replace(/[.;]$/, "");
           if (clave(nombre2) === clave(rotulo2(n4)) || nombre2.length < 4) return;
@@ -47136,7 +47164,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             out.omitidas.push({ nombre: nombre2, motivo: "Está repetido en la matriz" });
             return;
           }
-          const de3 = (que) => partido ? "" : (c[que] ?? []).map((j) => limpio(f[j])).filter(Boolean).join(". "), cuenta3 = cuentaDe2(nombre2, de3("unidad")), meta = suyas3.length === nombres.length ? metaDe(suyas3[k], cuenta3.tipo) : { meta: null, avisos: limpio(suyas3.join("")) ? ["Hay varias metas en la misma celda y no se sabe cuál es la suya"] : [] };
+          const de3 = (que) => partido2 ? "" : (c[que] ?? []).map((j) => limpio(f[j])).filter(Boolean).join(". "), cuenta3 = cuentaDe2(nombre2, de3("unidad")), meta = suyas3.length === nombres.length ? metaDe(suyas3[k], cuenta3.tipo) : { meta: null, avisos: limpio(suyas3.join("")) ? ["Hay varias metas en la misma celda y no se sabe cuál es la suya"] : [] };
           const enNombre = meta.meta === null && !limpio(suyas3[k]) && cuenta3.tipo === "porcentaje" && /\d\s*%/.test(nombre2) ? metaDe(nombre2.replace(/%.*$/, "%"), "porcentaje") : null;
           if (enNombre && enNombre.meta !== null) Object.assign(meta, enNombre, { avisos: ["La meta sale de su nombre"] });
           const base = limpio(typeof f[c.linea?.[0]] === "number" && f[c.linea[0]] <= 1 && cuenta3.tipo === "porcentaje" ? `${Math.round(f[c.linea[0]] * 1e3) / 10} %` : de3("linea"));
@@ -52722,7 +52750,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       elegirIndicador(i2.id);
       ir("indicador", p2.mediciones.at(-1)?.id);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "vista vista--dos", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Encabezado, { titulo: "Inicio" }),
       /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("ol", { className: "camino", "aria-label": "Pasos del estudio", children: camino2(e3, { orden, rev: rev2, errores }).map((x2, k) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("li", { className: `es-${x2.estado}`, children: /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("button", { type: "button", "aria-current": x2.estado === "sigue" ? "step" : void 0, onClick: () => ir(...x2.ir), children: [
         /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("i", { children: x2.estado === "hecho" ? /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Check, { size: 14, "aria-label": "Hecho" }) : k + 1 }),
@@ -52730,10 +52758,10 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: x2.detalle })
       ] }) }, x2.id)) }),
       empieza && /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Siguientes, { e: e3, ir }),
-      /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "vista__columna", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "par", children: [
         (l2.length > 0 || !empieza) && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { className: "bloque", "aria-label": "Por atender", children: [
           /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("h2", { children: "Por atender" }) }),
-          l2.length ? /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("ul", { className: "asuntos", children: l2.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("li", { children: [
+          l2.length ? /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("ul", { className: "asuntos con-acciones", children: l2.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("li", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(IconoTono, { tono: TONO3[x2.nivel] }),
             /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("b", { children: x2.texto }),
@@ -52742,46 +52770,46 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
             x2.accion && /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { onClick: () => ir(...x2.ir), "aria-label": `${x2.accion}: ${x2.texto}`, children: x2.accion })
           ] }, x2.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("p", { className: "apagado", children: "No queda nada por atender." })
         ] }),
-        p2.mediciones.length > 0 && e3.indicadores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { className: "bloque", "aria-label": "Indicadores", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("h2", { children: "Indicadores" }),
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { onClick: () => ir("tablero"), children: "Ver tablero" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("table", { className: "tabla tabla--inicio", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("th", { scope: "col", children: "Indicador" }),
-              p2.mediciones.map((m) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("th", { scope: "col", className: "num", children: m.id === CONTINUO ? "Cifra" : m.nombre }, m.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("th", { scope: "col", children: "Meta" })
-            ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("tbody", { children: p2.filas.map(({ indicador: i2, falta: falta3, vista, valores: valores2, meta }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("td", { children: falta3 ? /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
-                nombreIndicador(i2),
-                /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: falta3 })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("button", { type: "button", className: "fila__nombre", onClick: () => abrir2(i2), children: nombreIndicador(i2) }) }),
-              valores2.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("td", { className: "num", "data-r": p2.mediciones[k].id === CONTINUO ? "Cifra" : p2.mediciones[k].nombre, children: !c ? /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { className: "apagado", children: "Sin datos" }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("b", { children: conUnidad2(vista, vista.indicador, c.cifra) }),
-                /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: i2.tipo === "conteo" && !i2.cond.length ? "" : casosEnTexto(e3, i2, c) }),
-                c.pendientes > 0 && /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: entre3(vista.indicador, c) })
-              ] }) }, p2.mediciones[k].id)),
-              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("td", { "data-r": "Meta", children: meta ? /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Resultado, { r: e3.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META2[meta], nombre: meta } }),
-                /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: metaEnTexto(vista, vista.indicador) })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { className: "apagado", children: !falta3 && hayMeta(i2) ? metaEnTexto(e3, i2) : "Sin meta" }) })
-            ] }, i2.id)) })
-          ] })
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(CopiaDelEstudio, { e: e3, ir })
+      ] }),
+      p2.mediciones.length > 0 && e3.indicadores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { className: "bloque", "aria-label": "Indicadores", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("h2", { children: "Indicadores" }),
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { onClick: () => ir("tablero"), children: "Ver tablero" })
         ] }),
-        orden && e3.fuentes.length > 0 && !e3.indicadores.length && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { className: "bloque", "aria-label": "Indicadores", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("h2", { children: "Indicadores" }),
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("p", { children: "Ninguno todavía. Con las respuestas cargadas se puede calcular, por ejemplo, un porcentaje o un promedio." })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "botones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { tipo: "principal", onClick: () => ir("estandar"), children: "Definir indicador" }),
-            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { onClick: () => ir("tablero"), children: "Ver respuestas" })
-          ] })
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("table", { className: "tabla tabla--inicio", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("th", { scope: "col", children: "Indicador" }),
+            p2.mediciones.map((m) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("th", { scope: "col", className: "num", children: m.id === CONTINUO ? "Cifra" : m.nombre }, m.id)),
+            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("th", { scope: "col", children: "Meta" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("tbody", { children: p2.filas.map(({ indicador: i2, falta: falta3, vista, valores: valores2, meta }) => /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("td", { children: falta3 ? /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
+              nombreIndicador(i2),
+              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: falta3 })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("button", { type: "button", className: "fila__nombre", onClick: () => abrir2(i2), children: nombreIndicador(i2) }) }),
+            valores2.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("td", { className: "num", "data-r": p2.mediciones[k].id === CONTINUO ? "Cifra" : p2.mediciones[k].nombre, children: !c ? /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { className: "apagado", children: "Sin datos" }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("b", { children: conUnidad2(vista, vista.indicador, c.cifra) }),
+              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: i2.tipo === "conteo" && !i2.cond.length ? "" : casosEnTexto(e3, i2, c) }),
+              c.pendientes > 0 && /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: entre3(vista.indicador, c) })
+            ] }) }, p2.mediciones[k].id)),
+            /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("td", { "data-r": "Meta", children: meta ? /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)(import_jsx_runtime103.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Resultado, { r: e3.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META2[meta], nombre: meta } }),
+              /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("small", { children: metaEnTexto(vista, vista.indicador) })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("span", { className: "apagado", children: !falta3 && hayMeta(i2) ? metaEnTexto(e3, i2) : "Sin meta" }) })
+          ] }, i2.id)) })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(CopiaDelEstudio, { e: e3, ir })
+      orden && e3.fuentes.length > 0 && !e3.indicadores.length && /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("section", { className: "bloque", "aria-label": "Indicadores", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "bloque__titulo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("h2", { children: "Indicadores" }),
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)("p", { children: "Ninguno todavía. Con las respuestas cargadas se puede calcular, por ejemplo, un porcentaje o un promedio." })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime103.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { tipo: "principal", onClick: () => ir("estandar"), children: "Definir indicador" }),
+          /* @__PURE__ */ (0, import_jsx_runtime103.jsx)(Boton, { onClick: () => ir("tablero"), children: "Ver respuestas" })
+        ] })
+      ] })
     ] });
   }
 
@@ -53694,7 +53722,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   var CRITERIOS2 = 6;
   function laminasDelConsolidado(m, hoy) {
     const { laminas, nueva, pie, titulo, inventados, portada, listas } = mazo(m, hoy), g = m.general, [alto] = g.partes, base = `Base: ${g.total} ${g.total === 1 ? "evaluación" : "evaluaciones"}${inventados}`;
-    const partido = (lista2, n4) => {
+    const partido2 = (lista2, n4) => {
       const k = Math.ceil(lista2.length / n4);
       return Array.from({ length: k }, (_, i2) => [lista2.slice(i2 * n4, (i2 + 1) * n4), k > 1 ? `, ${i2 + 1} de ${k}` : ""]);
     };
@@ -53711,7 +53739,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     pie(l2, 440, base);
     for (const [nombre2, columna2, filas2] of [[porTipo(m), columnaTipo(m), m.tipos], [porRegion2(m), m.nombres.region, m.regiones]]) {
       if (filas2.length < 2) continue;
-      for (const [f, sigue] of partido(filas2, POR_LAMINA)) {
+      for (const [f, sigue] of partido2(filas2, POR_LAMINA)) {
         const s = nueva(), h = Math.min(460, 90 + f.length * 60);
         titulo(s, nombre2 + sigue);
         s.notas(NOTAS.cruce(f), NOTAS.niveles);
@@ -53720,7 +53748,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         pie(s, 64, base);
       }
     }
-    for (const [f, sigue] of partido(m.criticos, CRITERIOS2)) {
+    for (const [f, sigue] of partido2(m.criticos, CRITERIOS2)) {
       const s = nueva();
       titulo(s, `Criterios críticos incumplidos${sigue}`);
       s.notas(NOTAS.niveles, "El porcentaje se calcula entre quienes respondieron cada criterio.");
@@ -53728,7 +53756,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
 ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72, { hasta: 640 });
       pie(s, 64, base);
     }
-    if (m.secciones.length > 1) for (const [f, sigue] of partido(m.secciones, 12)) {
+    if (m.secciones.length > 1) for (const [f, sigue] of partido2(m.secciones, 12)) {
       const s = nueva(), h = Math.min(440, 40 + f.length * 64);
       titulo(s, `Puntaje por sección${sigue}`);
       s.notas(NOTAS.secciones({ secciones: f }), NOTAS.pesos);
@@ -55108,6 +55136,36 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     /* @__PURE__ */ (0, import_jsx_runtime116.jsx)("button", { type: "button", className: "boton boton--emergente boton--icono", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime116.jsx)(X, { size: 16, "aria-hidden": true }) })
   ] });
 
+  // src/ui/grupos.js
+  var GRUPO = ".botones";
+  var CON_CUERPO = ":scope > .boton:not(.boton--enlace, .boton--plano, .boton--icono), :scope > .con-motivo > .boton";
+  var partido = (cajas) => cajas.length > 1 && cajas.some((c) => Math.abs(c.top + c.height / 2 - cajas[0].top - cajas[0].height / 2) > cajas[0].height / 2);
+  function ordenarGrupo(g) {
+    const botones = [...g.querySelectorAll(CON_CUERPO)];
+    delete g.dataset.columna;
+    if (partido(botones.map((b) => b.getBoundingClientRect()).filter((c) => c.width))) g.dataset.columna = botones.every((b) => b.querySelector("svg")) ? "iconos" : "si";
+  }
+  function ordenarGrupos(raiz2 = document.body) {
+    if (typeof ResizeObserver === "undefined") return;
+    const anchos2 = /* @__PURE__ */ new WeakMap(), tamano = new ResizeObserver((l2) => {
+      for (const { target: g, contentRect: r2 } of l2) if (Math.abs((anchos2.get(g) ?? -1) - r2.width) > 0.5) {
+        anchos2.set(g, r2.width);
+        ordenarGrupo(g);
+      }
+    });
+    const mirar = () => {
+      for (const g of raiz2.querySelectorAll(GRUPO)) {
+        if (!anchos2.has(g)) {
+          anchos2.set(g, g.clientWidth);
+          tamano.observe(g);
+        }
+        ordenarGrupo(g);
+      }
+    };
+    new MutationObserver(mirar).observe(raiz2, { childList: true, subtree: true, characterData: true });
+    mirar();
+  }
+
   // src/modulos/escritorio.jsx
   var import_react106 = __toESM(require_react(), 1);
   var import_jsx_runtime117 = __toESM(require_jsx_runtime(), 1);
@@ -55461,6 +55519,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
 
   // src/main.jsx
   var import_jsx_runtime119 = __toESM(require_jsx_runtime(), 1);
+  ordenarGrupos();
   (0, import_client.createRoot)(document.getElementById("raiz")).render(/* @__PURE__ */ (0, import_jsx_runtime119.jsxs)(Resguardo, { raiz: true, children: [
     ENCARGO ? /* @__PURE__ */ (0, import_jsx_runtime119.jsx)(PaginaDeEntrega, { encargo: ENCARGO }) : /* @__PURE__ */ (0, import_jsx_runtime119.jsx)(App, {}),
     ESCRITORIO && !ENCARGO && /* @__PURE__ */ (0, import_jsx_runtime119.jsx)(Escritorio, {})

@@ -430,6 +430,30 @@ Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al p
 - `dominio/medicion/duracion.js` estima cuánto tarda el formulario con 60 registros simulados, que siguen las condiciones. Muestra desde el décimo más breve hasta el más largo. Los tiempos de `RITMO` son supuestos de Compás, sin contrastar con entrevistas reales.
 - `dominio/medicion/banco-de-listas.js` trae listas de respuestas. Las que guarda la persona quedan en el equipo (`compas.listas`), no en el estudio, y sirven para otros. Usar una lista copia sus opciones: cambiarla después no altera las preguntas.
 
+## Orden de botones y contenedores
+
+Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los botones y contenedores, sin botones en mosaico. Estas reglas valen para toda pantalla, también las nuevas. `npm run revisar` las mide (`scripts/orden.mjs`) en cada vista y en los tres tamaños, y falla con el lugar. `ORDEN=solo npm run revisar` corre solo esa medición.
+
+1. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto.
+2. En una fila, los botones, los campos y las tarjetas miden lo mismo de alto.
+3. En una lista, las acciones de las filas forman una columna del mismo ancho, pegada al borde derecho.
+4. Un contenedor tiene el mismo margen a la izquierda y a la derecha, y todo lo que lleva dentro empieza y termina en esos bordes.
+5. La distancia entre las partes de un contenedor es la de su escala, y nunca pasa de 40 px.
+6. Una oración que se edita por partes se lee en dos columnas: la palabra que une y la parte que se elige, con todas las partes del mismo ancho.
+7. En una pregunta abierta, el texto, la ayuda, la respuesta y el pie comparten sus dos bordes.
+8. Los contenedores que se leen juntos forman columnas iguales. Una última fila incompleta deja el espacio libre y no estira sus tarjetas.
+
+Piezas comunes, que se usan antes de escribir una clase nueva:
+
+| Pieza | Uso |
+| --- | --- |
+| `.botones` | Grupo de botones. `src/ui/grupos.js` mide si cabe y lo pasa a columna |
+| `.par` | Dos contenedores iguales, uno junto al otro. Si queda uno, ocupa todo el ancho |
+| `.con-acciones` | Lista con una columna de acciones del mismo ancho |
+| `.frase` | Oración que se edita por partes |
+
+La medición no dice si una pantalla se ve bien. Antes de mostrarla se mira entera en la ventana de la app, a 1024 y a 1440 px.
+
 ## Reglas de pantalla con prueba
 
 `pruebas/criterio.test.mjs` falla si alguna deja de cumplirse.

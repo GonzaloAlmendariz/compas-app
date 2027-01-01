@@ -21,15 +21,16 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
   const hoy = hoyIso(), empieza = !e.fuentes.length && !errores.length, l = useMemo(() => asuntos(e, { orden, rev, errores, hoy }).filter((x) => x.id !== "copia" && !(empieza && x.id === "sin-fuentes")) /* la copia tiene su propio panel */, [e, orden, rev, errores, hoy]), p = useMemo(() => cifrasPorMedicion(e, orden), [e, orden]);
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", p.mediciones.at(-1)?.id); };
   return (
-    <div className="vista vista--dos">
+    <div className="vista">
       <Encabezado titulo="Inicio" />
       <ol className="camino" aria-label="Pasos del estudio">{camino(e, { orden, rev, errores }).map((x, k) => <li key={x.id} className={`es-${x.estado}`}><button type="button" aria-current={x.estado === "sigue" ? "step" : undefined} onClick={() => ir(...x.ir)}><i>{x.estado === "hecho" ? <Check size={14} aria-label="Hecho" /> : k + 1}</i><b>{x.nombre}</b><small>{x.detalle}</small></button></li>)}</ol>
       {empieza && <Siguientes e={e} ir={ir} />}
-      <div className="vista__columna">{(l.length > 0 || !empieza) && <section className="bloque" aria-label="Por atender">
+      <div className="par">{(l.length > 0 || !empieza) && <section className="bloque" aria-label="Por atender">
         <div className="bloque__titulo"><h2>Por atender</h2></div>
-        {l.length ? <ul className="asuntos">{l.map((x) => <li key={x.id}><IconoTono tono={TONO[x.nivel]} /><div><b>{x.texto}</b>{x.detalle && <p>{x.detalle}</p>}</div>{x.accion && <Boton onClick={() => ir(...x.ir)} aria-label={`${x.accion}: ${x.texto}`}>{x.accion}</Boton>}</li>)}</ul>
+        {l.length ? <ul className="asuntos con-acciones">{l.map((x) => <li key={x.id}><IconoTono tono={TONO[x.nivel]} /><div><b>{x.texto}</b>{x.detalle && <p>{x.detalle}</p>}</div>{x.accion && <Boton onClick={() => ir(...x.ir)} aria-label={`${x.accion}: ${x.texto}`}>{x.accion}</Boton>}</li>)}</ul>
           : <p className="apagado">No queda nada por atender.</p>}
       </section>}
+      <CopiaDelEstudio e={e} ir={ir} /></div>
       {p.mediciones.length > 0 && e.indicadores.length > 0 && <section className="bloque" aria-label="Indicadores">
         <div className="bloque__titulo bloque__titulo--accion"><h2>Indicadores</h2><Boton onClick={() => ir("tablero")}>Ver tablero</Boton></div>
         <table className="tabla tabla--inicio"><thead><tr><th scope="col">Indicador</th>{p.mediciones.map((m) => <th key={m.id} scope="col" className="num">{m.id === CONTINUO ? "Cifra" : m.nombre}</th>)}<th scope="col">Meta</th></tr></thead>
@@ -39,8 +40,6 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
             <td data-r="Meta">{meta ? <><Resultado r={e.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META[meta], nombre: meta }} /><small>{metaEnTexto(vista, vista.indicador)}</small></> : <span className="apagado">{!falta && hayMeta(i) ? metaEnTexto(e, i) : "Sin meta"}</span>}</td></tr>)}</tbody></table>
       </section>}
       {orden && e.fuentes.length > 0 && !e.indicadores.length && <section className="bloque" aria-label="Indicadores"><div className="bloque__titulo"><h2>Indicadores</h2><p>Ninguno todavía. Con las respuestas cargadas se puede calcular, por ejemplo, un porcentaje o un promedio.</p></div><div className="botones"><Boton tipo="principal" onClick={() => ir("estandar")}>Definir indicador</Boton><Boton onClick={() => ir("tablero")}>Ver respuestas</Boton></div></section>}
-      </div>
-      <CopiaDelEstudio e={e} ir={ir} />
     </div>
   );
 }
