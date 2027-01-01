@@ -5,9 +5,9 @@ import { Boton, Dialogo } from "../../ui/piezas.jsx";
 const Fuera = ({ a, children }) => <a href={a} target="_blank" rel="noreferrer">{children}</a>;
 /** Los nombres entre comillas son los de Kobo en inglés, según su documentación (31 dic 2026). */
 const PASOS = [
-  ["Cuenta", <>Crea una cuenta en <Fuera a="https://www.kobotoolbox.org">kobotoolbox.org</Fuera>. Se hace una sola vez.</>],
-  ["Formulario", <>Descárgalo de Compás. En Kobo pulsa "New", después "Upload an XLSForm", y elige ese archivo.</>],
-  ["Publicación", <>Pulsa "Deploy" y copia el enlace que aparece en "Collect data". Para que respondan sin una cuenta, activa los envíos sin usuario ni contraseña.</>],
+  ["Cuenta", <>Crea una en <Fuera a="https://www.kobotoolbox.org">kobotoolbox.org</Fuera> o usa la de tu institución.</>],
+  ["Formulario", <>Descárgalo de Compás. En Kobo pulsa "New", luego "Upload an XLSForm", y elige el archivo.</>],
+  ["Publicación", <>Pulsa "Deploy", permite los envíos sin usuario ni contraseña y copia el enlace de "Collect data".</>],
   ["Respuestas", <>Las personas abren el enlace en su celular o computadora, o se llena con ellas.</>],
   ["Resultados", <>En Kobo entra a "Data" y "Downloads", descarga las respuestas como XLS y carga ese archivo en Compás.</>],
 ];

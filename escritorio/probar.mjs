@@ -108,9 +108,9 @@ try {
     await p.getByLabel("Clave de la cuenta").fill(CLAVE); await b("Conectar cuenta").click(); await b("Publicar encuesta").click(); kobo.espera = 2500; await p.locator("dialog[open]").getByRole("button", { name: "Publicar encuesta" }).click();
     // Se abre otro estudio antes de que Kobo responda: el enlace queda en el que se publicó
     await p.evaluate(() => { location.hash = "#estudios"; }); await p.getByRole("button", { name: /^Abrir el ejemplo Encuesta al público/ }).click(); await p.locator(".emergente", { hasText: "Encuesta publicada en Kobo" }).waitFor(); kobo.espera = 0;
-    await p.evaluate(() => { location.hash = "#publicacion"; }); assert.equal(await p.locator("input[type=url]").inputValue(), "https://example.com/encuesta-obra");
+    await p.evaluate(() => { location.hash = "#publicacion"; }); assert.match(await p.locator(".portada-qr").innerText(), /example\.com\/encuesta-obra/);
     await p.evaluate(() => { location.hash = "#estudios"; }); await p.getByRole("button", { name: /^Abrir (?!el ejemplo).*Estudio nuevo/ }).first().click(); await p.evaluate(() => { location.hash = "#publicacion"; });
-    await p.waitForFunction(() => document.querySelector("input[type=url]")?.value === "https://ee.kobotoolbox.org/single/AbCd"); await c.foto("publicada");
+    await p.locator(".portada-qr__enlace", { hasText: "ee.kobotoolbox.org/single/AbCd" }).waitFor(); await c.foto("publicada");
     kobo.respuestas = ["si", "si", "no"].map((volveria, k) => ({ _id: k + 1, _uuid: `u${k}`, fecha: "2026-12-04", volveria })); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "3 respuestas traídas" }).waitFor();
     kobo.respuestas.push({ _id: 9, _uuid: "u9", fecha: "2026-12-11", volveria: "si" }); await c.menu("Ir", "Tablero"); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "1 respuesta nueva" }).waitFor(); assert.match(await p.locator("main").innerText(), /75\.0 % \(3\)/);
     kobo.respuestas = []; await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "4 respuestas retiradas en Kobo" }).waitFor(); assert.doesNotMatch(await p.locator("main").innerText(), /75\.0 %/);
