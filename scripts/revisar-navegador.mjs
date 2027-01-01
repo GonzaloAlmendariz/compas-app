@@ -210,7 +210,7 @@ const TODAS = [
   "#entregas >> text=Descargar expediente",
   "#base",
   "#base-kobo:0",
-  "#base-kobo:0 >> text=Corregir",
+  "#base-kobo:0 >> [aria-label^=Corregir]",
   "#entregas",
   "#entregas-informes",
   "#entregas-informes >> text=Resumen",

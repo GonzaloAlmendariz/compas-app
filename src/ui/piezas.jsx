@@ -148,7 +148,7 @@ export function Orden({ campo, orden, alOrdenar, children, ...p }) {
 export function Dialogo({ titulo, clase, children, alCerrar, acciones }) {
   const ref = useRef(null);
   const id = useId();
-  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+  useEffect(() => { const d = ref.current; d.showModal(); d.scrollTop = 0; /* el foco va al botón del pie y una ventana alta abriría desplazada */ return () => d.close(); }, []);
   return (
     <dialog ref={ref} className={cx("dialogo", clase)} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
       <h2 id={id}>{titulo}</h2>
